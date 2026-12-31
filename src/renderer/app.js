@@ -836,6 +836,8 @@
 
     // 补充（只读）：来源链接 + 文字补充 + 补充文件（点链接 / 文件名用系统默认程序打开）
     const extraText = String(r.extraText || '').trim();
+    // v0.7.1：多个文字补充框之间用空行分隔保存，详情里按段分开显示
+    const extraTextParts = extraText ? extraText.replace(/\r\n/g, '\n').split(/\n[ \t]*\n+/).map((x) => x.trim()).filter(Boolean) : [];
     const extraFiles = Array.isArray(r.extraFiles) ? r.extraFiles : [];
     const sourceUrl = String(r.sourceUrl || '').trim();
     const sourceRow = sourceUrl
@@ -846,8 +848,10 @@
       <div class="d-ro-head d-ro-sub"><span>来源 <small>${sourceUrl ? '点链接或最右图标用默认浏览器打开来源页面' : '可选 · 可进「编辑」弹窗补'}</small></span></div>
       ${sourceRow}
       <div class="d-ro-head d-ro-sub"><span>文字补充 <small>要改进「编辑」弹窗</small></span></div>
-      <div class="d-ro-body${extraText ? '' : ' empty'}">${extraText ? esc(extraText) : '这一轮没有文字补充'}</div>
-      <div class="d-ro-head d-ro-sub"><span>补充文件 <small>${extraFiles.length ? `共 ${extraFiles.length} 个 · 点文件名用系统默认程序打开` : '可选 · 最多 4 个'}</small></span></div>
+      ${extraTextParts.length
+        ? extraTextParts.map((part) => `<div class="d-ro-body d-extra-p">${esc(part)}</div>`).join('')
+        : '<div class="d-ro-body empty">这一轮没有文字补充</div>'}
+      <div class="d-ro-head d-ro-sub"><span>补充文件 <small>${extraFiles.length ? `共 ${extraFiles.length} 个 · 点文件名用系统默认程序打开` : '可选 · 进「编辑」弹窗可添加'}</small></span></div>
       ${extraFiles.length
         ? `<div class="d-extra-files">${extraFiles.map((f) => `<button class="extra-file-btn" data-act="open-extra" data-fid="${esc(f.id)}" title="用系统默认程序打开：${esc(f.name)}（${esc(fmtSize(f.size))}）"><span class="xf-badge">${esc(extTag(f.ext))}</span><span class="extra-file-name">${esc(f.name)}</span><span class="extra-file-size">${esc(fmtSize(f.size))}</span></button>`).join('')}</div>`
         : '<div class="extra-empty">没有补充文件</div>'}
@@ -3049,7 +3053,7 @@
       editVal('#edMParams') !== String(r.paramsText || '') ||
       editVal('#edMSeed') !== String(r.seed == null ? '' : r.seed) ||
       editVal('#edMNote') !== String(r.note || '') ||
-      editVal('#edMExtraText') !== String(r.extraText || '') ||
+      extraTextJoin(extraTextBoxValues('ed')) !== extraTextCanon(r.extraText) ||
       editVal('#edMSource').trim() !== String(r.sourceUrl || '') ||
       !sameExtraFiles(ed.extraFiles, Array.isArray(r.extraFiles) ? r.extraFiles : []) ||
       ed.tool !== (TOOLS[r.model] ? r.model : 'jimeng');
@@ -3129,6 +3133,108 @@
   function renderEditExtra() { renderExtraPool($('#edExtraPool'), $('#edExtraTip'), ed.extraFiles); }
   function renderCapExtra() { renderExtraPool($('#capExtraPool'), $('#capExtraTip'), state.capExtraFiles); }
 
+  /* ---------- v0.7.1 文字补充：多个文本框（编辑弹窗 + 快速捕获共用） ----------
+     保存时：各框内容去首尾空白、丢掉空框，再用「空一行」(\n\n) 拼成原来的 extraText 字符串；
+     读取时：按空行把 extraText 拆回多个文本框。旧数据不用迁移，详情 / 分享快照 / 团队同步照旧用整段文字。 */
+  const EXTRA_TEXT_MAX = 20; // 兜底上限：正常够用，防止误点加到几百个
+  const EXTRA_TEXT_PH1 = '例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…';
+  const EXTRA_TEXT_PH2 = '继续补充：参考资料 / 客户反馈 / 下一轮想试的方向…';
+  const extraTextStore = {
+    ed: { list: () => $('#edExtraTextList'), firstId: 'edMExtraText' },
+    cap: { list: () => $('#capExtraTextList'), firstId: 'capMExtraText' },
+  };
+  function extraTextBoxEls(which) {
+    const c = extraTextStore[which === 'cap' ? 'cap' : 'ed'];
+    const list = c ? c.list() : null;
+    return list ? Array.from(list.querySelectorAll('textarea')) : [];
+  }
+  function extraTextBoxValues(which) { return extraTextBoxEls(which).map((t) => t.value); }
+  function extraTextJoin(vals) {
+    return (Array.isArray(vals) ? vals : []).map((v) => String(v == null ? '' : v).replace(/\r\n/g, '\n').trim()).filter(Boolean).join('\n\n');
+  }
+  function extraTextSplit(text) {
+    const raw = String(text == null ? '' : text).replace(/\r\n/g, '\n').trim();
+    if (!raw) return [''];
+    const parts = raw.split(/\n[ \t]*\n+/).map((x) => x.trim()).filter(Boolean);
+    return parts.length ? parts : [''];
+  }
+  function extraTextCanon(text) { return extraTextSplit(text).filter(Boolean).join('\n\n'); }
+  function renderExtraTextBoxes(which, values) {
+    const c = extraTextStore[which === 'cap' ? 'cap' : 'ed'];
+    const list = c ? c.list() : null;
+    if (!list) return;
+    const vals = Array.isArray(values) && values.length ? values : [''];
+    list.innerHTML = '';
+    vals.forEach((v, i) => {
+      let ta;
+      if (i === 0) {
+        ta = document.createElement('textarea');
+        ta.className = 'extra-text-box';
+        ta.id = c.firstId;
+        list.appendChild(ta);
+      } else {
+        const item = document.createElement('div');
+        item.className = 'extra-text-item';
+        item.dataset.idx = String(i);
+        const bar = document.createElement('div');
+        bar.className = 'extra-text-bar';
+        const lab = document.createElement('span');
+        lab.textContent = `补充 ${i + 1}`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'extra-text-del';
+        del.dataset.idx = String(i);
+        del.title = '删除这个文字补充（只删这个文本框，不影响第一个）';
+        del.setAttribute('aria-label', `删除补充 ${i + 1}`);
+        del.textContent = '✕ 删除';
+        bar.appendChild(lab);
+        bar.appendChild(del);
+        item.appendChild(bar);
+        ta = document.createElement('textarea');
+        ta.className = 'extra-text-box';
+        item.appendChild(ta);
+        list.appendChild(item);
+      }
+      ta.rows = 3;
+      ta.placeholder = i === 0 ? EXTRA_TEXT_PH1 : EXTRA_TEXT_PH2;
+      ta.value = String(v == null ? '' : v);
+    });
+  }
+  function extraTextBoxAdd(which) {
+    const w = which === 'cap' ? 'cap' : 'ed';
+    const vals = extraTextBoxValues(w);
+    if (vals.length >= EXTRA_TEXT_MAX) { toast(`文字补充最多 ${EXTRA_TEXT_MAX} 个文本框，已够用`); return; }
+    vals.push('');
+    renderExtraTextBoxes(w, vals);
+    const els = extraTextBoxEls(w);
+    const last = els[els.length - 1];
+    if (last) { try { last.focus(); if (last.scrollIntoView) last.scrollIntoView({ block: 'nearest' }); } catch (_) {} }
+  }
+  function extraTextBoxDel(which, idx) {
+    const w = which === 'cap' ? 'cap' : 'ed';
+    const vals = extraTextBoxValues(w);
+    const i = Number(idx);
+    if (!(i > 0) || i >= vals.length) return; // 第一个文本框始终保留，不删
+    vals.splice(i, 1);
+    renderExtraTextBoxes(w, vals);
+    const els = extraTextBoxEls(w);
+    const target = els[Math.min(i, els.length - 1)];
+    if (target) { try { target.focus(); } catch (_) {} }
+  }
+  ['ed', 'cap'].forEach((w) => {
+    const list = extraTextStore[w].list();
+    if (list) list.addEventListener('click', (e) => {
+      const del = e.target.closest('.extra-text-del');
+      if (!del) return;
+      e.preventDefault();
+      extraTextBoxDel(w, del.dataset.idx);
+    });
+  });
+  $$('.extra-text-add').forEach((btn) => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    extraTextBoxAdd(btn.dataset.extraText || (btn.id.indexOf('cap') === 0 ? 'cap' : 'ed'));
+  }));
+
   /* ---------- v0.4.2 来源链接：规范化 + 用默认浏览器打开（快速捕获 / 编辑弹窗 / 详情共用） ---------- */
   function normalizeSourceUrl(raw) {
     let s = String(raw == null ? '' : raw).trim();
@@ -3188,7 +3294,7 @@
     $('#edMParams').value = r.paramsText || '';
     $('#edMSeed').value = r.seed == null ? '' : String(r.seed);
     $('#edMNote').value = r.note || '';
-    $('#edMExtraText').value = r.extraText || '';
+    renderExtraTextBoxes('ed', extraTextSplit(r.extraText));
     $('#edMSource').value = r.sourceUrl || '';
     hidePoolPreview();
     renderEditExtra();
@@ -3230,9 +3336,9 @@
     const model = $('#edToolSel') ? $('#edToolSel').value : ed.tool;
     const sameSeed = String(o.seed) === String(r.seed == null ? '' : r.seed);
     const samePools = sameIds(ed.outIds, slotsOutIds(r)) && sameIds(ed.refIds, slotsPoolIds(r));
-    const extraText = editVal('#edMExtraText').trim();
+    const extraText = extraTextJoin(extraTextBoxValues('ed'));
     const extraFiles = ed.extraFiles.map((f) => ({ ...f }));
-    const sameExtra = extraText === String(r.extraText || '').trim() && sameExtraFiles(extraFiles, Array.isArray(r.extraFiles) ? r.extraFiles : []) &&
+    const sameExtra = extraText === extraTextCanon(r.extraText) && sameExtraFiles(extraFiles, Array.isArray(r.extraFiles) ? r.extraFiles : []) &&
       srcRes.url === String(r.sourceUrl || '');
     const sameNote = editVal('#edMNote').trim() === String(r.note || '');
     const roundSame = o.pos === r.pos && o.neg === r.neg && o.paramsText === r.paramsText && sameSeed && model === r.model && samePools && sameExtra && sameNote;
@@ -3291,9 +3397,9 @@
     const sameSeed = String(o.seed) === String(r.seed == null ? '' : r.seed);
     const samePools = sameIds(ed.outIds, slotsOutIds(r)) && sameIds(ed.refIds, slotsPoolIds(r));
     const note = editVal('#edMNote').trim();
-    const extraText = editVal('#edMExtraText').trim();
+    const extraText = extraTextJoin(extraTextBoxValues('ed'));
     const extraFiles = ed.extraFiles.map((f) => ({ ...f }));
-    const sameExtra = extraText === String(r.extraText || '') && sameExtraFiles(extraFiles, Array.isArray(r.extraFiles) ? r.extraFiles : []) &&
+    const sameExtra = extraText === extraTextCanon(r.extraText) && sameExtraFiles(extraFiles, Array.isArray(r.extraFiles) ? r.extraFiles : []) &&
       srcRes.url === String(r.sourceUrl || '');
     const roundSame = o.pos === r.pos && o.neg === r.neg && o.paramsText === r.paramsText && sameSeed && model === r.model && note === (r.note || '') && samePools && sameExtra;
     const metaDirty = isMetaDirty(l);
@@ -3337,6 +3443,28 @@
     cap: { files: () => state.capExtraFiles, render: renderCapExtra },
   };
   const getExtra = (which) => extraStore[which === 'cap' ? 'cap' : 'ed'];
+
+  /* v0.7.1 补充文件「全部下载」：选一个文件夹，一次把这一组补充文件各存一份进去（库里副本不动） */
+  async function saveAllExtra(which) {
+    const st = getExtra(which);
+    const files = st.files();
+    if (!files.length) { toast('还没有补充文件：先点格子选文件 / 把文件拖进来，再点「全部下载」'); return; }
+    try {
+      const r = await PV.extraSaveAll(files.map((f) => ({ id: f.id, name: f.name })));
+      if (r && r.ok) {
+        const miss = Array.isArray(r.missing) ? r.missing.length : 0;
+        const fail = Array.isArray(r.failed) ? r.failed.length : 0;
+        let msg = `已全部下载 ${r.saved.length} 个文件到：${r.dir}`;
+        if (miss) msg += `（另有 ${miss} 个在库里的副本丢失，没下成）`;
+        if (fail) msg += `（另有 ${fail} 个写入失败）`;
+        toast(msg, { ms: 3800 });
+      } else if (r && r.canceled) { /* 用户取消选文件夹：不提示 */ }
+      else if (r && r.selfTest) toast('自检模式不弹文件夹选择框');
+      else if (r && r.error === 'empty') toast('还没有补充文件可以下载');
+      else if (r && r.error === 'missing') toast('补充文件在库里的副本都丢失了，无法下载');
+      else toast((r && r.error) || '全部下载失败，请再试一次');
+    } catch (_) { toast('全部下载失败，请再试一次'); }
+  }
 
   function applyExtraImport(res, replaceIdx, which) {
     const st = getExtra(which);
@@ -3445,6 +3573,7 @@
   }
   bindExtraPool($('#edExtraPool'), 'ed');
   bindExtraPool($('#capExtraPool'), 'cap');
+  $$('[data-extra-all]').forEach((btn) => btn.addEventListener('click', () => { saveAllExtra(btn.dataset.extraAll); }));
 
   $('#edSaveNew').addEventListener('click', saveEditNewRound);
   $('#edSaveEdit').addEventListener('click', saveEditCurrentRound);
@@ -4643,7 +4772,7 @@
       state.capAssets = refIds;
       $('#capPos').value = pos;
       $('#capNeg').value = neg;
-      $('#capMExtraText').value = extra;
+      renderExtraTextBoxes('cap', [extra]);
       $('#capMSource').value = rawLink;
       resetTaSize($('#capPos'));
       resetTaSize($('#capNeg'));
@@ -4732,7 +4861,7 @@
     $('#capTitle').value = '';
     $('#capPos').value = '';
     $('#capNeg').value = '';
-    $('#capMExtraText').value = '';
+    renderExtraTextBoxes('cap', ['']);
     $('#capMSource').value = '';
     $('#capModel').value = 'jimeng';
     $('#capTagInput').value = '';
@@ -4762,7 +4891,7 @@
     $('#capTitle').value = it.title || '';
     $('#capPos').value = it.raw || '';
     $('#capNeg').value = it.neg || '';
-    $('#capMExtraText').value = it.extraText || '';
+    renderExtraTextBoxes('cap', extraTextSplit(it.extraText));
     $('#capMSource').value = it.sourceUrl || '';
     $('#capModel').value = TOOLS[it.model] ? it.model : 'jimeng';
     $('#capTagInput').value = '';
@@ -5028,7 +5157,7 @@
       title, pos, neg: $('#capNeg').value.trim(),
       model: $('#capModel').value, folder: (() => { const v = $('#capFolder').value; return v && v !== '__new__' ? v : UNCLASSIFIED; })(),
       assetIds: poolIds, outputIds: outIds, tags: cap.tags.slice(),
-      extraText: $('#capMExtraText').value, extraFiles: state.capExtraFiles.slice(),
+      extraText: extraTextJoin(extraTextBoxValues('cap')), extraFiles: state.capExtraFiles.slice(),
       sourceUrl: srcRes.url,
     };
     const editId = state.capEditId;
@@ -5397,7 +5526,7 @@
   PV.onUiState(onUiState);
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  const APP_VERSION = '0.7.0';
+  const APP_VERSION = '0.7.1';
   const WHATS_NEW = {
     '0.3.11': ['每日自动备份 data.json（保留 7 天）', 'data.json 损坏时自动从备份恢复', '升级到 Electron 45 内核（安全修复）', '卡片小按钮点击区域放大到 28px'],
     '0.4.0': ['搜索新增「模糊」模式：记不全、漏字也能搜到', '新增筛选：出图工具 / 成图比例 / 近 7·30 天，侧栏新增本周统计', '多选可批量打标签 / 移文件夹 / 设定稿 / 复制提示词', '卡片次要按钮收进「⋯」菜单，详情底部新增「相似素材包」', '新增单键快捷键：N 捕获、/ 搜、1-4 切视图、F 定稿、M 多选、? 速查'],
@@ -5416,6 +5545,7 @@
     '0.5.2': ['桌面悬浮球整体缩小：球体 68 → 48px，外环与星标同步缩小，参照豆包悬浮图标的大小量级，不再挡住画面', '悬浮球窗口同步收窄，悬停放大、角标、拖拽吸边与“打开提示词库”提示都按新尺寸重排', '升级后保留原来的悬浮球位置（按球心换算），不会跳到别处'],
     '0.5.3': ['运行文件全部收在程序目录内：缓存、会话、日志、崩溃转储显式固定在 PromptVault-data，不再写系统 AppData / 临时目录', '首次启动读取旧版数据改为只读复制，不再给旧目录改名或写标记；另存 / 导出对话框默认落在程序目录的 exports 里', '分发改为免安装目录版（不再用每次自解压到系统 TEMP 的单文件便携 EXE），真正做到零外部残留'],
     '0.7.0': ['新增「团队协作」面板：底栏「团队」入口，可改我的署名、看共享位置、立即收取 / 立即发送我的改动 / 打开共享文件夹，还能看到发送回执与团队动态', '同事共享来的素材包会标出来源（卡片「同事共享 · 署名」+ 详情「来自 谁 · 时间 同步」）；对方版本不比本地新但内容不同时，只提示「版本不一致，已保留你的版本」，不覆盖也不自动合并', '收到同事的包会在共享目录 acks/ 写一张签收条，发件人能在面板看到「已送达 X 人」；新增「导出团队看板」：导出只读网页（内嵌缩略图、成员贡献、素材墙、团队动态）', '补充文件不限个数：每行 4 格，填满自动加一行；单个文件上限放宽到 2048 MB；文件格右上角新增「⤓ 下载（另存为窗口）」与「✕ 删除所选文件」两个小按钮', '草稿暂存转素材包时的备注统一改为「来自草稿暂存捕获…」，清掉残留的 Inbox 旧叫法；内置《操作手册》同步更新到 v0.7.0'],
+    '0.7.1': ['编辑 / 快速捕获弹窗「文字补充」右侧新增「＋ 添加补充」：点一下就在第一个文本框后面再加一个文本框，可以加多个；第 2 个起每个框都带「✕ 删除」按钮（第一个框始终保留）', '多个文字补充框保存时按顺序用「空一行」隔开（详情、分享快照、团队同步照旧是整段文字，老数据自动按空行拆回多个文本框）', '「补充文件」标题右侧新增「⤓ 全部下载」：选一个文件夹，一次把这一轮全部补充文件各存一份进去（重名自动加 (2)，不删库里副本）；快速捕获弹窗同样可用', '详情只读补充区同步：文字补充按段分开展示；补充文件提示里的旧文案「最多 4 个」改为「进「编辑」弹窗可添加」'],
     '0.6.4': ['界面改名：顶栏「分组收集」改为「快捷收录」，左侧栏「草稿暂存」「全部收集」「最终定稿」，按钮提示、弹窗标题与内置操作手册同步更新', '卡片封面更干净：不再显示左上角出图工具角标（即梦 / SD 等）和右上角「定」标记，是否定稿改看封面左下「★ 最终定稿 Rn」标记和卡片下方按钮', '内置《操作手册》同步更新到 v0.6.4，帮助窗口离线可看'],
     '0.6.3': ['团队同步的共享文件夹位置改成可配置：顶栏「参数设置」→「团队同步 · 共享文件夹」里填写，或点「选择…」用系统弹框挑文件夹', '不再写死任何共享路径；留空就是「未设置」，软件只在本机使用、不参与同步，本地功能全部照常', '保存后立刻按新位置检测：连得上就变绿「已更新」，共享里已有同事的新素材会变红提示「数据更新」点一下就收', '底栏状态行在没设置时显示「未设置共享位置 · 点此设置」，点一下直接打开设置里的这一栏'],
     '0.6.2': ['参数设置弹窗底部新增开发者信息：开发者 jimmy-白石 · 版本号 · GitHub 主页入口（点击用默认浏览器打开）', '托盘右键菜单新增「关于 PromptVault」：显示版本、开发者、联系方式与 MIT 许可，可一键访问开发者主页', '使用说明、EXE 右键属性版权栏、README 与 LICENSE 同步标注开发者 jimmy-白石（https://github.com/h270009877/）'],

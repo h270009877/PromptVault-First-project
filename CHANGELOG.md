@@ -3,6 +3,27 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.7.1 文字补充可加多个文本框（＋ 添加补充）+ 补充文件「⤓ 全部下载」
+
+> 按用户两张截图把「文字补充」从单个文本框升级成可追加多个：「＋ 添加补充」点一下就在第一个文本框后面再加一个文本框，可一直加、每个都能删；「补充文件」标题右侧新增「⤓ 全部下载」，选一个文件夹一次存下全部补充文件。编辑轮次与快速捕获两个弹窗同步生效。
+
+- **存储（不改数据结构）**：多个文字补充框保存时各框去首尾空白、丢掉空框，按顺序用空行（`\n\n`）拼成原来的 `extraText` 字符串；读取时按空行拆回多个文本框。旧数据零迁移，详情、分享快照、团队同步照旧用整段文字。
+- **编辑弹窗 / 快速捕获弹窗（`src/renderer/index.html` / `app.js` / `app.css`）**：
+  - 「文字补充」标题行右侧新增「＋ 添加补充」按钮（`#edExtraTextAdd` / `#capExtraTextAdd`）；文本框放进容器 `#edExtraTextList` / `#capExtraTextList`，第 1 个仍是 `#edMExtraText` / `#capMExtraText`（老快捷键、老自检、输入法不受影响）。
+  - 点「＋ 添加补充」→ 在已有文本框后面追加一个空文本框（虚线框，上方「补充 2 / 补充 3 …」+ 右上「✕ 删除」），新框自动聚焦；「✕ 删除」只删那一个框（第一个框始终保留）；兜底上限 20 个。
+  - 保存（存为新轮次 / 仅保存本轮修改 / 存入草稿 / 保存修改）统一走 `extraTextJoin(...)`；改动判断走 `extraTextCanon(...)`，拆框后原样再存不会误报「有改动」；输入框高度、拖拽选文件等原有行为不变。
+- **全部下载（`src/main.js` / `src/preload.js` / `app.js`）**：
+  - 两个弹窗「补充文件」标题行右侧新增「⤓ 全部下载」按钮（`#edExtraAll` / `#capExtraAll`，`data-extra-all`）。
+  - 主进程新增 IPC `extra:saveAll(files)`：`dialog.showOpenDialog` 选目标文件夹（按钮「全部保存到该文件夹」，`openDirectory + createDirectory`），确认后把这一组补充文件各复制一份进去；目标文件夹已有同名文件不覆盖，自动改成「名字 (2).ext」「名字 (3).ext」…（`uniqueSavePath`）；批量落盘抽成 `saveExtrasInto(dir, list)`（自检可直接调用）；返回 `{ ok, dir, saved[], missing[], failed[] }`；`SELF_TEST` 返回 `{ ok:false, selfTest:true }` 不弹窗。
+  - 渲染层 toast：成功「已全部下载 N 个文件到：路径」（有丢失 / 失败会追加说明）、取消静默、自检「自检模式不弹文件夹选择框」、没有文件「还没有补充文件：先点格子选文件 / 把文件拖进来，再点「全部下载」」、全丢「补充文件在库里的副本都丢失了，无法下载」。
+  - **顺带修一个 v0.7.0 的漏**：刚选好、还没保存进轮次 / 草稿的补充文件以前 `findExtraFile` 找不到 → 点 ⤓ 下载会报「找不到这份补充文件记录」；`store.js` 新增本次运行内存登记 `pendingExtras`（导入时记上、`findExtraFile` 兜底查），单个 ⤓ 下载与 ⤓ 全部下载对未保存的新文件都能用；超过 2000 条自动淘汰最旧。
+- **只读详情（`app.js`）**：文字补充按段分开显示（`.d-extra-p`，多段之间留 6px 间距）；补充文件提示里的旧文案「可选 · 最多 4 个」改为「可选 · 进「编辑」弹窗可添加」。
+- **版本与文档**：`package.json` / `package-lock.json` 0.7.0 → **0.7.1**；`APP_VERSION '0.7.1'`、`WHATS_NEW['0.7.1']` 4 条、品牌标签与 `#aboutVer` v0.7.1；`tools/gen-manual.mjs` 第 4 节「补充」一条扩写（＋ 添加补充 / 多框空行 / ⤓ 全部下载），重新生成 `docs/PromptVault-操作手册.html`（v0.7.1，37,625 B）；README、`docs/ARCHITECTURE.md`（IPC 表补 `extra:saveAll`；round 结构说明补 `extraText` 多段空行拼存规则）、`CHANGELOG.md` 同步。
+- **自检**：新增 `tools/test-v071.js` **25/25**（版本同步 / 按钮与容器静态接线 / CSS / 手册 / 多段 extraText 存取 / 草稿转正保留多段 / `saveExtrasInto` 批量复制 + 重名 `(2)` 不覆盖 + 丢失报 missing / 未保存新文件 pendingExtras 可下载 / 编辑弹窗旧数据拆回 2 框 → 加到 4 框 → 删中间 → 存新轮次空行拼接 → 详情 3 段 → 不改再点提示「内容没变」→ 删一段仅保存本轮 → 详情 2 段 / 有文件点 ⤓ 全部下载自检提示 / 快速捕获加框 + 没文件提示 + 两段存草稿 + 编辑暂存回显 2 框 + 删 1 框）。相关旧自检回归：`test-extra.js` 31/31、`test-cap-extra.js` 18/18、`test-v070.js` 47/47、`test-v042.js` 27/27、`test-edit.js` DONE、`test-pools.js` 26/26、`test-detail.js` 14/14、`test-v064.js` 18/18；全量 `tools/run-all.js`：**51/51 项全部通过**（917 秒，退出码 0）；`npx eslint .` 0 error（47 条既有 warning）。截图 `preview/v0.7.1-01-edit-multi-text.png`（编辑弹窗：3 个文字补充框 + 添加补充 / 删除 / 全部下载）、`v0.7.1-02-capture-multi-text.png`（快速捕获：2 个文字补充框）。
+- **打包与端到端核查**：`npm run dist` 成功；`tools/verify-ocr-packaged.js` 对交付 EXE **18/18**（含 `ASAR_HAS_HELP_MANUAL`：asar 内手册与仓库一致；OCR 5 行，2,277 ms）；`tools/verify-help-packaged.js` 首次 5/7（启动后页面未加载完的旧竞态）、复跑 **7/7**。
+- **打包交付**：`dist/PromptVault-0.7.1-免安装目录版/`（709 文件 / 898,706,684 B；`PromptVault.exe` 250,925,568 B，SHA-256 `bd0e4e42a98080f6995af67a424c7955af231a41c351f33550238d46612477d9`；`resources/app.asar` 53,934,885 B，SHA-256 `d489ef44c0890103113af5929cbf408f7a53de932f3b345b101c6de34a463d48`；数据沿用 v0.6.4：24 素材包 / 26 草稿暂存 / 8 文件夹；`sync-config.json` 新 `installId pv_9489137e95`、`dir:""`、`name:""`、`upload:false`、`lastSyncAt:0`），附更新后的 `使用说明.txt`（含「四、v0.7.1 更新内容」）；`dist/PromptVault-0.7.1-免安装目录版.zip`（602,072,584 B，SHA-256 `3f2bf6e39fe0502bf69d3a8699f607dc471926cba3d57ef11821efedf7213383`，709 文件 / 375 文件夹，UTF-8 文件名，`7z t` 通过）。
+- **边界**：多个文字补充框以「空一行」为界，同一个框里连续空两行会被当成两个框（文字内容不丢，只是框数变了）；框内普通换行不受影响；「✕ 删除」只作用于弹窗里当前内容，要生效仍需点保存；「全部下载」只复制不移动，库里副本保留。
+
 ## v0.7.0 团队化 S0–S5（团队协作面板 / 署名与回执 / 冲突提示 / 团队看板）+ 补充文件不限量（⤓ 下载 · ✕ 删除）+ 草稿来源文案改名
 
 > 按用户「执行 S0–S5」要求把团队同步从「只会自动收发」升级成可看、可控、可追责的团队协作：底栏新增「团队」面板（我的署名 / 共享位置 / 最近收取与发送 / 立即收取 / 立即发送 / 导出团队看板 / 版本不一致提示 / 发送回执 / 团队动态）；共享目录新增 `acks/` 签收条记录谁收了包；同事共享的素材带「同事共享 · 署名」徽标与详情来源行。同时按用户截图把编辑弹窗「补充文件」从「最多 4 个、单个 ≤ 50 MB」改为**不限数量、每行 4 格填满自动加行、单个 ≤ 2048 MB**，每格右上角新增「⤓ 下载（另存为）」与「✕ 删除所选文件」两个按钮；草稿暂存转正时的备注文案去掉「Inbox」旧名。

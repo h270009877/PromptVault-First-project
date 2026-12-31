@@ -2226,6 +2226,8 @@ function importExtraFiles(srcPaths, opts) {
       }
       names.add(name.toLowerCase());
       files.push({ id, name, ext, size: st.size });
+      pendingExtras.set(id, { id, name, ext, size: st.size });
+      if (pendingExtras.size > 2000) { const oldest = pendingExtras.keys().next().value; pendingExtras.delete(oldest); }
     } catch (_) {
       if (dest) { try { fs.unlinkSync(dest); } catch (__) {} } // 复制中断不留半个副本
       skipped.push({ name: base, reason: '读取失败' });
@@ -2234,7 +2236,10 @@ function importExtraFiles(srcPaths, opts) {
   return { files, skipped, max: MAX_EXTRA_FILES, maxMB };
 }
 
-/** 按文件 id 在轮次（含回收站）里找补充文件记录与磁盘路径 */
+/** v0.7.1：本次运行里刚导入、还没保存进轮次 / 草稿的补充文件（弹窗里刚选完就点 ⤓ 下载 / ⤓ 全部下载时也能找到） */
+const pendingExtras = new Map();
+
+/** 按文件 id 在轮次（含回收站）、草稿、或刚导入未保存的补充文件里找记录与磁盘路径 */
 function findExtraFile(id) {
   const fid = String(id || '');
   if (!/^f_[a-z0-9]+$/.test(fid)) return null;
@@ -2254,6 +2259,10 @@ function findExtraFile(id) {
   }
   if (!f) {
     for (const t of db.trash || []) { f = scan(t && t.rounds); if (f) break; }
+  }
+  if (!f) {
+    const pe = pendingExtras.get(fid);
+    if (pe) return { id: pe.id, name: pe.name || ('文件' + pe.ext), ext: pe.ext, size: Number(pe.size) || 0, file: path.join(paths.files, pe.id + pe.ext) };
   }
   if (!f) return null;
   const extRaw = String(f.ext || '').toLowerCase();

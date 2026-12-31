@@ -769,6 +769,31 @@ function showOpenDialog(opts) {
 function exportsDir() {
   try { const p = store.getPaths(); return (p && p.exports) || ''; } catch (_) { return ''; }
 }
+/** v0.7.1：「全部下载」落盘用——目标文件夹里已有同名文件时不覆盖，自动改成「名字 (2).ext」「名字 (3).ext」… */
+function uniqueSavePath(dir, name) {
+  const safe = String(name || 'file').replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+$/, '_') || 'file';
+  const ext = path.extname(safe);
+  const stem = ext ? safe.slice(0, -ext.length) : safe;
+  let p = path.join(dir, safe);
+  for (let i = 2; i < 1000 && fs.existsSync(p); i++) p = path.join(dir, `${stem} (${i})${ext}`);
+  return p;
+}
+/** v0.7.1：把一组补充文件（[{id,name}]）各复制一份进 dir；返回 { saved: 落盘文件名[], missing: 副本丢失[], failed: [{name,error}] } */
+function saveExtrasInto(dir, list) {
+  const saved = [], missing = [], failed = [];
+  for (const it of Array.isArray(list) ? list : []) {
+    const f = store.findExtraFile(it && it.id);
+    if (!f || !fs.existsSync(f.file)) { missing.push(String((it && it.name) || (f && f.name) || '')); continue; }
+    try {
+      const out = uniqueSavePath(dir, f.name || (it && it.name) || ('file' + (f.ext || '')));
+      fs.copyFileSync(f.file, out);
+      saved.push(path.basename(out));
+    } catch (err) {
+      failed.push({ name: f.name || (it && it.name) || '', error: (err && err.message) || '写入失败' });
+    }
+  }
+  return { saved, missing, failed };
+}
 
 async function pickImageFile() {
   const r = await showOpenDialog({
@@ -864,6 +889,28 @@ handle('extra:saveAs', async (_e, fileId) => {
     return { ok: false, error: err && err.message ? err.message : '写入失败' };
   }
   return { ok: true, path: res.filePath, name: f.name || '' };
+}, () => ({ ok: false, error: 'error' }));
+
+/** v0.7.1：补充文件「全部下载」——选一个文件夹，把这一轮全部补充文件各复制一份进去（库里副本不动；重名自动加 (2)，不覆盖） */
+handle('extra:saveAll', async (_e, files) => {
+  if (SELF_TEST) return { ok: false, selfTest: true };
+  const list = (Array.isArray(files) ? files : []).filter((x) => x && typeof x === 'object').slice(0, 500);
+  if (!list.length) return { ok: false, error: 'empty' };
+  let r;
+  try {
+    r = await showOpenDialog({
+      title: '选择保存全部补充文件的文件夹（点「全部保存到该文件夹」即开始下载）',
+      buttonLabel: '全部保存到该文件夹',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+  } catch (err) {
+    return { ok: false, error: (err && err.message) || '打不开文件夹选择框' };
+  }
+  const dir = r && !r.canceled && r.filePaths && r.filePaths[0];
+  if (!dir) return { ok: false, canceled: true };
+  const { saved, missing, failed } = saveExtrasInto(dir, list);
+  if (!saved.length) return { ok: false, error: missing.length ? 'missing' : 'failed', dir, saved, missing, failed };
+  return { ok: true, dir, saved, missing, failed };
 }, () => ({ ok: false, error: 'error' }));
 
 handle('extra:gc', () => store.cleanupOrphanFiles(), 0);
@@ -1489,5 +1536,8 @@ if (module.parent) {
     resetLastExternalUrl: () => { lastExternalUrl = ''; return lastExternalUrl; },
     // v0.4.5：自检脚本断言分组收集的剪贴板监听只在盒子池打开时运行
     isCollectWatching: () => !!collectWatchTimer,
+    // v0.7.1：补充文件「全部下载」的落盘逻辑（重名自动加 (2)），直接给自检调用
+    uniqueSavePath,
+    saveExtrasInto,
   };
 }

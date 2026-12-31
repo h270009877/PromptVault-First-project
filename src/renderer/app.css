@@ -2336,3 +2336,18 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 .extra-slot .extra-ops .extra-dl { background: rgba(40, 90, 170, .88); font-size: 11px; font-weight: 700; }
 .extra-slot .extra-ops .extra-dl:hover { background: #2458a6; }
 .extra-slot .extra-ops .extra-x:hover { background: #727272; }
+
+/* ============================================================
+   v0.7.1 编辑 / 快速捕获弹窗：文字补充多文本框（＋ 添加补充）+ 补充文件「⤓ 全部下载」
+   ============================================================ */
+.ed-extra .fld-line.extra-text-head, .ed-extra .fld-line.ed-extra-fhead { align-items: center; gap: 8px; }
+.ed-extra .fld-line.extra-text-head > span, .ed-extra .fld-line.ed-extra-fhead > span { flex: 1; min-width: 0; font-weight: 600; }
+.extra-text-add, .extra-all-dl { flex: none; height: 24px; padding: 0 9px; font-size: 10.5px; line-height: 1; border-radius: 8px; white-space: nowrap; }
+.extra-text-add:hover, .extra-all-dl:hover { border-color: var(--accent); color: var(--accent-dark); }
+.extra-text-list { display: flex; flex-direction: column; gap: 6px; }
+.extra-text-list .extra-text-box { width: 100%; resize: vertical; }
+.extra-text-item { display: flex; flex-direction: column; gap: 4px; border: 1px dashed var(--line); border-radius: 10px; padding: 6px 6px 2px; background: #fafafa; }
+.extra-text-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--faint); padding: 0 2px; }
+.extra-text-del { flex: none; height: 20px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font: inherit; font-size: 10px; line-height: 1; cursor: pointer; }
+.extra-text-del:hover { color: #B4453A; border-color: #E3B4AE; background: #FBF3F2; }
+.d-extra-p + .d-extra-p { margin-top: 6px; }

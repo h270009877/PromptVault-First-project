@@ -18,7 +18,7 @@
           <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
         </span>
         <b class="brand-name">PromptVault</b>
-        <span class="brand-tag">提示词库 v0.7.0</span>
+        <span class="brand-tag">提示词库 v0.7.1</span>
       </div>
       <div class="tb-mid">
         <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
@@ -423,13 +423,20 @@
           <button type="button" class="source-open" id="capSourceOpen" title="用默认浏览器打开来源链接" aria-label="用默认浏览器打开来源链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
         </div>
       </div>
-      <label class="fld ed-extra-text">
-        <span>文字补充 <i>可选</i></span>
-        <textarea id="capMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
-      </label>
+      <!-- v0.7.1 文字补充：可点「＋ 添加补充」在第一个文本框后面继续加文本框；多个框之间空一行保存 -->
+      <div class="fld ed-extra-text">
+        <div class="fld-line extra-text-head">
+          <span>文字补充 <i>可选</i></span>
+          <button type="button" class="mini-btn extra-text-add" id="capExtraTextAdd" data-extra-text="cap" title="添加补充：在第一个文本框后面再加一个文本框（可以加多个，每个都能单独删除）">＋ 添加补充</button>
+        </div>
+        <div class="extra-text-list" id="capExtraTextList">
+          <textarea class="extra-text-box" id="capMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
+        </div>
+      </div>
       <div class="fld ed-extra-files">
-        <div class="ed-extra-fhead">
+        <div class="fld-line ed-extra-fhead">
           <span>补充文件 <i>可选 · 不限数量（每行 4 格，填满自动加一行）· 单个 ≤ 2048 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+          <button type="button" class="mini-btn extra-all-dl" id="capExtraAll" data-extra-all="cap" title="全部下载：选一个文件夹，一次把全部补充文件各存一份进去（重名自动加 (2)，不删库里副本）">⤓ 全部下载</button>
         </div>
         <div class="extra-pool" id="capExtraPool"></div>
         <div class="extra-tip" id="capExtraTip"></div>
@@ -602,13 +609,20 @@
           <button type="button" class="source-open" id="edSourceOpen" title="用默认浏览器打开来源链接" aria-label="用默认浏览器打开来源链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
         </div>
       </div>
-      <label class="fld ed-extra-text">
-        <span>文字补充 <i>可选 · 每个版本独立保存</i></span>
-        <textarea id="edMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
-      </label>
+      <!-- v0.7.1 文字补充：可点「＋ 添加补充」在第一个文本框后面继续加文本框；多个框之间空一行保存 -->
+      <div class="fld ed-extra-text">
+        <div class="fld-line extra-text-head">
+          <span>文字补充 <i>可选 · 每个版本独立保存</i></span>
+          <button type="button" class="mini-btn extra-text-add" id="edExtraTextAdd" data-extra-text="ed" title="添加补充：在第一个文本框后面再加一个文本框（可以加多个，每个都能单独删除）">＋ 添加补充</button>
+        </div>
+        <div class="extra-text-list" id="edExtraTextList">
+          <textarea class="extra-text-box" id="edMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
+        </div>
+      </div>
       <div class="fld ed-extra-files">
-        <div class="ed-extra-fhead">
+        <div class="fld-line ed-extra-fhead">
           <span>补充文件 <i>可选 · 不限数量（每行 4 格，填满自动加一行）· 单个 ≤ 2048 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+          <button type="button" class="mini-btn extra-all-dl" id="edExtraAll" data-extra-all="ed" title="全部下载：选一个文件夹，一次把全部补充文件各存一份进去（重名自动加 (2)，不删库里副本）">⤓ 全部下载</button>
         </div>
         <div class="extra-pool" id="edExtraPool"></div>
         <div class="extra-tip" id="edExtraTip"></div>
@@ -777,7 +791,7 @@
     <div class="set-about" id="setAbout">
       <span class="set-about-item">开发者 <b id="aboutDevName">jimmy-白石</b></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
-      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.7.0</span></span>
+      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.7.1</span></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
       <button type="button" class="set-about-link" id="aboutLink" title="用默认浏览器打开开发者 GitHub 主页：https://github.com/h270009877/">GitHub：h270009877</button>
     </div>

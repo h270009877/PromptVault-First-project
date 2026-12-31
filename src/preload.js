@@ -129,6 +129,7 @@ contextBridge.exposeInMainWorld('pv', {
   syncPanel: () => invoke('sync:panel'),
   syncExportBoard: () => invoke('sync:exportBoard'),
   extraSaveAs: (fileId) => invoke('extra:saveAs', String(fileId == null ? '' : fileId)),
+  extraSaveAll: (files) => invoke('extra:saveAll', Array.isArray(files) ? files.map((f) => ({ id: String((f && f.id) || ''), name: String((f && f.name) || '') })) : []),
   syncScan: () => invoke('sync:scan'),
   onSyncState: (cb) => {
     const handler = (_e, payload) => cb(payload);

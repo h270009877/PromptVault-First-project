@@ -73,7 +73,7 @@
 | 回收站 | `line:delete` / `line:delete-many` / `trash:restore` / `trash:purge` / `trash:empty` | 删除与清理无引用图片 |
 | 素材 | `asset:pick` / `asset:clip` / `asset:drag` / `asset:saveAs` / `asset:reveal` | 选文件、剪贴板、拖出、另存、定位 |
 | 大图工具栏 | `lb:rotate` / `lb:crop` / `lb:saveEdited` / `lb:ocr` | 旋转、裁切、编辑后另存、OCR 识别 |
-| 补充文件 | `extra:pick` / `extra:import` / `extra:open` / `extra:saveAs` / `extra:gc` | 编辑弹窗「补充文件」（`files/` 副本）；v0.7.0：不限个数（每行 4 格自动加行）、单个 ≤ 2048 MB，`extra:saveAs` 走系统另存为窗口下载副本 |
+| 补充文件 | `extra:pick` / `extra:import` / `extra:open` / `extra:saveAs` / `extra:saveAll` / `extra:gc` | 编辑弹窗与快速捕获「补充文件」（`files/` 副本）；v0.7.0：不限个数（每行 4 格自动加行）、单个 ≤ 2048 MB，`extra:saveAs` 走系统另存为窗口下载单个副本；v0.7.1：`extra:saveAll` 选一个文件夹批量复制全部补充文件（重名自动 `名字 (2).ext`，库里副本不动） |
 | 调用 / 导出 | `pkg:build` / `pkg:queue` / `export:pack` / `export:comfy` | 拼装整包、依次粘贴队列、导出素材包与 ComfyUI 工作流 |
 | 分享 | `share:create` / `share:get` / `share:open` / `share:exportHtml` | 只读快照窗口与单文件 HTML 导出 |
 | 同步 | `sync:state` / `sync:setUpload` / `sync:setDir` / `sync:pickDir` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写）；`sync:setDir` 保存共享位置（v0.6.3 起可配置，存在 `sync-config.json` 的 `dir`，留空＝未设置），`sync:pickDir` 弹系统文件夹选择框 |
@@ -109,7 +109,7 @@ PromptVault-data/
   backup/                       每日备份：data-YYYYMMDD.json（索引）+ lib-YYYYMMDD/（各包 pack.json 正文）
 ```
 
-`pack.json` 中 `rounds[]` 为不可变快照：`id`、`n`（轮次序号）、`parent_id`、`kind`（base / edit / rollback）、`status`（draft / final）、`verdict`（up / down / null）、`model`、`paramsText`、`seed`、`ar`、`note`、`pos`、`neg`、`extraText`、`extraFiles[]`、`slots{ ref, refs[], product, output, outputs[] }` 与 `diff{ summary, items[], add, del, rep, byDir, fields }`。`ref = refs[0]`、`output = outputs[0]` 是兼容字段；`product` 在界面上叫「编辑图」；`refs` 最多 7 张、`outputs` 最多 8 张。
+`pack.json` 中 `rounds[]` 为不可变快照：`id`、`n`（轮次序号）、`parent_id`、`kind`（base / edit / rollback）、`status`（draft / final）、`verdict`（up / down / null）、`model`、`paramsText`、`seed`、`ar`、`note`、`pos`、`neg`、`extraText`、`extraFiles[]`、`slots{ ref, refs[], product, output, outputs[] }` 与 `diff{ summary, items[], add, del, rep, byDir, fields }`。`ref = refs[0]`、`output = outputs[0]` 是兼容字段；`product` 在界面上叫「编辑图」；`refs` 最多 7 张、`outputs` 最多 8 张。v0.7.1 起 `extraText` 界面支持多个文字补充框：各框内容去首尾空白后按顺序用空行（`\n\n`）拼成同一个字符串存盘，读取时按空行拆回文本框（老数据不需要迁移；详情按段分开显示，分享快照与团队同步照旧用整段文字）。
 
 **可靠性机制**：
 
