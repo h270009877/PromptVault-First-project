@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.25：团队同步（共享文件夹回收同事素材）
    覆盖：发送（全量 / 增量不重复发 / 图片随包 / 内置示例图不打包）/ 本机 sync-config.json 落盘 /
         收件（新增放「团队同步」文件夹、同 id 更新保留本地文件夹与收藏、只认更新时间较新的、

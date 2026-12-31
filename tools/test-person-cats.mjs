@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检：人物 / 模特提示词的四类子级归并规则
    五官表情 / 发型 / 服装 / 姿态 —— 解析、属性拆分、合并结果不丢字、旧槽位兼容。 */
 import { parsePrompt } from '../src/renderer/splitter/src/core/parser.js';

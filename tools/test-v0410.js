@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.10：「把所选素材包移到文件夹」弹窗点击输入框弹出现有文件夹下拉
    覆盖：
    A. 版本号 / 页面品牌同步到 package.json

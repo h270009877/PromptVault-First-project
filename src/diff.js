@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* ============================================================
    PromptVault · 提示词差异比对引擎（片段级 + 优化方向）
    中文无空格：先按停顿标点切成"片段"，片段内不再细碎切字；

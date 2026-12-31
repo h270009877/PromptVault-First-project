@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* PromptVault · 只读快照页（纯读取 db.shares 的冻结快照，不碰当前数据） */
 (function () {
   'use strict';

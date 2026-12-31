@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.15：内嵌「提示词拆解」工具（同窗口 iframe · pvsplitter:// 本地协议）
    覆盖：左侧栏最上方入口；同窗口切换（主区/详情隐藏、侧栏保留、点素材导航返回）；
         详情「✂ 送去拆解」（正向词原文含 {{变量}} 送进拆解台并自动拆解）；拆解台编辑片段实时合并；

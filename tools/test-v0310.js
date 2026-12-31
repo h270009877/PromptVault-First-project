@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.10：定稿入口 / 蓝底白字 + 快速捕获标签模块 + 关键词点击切换 + 剪贴板粘贴 + 文本框缩放把手
    覆盖：
    A. 素材包卡片：右上角「定」标记 ICON、信息行「定稿」按钮；种子已定稿卡片高亮；详情「已是定稿」按钮蓝底白字

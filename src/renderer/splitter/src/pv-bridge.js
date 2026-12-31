@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* PromptVault 同窗口嵌入桥接（仅在 iframe 内生效）：
    - 接收父窗口送来的正向提示词 → 调用拆解台 API 载入并拆解
    - 顶栏注入「回填到编辑框」按钮 → 把当前合并结果发回父窗口（父窗口只填入编辑框，不自动保存）

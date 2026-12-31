@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.14：导出只读 HTML（单文件、图片内嵌）/ 变量填充默认折叠 / 底部去掉 ComfyUI 按钮
    覆盖：变量填充默认收起且显示 已填 x/N、点开可填、切换版本后保持展开、输入时计数实时更新并落盘；
         详情底部只剩「导出只读 HTML」「导出素材包」两个按钮（无底部 ComfyUI 按钮，调用区选 ComfyUI 时仍有导出工作流）；

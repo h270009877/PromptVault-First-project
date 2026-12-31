@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.30：顶部标题栏设置按钮 → 参数设置弹窗 → 素材包 / 定稿 / Inbox 暂存 行间距可调 + 本机记忆 */
 const electron = require('electron');
 const { app } = electron;

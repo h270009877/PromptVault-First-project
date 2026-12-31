@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* PromptVault v0.6.0 离线 OCR（文字识别）——RapidOCR
    - OCR 引擎：rapidocr-node（npm 包，Apache-2.0，RapidOCR 流程的 Node.js 实现）
    - 模型：RapidOCR v3.10.0 的 PP-OCRv4 mobile（检测 / 方向分类 / 识别 + 字典，Apache-2.0）

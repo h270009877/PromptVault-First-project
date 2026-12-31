@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.5.2：桌面悬浮球缩小到 48px（参照豆包悬浮图标量级）
    覆盖：
    A. 包版本 / 页面品牌 / APP_VERSION / 更新日志同步

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>PromptVault 提示词库 · 操作手册 v0.6.1</title>
+<title>PromptVault 提示词库 · 操作手册 v0.6.2</title>
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#1f2937;--sub:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-2:#eff6ff;--warn:#b45309;--warn-bg:#fffbeb;--ok:#047857;--ok-bg:#ecfdf5;--code-bg:#f3f4f6}
 *{box-sizing:border-box}
@@ -84,7 +84,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
   <main class="content">
     
 <div class="hero">
-  <span class="v">适用版本 v0.6.1</span>
+  <span class="v">适用版本 v0.6.2</span>
   <h1>PromptVault 提示词库 · 操作手册</h1>
   <p>从捕获一条提示词、整理素材库，到大图预览里的旋转、裁切、缩放与离线 OCR，一份手册讲清日常怎么用。</p>
   <div class="meta">手册生成日期：2026 年 12 月 31 日 · 本页可直接用浏览器 Ctrl+P 打印或存为 PDF</div>
@@ -93,7 +93,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <h2 id="s1">1. 一分钟上手</h2>
 <p>PromptVault 是一个<strong>本地优先</strong>的电商提示词素材库：不联网、不要账号，所有数据都存在程序目录里的 <code>PromptVault-data</code> 文件夹。</p>
 <ol class="steps">
-  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.1-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
+  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.2-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
   <li><b>首次运行提示</b>：若 Windows 弹出「已保护你的电脑」，点「更多信息 → 仍要运行」即可（程序未购买签名证书，属正常提示）。</li>
   <li><b>唤出主界面</b>：启动后桌面右侧出现一个 48px 的悬浮球，<b>单击</b>它弹出主界面；窗口可拖动、靠近屏幕边缘会自动吸附。</li>
   <li><b>日常使用</b>：主界面里左边选视图，中间浏览卡片，右边看详情与复制提示词；按 <kbd>Ctrl</kbd> <kbd>N</kbd> 随时记一条新提示词。</li>
@@ -199,7 +199,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </table>
 <p>预览区右上角还有一排小工具：<b>切换成品图/编辑图页签</b>、<b>预览大图</b>、<b>另存大图</b>（复制到自选位置，库里原图不动）、<b>打开位置</b>（在资源管理器中定位库里这张图）。</p>
 
-<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.1 重点）</h2>
+<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.2 重点）</h2>
 <p>在右侧详情点「<b>预览大图</b>」即可打开全屏预览。预览时：</p>
 <ul>
   <li>用 <kbd>←</kbd> <kbd>→</kbd> 或屏幕两侧热区，可循环翻看本轮的多张最终图；</li>
@@ -286,6 +286,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s11">11. 参数设置</h2>
 <p>顶栏「参数设置」只有三项：<b>素材包行间距、定稿行间距、Inbox 暂存行间距</b>。拖动滑块或输入数字立即生效；「恢复默认」可还原。这些只保存在这台电脑，不同步给同事。</p>
+<p>弹窗最底部常驻显示开发者信息：<b>开发者：jimmy-白石</b> · 当前版本号 · <b>GitHub：h270009877</b>；点 GitHub 会用默认浏览器打开开发者主页（https://github.com/h270009877/）。</p>
 
 <h2 id="s12">12. 快捷键总表</h2>
 <p>下表由界面里的「快捷键速查」自动同步生成（<kbd>?</kbd> 随时弹出）。</p>
@@ -369,20 +370,21 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <h3>Q：误删了怎么办？</h3>
 <p>到「回收站」找到它，点「恢复」；回收站里的轮次、变量、收藏都会一起回来。</p>
 <h3>Q：悬浮球不见了？</h3>
-<p>托盘图标右键 →「显示 / 隐藏悬浮球」；托盘菜单里还可以「打开提示词库」「打开数据目录」。</p>
+<p>托盘图标右键 →「显示 / 隐藏悬浮球」；托盘菜单里还可以「打开提示词库」「打开数据目录」「关于 PromptVault（开发者：jimmy-白石）」（弹出关于框，可一键访问开发者主页）。</p>
 <h3>Q：窗口关闭后后台还在吗？</h3>
 <p>主窗口的关闭 / 退出会彻底退出整个程序（同步定时器、悬浮球、托盘一起结束）；按 <kbd>Esc</kbd> 或点「收起」才缩回悬浮球继续后台常驻。</p>
 
 <h2 id="s15">15. 版本、许可与致谢</h2>
 <ul>
-  <li><b>当前版本</b>：v0.6.1。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>当前版本</b>：v0.6.2。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>开发者</b>：jimmy-白石 · 联系方式：<code>https://github.com/h270009877/</code>（GitHub）。设置弹窗底部与托盘「关于 PromptVault」里也能看到。</li>
   <li><b>本软件许可</b>：MIT（见 <code>LICENSE</code>），可自由使用、修改与分发。</li>
   <li><b>用到的开源代码</b>：OCR 使用 RapidOCR 的 Node.js 实现 <code>rapidocr-node</code> 与 PP-OCRv4 模型（Apache-2.0）；推理引擎 onnxruntime-node（MIT）；图像预处理 sharp / libvips（Apache-2.0 / LGPL-3.0-or-later）；桌面框架 Electron（MIT）。逐项版权与仓库见 <code>THIRD-PARTY-CODE.md</code>，完整依赖清单见 <code>THIRD-PARTY-NOTICES.md</code>。</li>
   <li><b>版权声明文件</b>：随程序放在 <code>resources/app.asar.unpacked/src/ocr-models/</code> 下，含各项目许可原文。</li>
 </ul>
 <div class="footer">
   本手册由 <code>tools/gen-manual.mjs</code> 自动生成（版本、快捷键表、工具栏按钮均取自程序源码），重新生成请运行 <code>npm run manual</code>。<br>
-  PromptVault 提示词库 · v0.6.1 · 生成于 2026 年 12 月 31 日
+  PromptVault 提示词库 · v0.6.2 · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 2026 年 12 月 31 日
 </div>
   </main>
 </div>

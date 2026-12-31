@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.5.1：关闭行为
    - 右上角 ✕（标题栏退出按钮）与系统关闭主窗口（Alt+F4 / 任务栏关闭 / close 事件）都要彻底退出：
      主窗口、悬浮球、托盘、同步定时器、剪贴板监听随进程一起结束

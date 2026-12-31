@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.1：快速捕获关闭限制 + 图片池自动加行
    覆盖：
    A. 快速捕获只能点右上角 ✕ 关闭：底栏没有「取消」；点窗口外空白不关闭、只抖动 + 提示；Esc 不关闭、只抖动；内容不丢；点 ✕ 关闭

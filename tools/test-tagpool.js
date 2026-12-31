@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.6：标签索引池（左侧「标签」区去重合并）+ 自动标签词库 16 类
    1) 左侧标签区 = 持久化标签池 tagIndex：保存标签时与池比对，同名只留一个，新标签追加进池；池标签删素材包/移除后仍保留，可手动删除或改名
    2) 自动标签词库与关键词提取同一套 16 类；每类最多取 1 个，按关键词在「标题 + 正向提示词」中出现的先后取满 autoMax 个 */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.3：标签关键词提取（纯逻辑，不启 Electron）
    16 类顺序 / 主体·产品·品类联动（修饰词+产品名）/ 16 类词库命中 / 提取程度三档 / 分析项开关（结构识别·重复与废话·前后矛盾·缺失信息）/
    {{变量}} 与 --参数 清洗 / 错词防护（不从「暖色调与冷色调」「洛丽塔风」中间截词） */

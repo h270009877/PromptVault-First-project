@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 第一版的规则库：8 类画面模板 + 主体子级槽位。
  * 这里是数据驱动的核心，后续加词、加类型、调权重只需要改这张表。

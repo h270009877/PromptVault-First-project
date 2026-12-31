@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.4：智能填充从标签栏挪到标题栏右侧，改为按正向提示词填充标题
    覆盖：
    A. 纯逻辑 smartTitle：主体 + 修饰/场景 组合、跳过背景/出图类型/泛泛质量词、去重去近似、20 字上限、空输入

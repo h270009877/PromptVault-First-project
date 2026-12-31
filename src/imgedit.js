@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* PromptVault v0.6.0 大图预览「旋转 / 裁切 / 另存」用到的图像处理（主进程，不依赖第三方图像库）
    - 只用 Electron 自带的 nativeImage：
      * rotateCW：读 BGRA 位图，按 90° 顺时针重排像素（Uint32 整像素搬运），宽高互换；

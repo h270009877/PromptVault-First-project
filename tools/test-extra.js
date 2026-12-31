@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.11：编辑弹窗「补充」模块 + 右侧详情新布局（预览按钮 / 只读补充 / 调用区上移）
    覆盖：右侧详情顺序（补充在参数下、调用区在补充下 / 版本操作上）/ 预览按钮（预览大图浮层+Esc、另存大图、打开位置、无图置灰）/
         弹窗补充模块顺序与 4 格空槽 / 选文件入库（复制进 files/、原处不动、重名自动加序号、>50MB 跳过、最多 4 个）/

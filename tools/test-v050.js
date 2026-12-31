@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.5.0（数据保护，存储层）：
    A. 每日备份同时覆盖「索引 data-YYYYMMDD.json」与「正文 backup/lib-YYYYMMDD/packs 与 trash 下各包的 pack.json」
    B. pack.json 写失败 → 不写索引、不清理目录、保留脏标记；内存改动仍在；磁盘旧包与旧索引完好；后续重试成功

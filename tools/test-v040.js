@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.0：检索与效率
    覆盖：
    A. 模糊搜索「模糊」模式：漏字也能搜到（关键词模式搜不到），模式提示与占位文字跟着换

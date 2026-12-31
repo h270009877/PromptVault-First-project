@@ -2,6 +2,8 @@
 
 > 面向电商 / 视觉设计师的 **AIGC 提示词与素材包管理桌面应用**（Electron · Windows · 本地优先）。
 
+> 开发者：**jimmy-白石** · GitHub：[@h270009877](https://github.com/h270009877/)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Windows](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
 ![Electron](https://img.shields.io/badge/Electron-45-47848F)
@@ -188,6 +190,13 @@ npm run dist         # 打包 Windows x64 免安装目录版
 - OCR 对复杂排版、手写体、艺术字识别率会下降。
 - 导出 ComfyUI 工作流是最小文生图模板（Checkpoint → CLIP 编码 ×2 → EmptyLatentImage → KSampler → VAE 解码 → 保存图像），图片槽尚未自动接成 LoadImage 节点；模型节点需替换为常用 Checkpoint。
 - 未做：提示词交易市场、自动调用生图接口、团队权限、以图搜图、素材删除界面。
+
+## 开发者
+
+- **开发者**：jimmy-白石
+- **联系方式**：GitHub [@h270009877](https://github.com/h270009877/)（<https://github.com/h270009877/>）
+- **软件内查看位置**：参数设置弹窗最底部（开发者 · 版本 · GitHub 主页入口）、托盘右键菜单「关于 PromptVault（开发者：jimmy-白石）」、`PromptVault.exe` 右键 → 属性 → 详细信息里的版权栏，以及发布包里的 `使用说明.txt`。
+- 本软件以 MIT 许可证开源，版权归 jimmy-白石 所有（见 [LICENSE](LICENSE)）。
 
 ## 贡献
 

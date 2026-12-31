@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.20：正向 / 负向提示词框的折叠功能（快速捕获 + 编辑轮次弹窗，共四处）
    覆盖：折叠按钮位于标签行右上角；点「折叠」只隐藏文本框（内容 / 变量条 / 标签保留），按钮变「展开」；
         再点「展开」恢复原高度（≥350px）且内容不变；负向同理；会话内记住折叠状态（重开弹窗仍折叠）；

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 'use strict';
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, globalShortcut, clipboard, nativeImage, dialog, shell, protocol, session } = require('electron');
 const path = require('path');
@@ -9,6 +9,14 @@ const store = require('./store');
 const datadir = require('./datadir');
 // v0.3.11：当前是否由自检脚本（electron tools/test-xxx.js）启动；用于给渲染层传 --pv-selftest 标记
 const SELF_TEST = !app.isPackaged && /\.(?:c|m)?js$/i.test(process.argv[1] || '');
+
+/* ---------- v0.6.2 开发者信息（与 package.json 的 author / copyright、LICENSE、README、使用说明保持一致） ---------- */
+const APP_VERSION = require('../package.json').version; // 开发运行时 app.getVersion() 返回的是 Electron 版本，这里直接读 package.json
+const APP_DEV = Object.freeze({
+  name: 'jimmy-白石',
+  url: 'https://github.com/h270009877/',
+  copyright: 'Copyright © 2026 jimmy-白石 (https://github.com/h270009877/)',
+});
 
 /* ---------- v0.3.9 数据目录：固定放在「软件所在工作目录\PromptVault-data」（规则见 datadir.js） ----------
    - 打包版（单文件便携 EXE / 免安装目录版）→ EXE 所在文件夹；
@@ -1106,7 +1114,8 @@ function normalizeHttpUrl(raw) {
     return u.href.slice(0, 2048);
   } catch (_) { return ''; }
 }
-handle('app:openExternal', async (_e, raw) => {
+// v0.6.2：抽出 openExternalUrl，渲染层的「打开来源链接」与主进程的「关于 / 开发者主页」共用同一套 http/https 校验
+async function openExternalUrl(raw) {
   const url = normalizeHttpUrl(raw);
   if (!url) return { ok: false, error: '只支持 http:// 或 https:// 开头的网址' };
   lastExternalUrl = url;
@@ -1117,7 +1126,41 @@ handle('app:openExternal', async (_e, raw) => {
   } catch (err) {
     return { ok: false, error: (err && err.message) || '系统默认浏览器打不开这个链接' };
   }
-}, () => ({ ok: false, error: '打开链接失败' }));
+}
+handle('app:openExternal', (_e, raw) => openExternalUrl(raw), () => ({ ok: false, error: '打开链接失败' }));
+
+/* ---------- v0.6.2 关于 PromptVault（托盘「关于」弹窗 + 开发者信息） ---------- */
+function aboutInfo() {
+  return {
+    name: 'PromptVault 提示词库',
+    version: APP_VERSION,
+    developer: APP_DEV.name,
+    url: APP_DEV.url,
+    copyright: APP_DEV.copyright,
+    license: 'MIT',
+  };
+}
+async function showAboutDialog() {
+  const info = aboutInfo();
+  try {
+    const res = await dialog.showMessageBox({
+      type: 'info',
+      title: '关于 PromptVault 提示词库',
+      message: 'PromptVault 提示词库  v' + info.version,
+      detail: '开发者：' + info.developer + '\n联系方式：' + info.url + '\n\n' + info.copyright + '\n开源许可：MIT License',
+      buttons: ['访问开发者主页', '关闭'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    });
+    const open = !!(res && res.response === 0);
+    if (open) await openExternalUrl(APP_DEV.url);
+    return { ok: true, opened: open, info };
+  } catch (err) {
+    log('about dialog failed', err && err.message);
+    return { ok: false, error: (err && err.message) || '无法显示关于信息' };
+  }
+}
 
 /* ---------- v0.2.26 团队同步：固定共享位置 + 定时上传/收取（纯本机读写，不联网、不开端口） ---------- */
 const SYNC_SCAN_MS = 60 * 60 * 1000;   // 每 60 分钟自动检测 / 收取一次
@@ -1201,6 +1244,38 @@ handle('sync:scan', async () => {
 }, () => ({ res: { ok: false, error: '收取失败' }, db: null, state: null }));
 
 // ---------- 托盘（直接用打包图标，不再依赖截图异步回调，启动更快也更可靠） ----------
+// v0.6.2：菜单模板抽成函数，托盘与自检共用；新增「关于 PromptVault（开发者：jimmy-白石）」
+function trayMenuTemplate() {
+  return [
+    { label: '打开提示词库', click: () => showMain() },
+    {
+      label: '显示 / 隐藏悬浮球',
+      click: () => {
+        if (!ballWin || ballWin.isDestroyed()) return;
+        ballWin.isVisible() ? ballWin.hide() : ballWin.showInactive();
+      },
+    },
+    {
+      label: '打开数据目录（data.json / 素材库）',
+      click: () => {
+        try { const p = store.getPaths(); if (p && p.root) shell.openPath(p.root); } catch (_) {}
+      },
+    },
+    { type: 'separator' },
+    {
+      label: '关于 PromptVault（开发者：' + APP_DEV.name + '）',
+      click: () => { void showAboutDialog(); },
+    },
+    { type: 'separator' },
+    {
+      label: '退出 PromptVault',
+      click: () => {
+        app.isQuitting = true;
+        app.quit();
+      },
+    },
+  ];
+}
 function buildTray() {
   if (tray) return;
   try {
@@ -1210,30 +1285,7 @@ function buildTray() {
     icon = icon.resize({ width: 16, height: 16 });
     tray = new Tray(icon);
     tray.setToolTip('PromptVault 提示词库');
-    const menu = Menu.buildFromTemplate([
-      { label: '打开提示词库', click: () => showMain() },
-      {
-        label: '显示 / 隐藏悬浮球',
-        click: () => {
-          if (!ballWin || ballWin.isDestroyed()) return;
-          ballWin.isVisible() ? ballWin.hide() : ballWin.showInactive();
-        },
-      },
-      {
-        label: '打开数据目录（data.json / 素材库）',
-        click: () => {
-          try { const p = store.getPaths(); if (p && p.root) shell.openPath(p.root); } catch (_) {}
-        },
-      },
-      { type: 'separator' },
-      {
-        label: '退出 PromptVault',
-        click: () => {
-          app.isQuitting = true;
-          app.quit();
-        },
-      },
-    ]);
+    const menu = Menu.buildFromTemplate(trayMenuTemplate());
     tray.setContextMenu(menu);
     tray.on('click', () => toggleMain());
     pushBadge();
@@ -1334,6 +1386,10 @@ app.on('activate', () => {
 if (module.parent) {
   module.exports = {
     getMainWin: () => mainWin, getBallWin: () => ballWin, getHelpWin: () => helpWin, showMain, hideMain,
+    // v0.6.2：开发者信息自检——关于弹窗内容、托盘菜单模板与「关于」入口
+    getAboutInfo: () => aboutInfo(),
+    getTrayMenuTemplate: () => trayMenuTemplate(),
+    showAboutDialog,
     // v0.4.2：自检脚本断言来源链接是否真的走到了主进程（SELF_TEST 下只记录，不弹浏览器）
     getLastExternalUrl: () => lastExternalUrl,
     resetLastExternalUrl: () => { lastExternalUrl = ''; return lastExternalUrl; },

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.3：成品图池（正向词上方）+ 附图片池（编辑图/参考图）+ 捕获→Inbox→素材包 + 落盘/导出/分享 */
 const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
 const path = require('path');

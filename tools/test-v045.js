@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.5：分组收集（标题栏入口 + 剪贴板盒子池）
    覆盖：
    A. 纯逻辑 collect-core：网址识别（http/https、www.、裸域名；排除句子/空格/版本号/空）、分类优先级、文字池空位

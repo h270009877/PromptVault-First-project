@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.0 库结构 v5（素材包文件夹 + 瘦身索引 + 文件夹 ID + 清单 + 回收站已删标记）
    直接调 store API，不开界面，运行快。*/
 const { app } = require('electron');

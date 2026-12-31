@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* PromptVault 悬浮球交互（从 ball.html 内联脚本拆出，便于启用严格 CSP） */
 (function () {
   'use strict';

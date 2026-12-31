@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 本地草稿/历史版本的结构校验。
  * localStorage 与导入的 JSON 一样不可信：格式损坏时应当丢弃无效条目，

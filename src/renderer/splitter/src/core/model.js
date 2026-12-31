@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 文档变更操作（纯函数式修改传入的 doc，不涉及 DOM/历史栈）。
  * 每个操作都保持 doc.fragments = [可见字段..., 隐藏子级组..., 平台参数...] 的整洁顺序。

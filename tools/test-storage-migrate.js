@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.0 旧版 v4 整库 → v5 拆包迁移
    覆盖：旧 data.json 先备份 data.json.v4-backup-*；拆出 library/packs/<id>/pack.json + 图片镜像；
         回收站写 library/trash/<id>/pack.json（deleted_at 已删标记）；inbox/shares/文件夹登记保留；

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 文本基础工具：保留原文、分句、关键词命中、颜色/材质词典与括号检查。
  * 这一层不依赖 DOM，可在 Node 里单独测试。

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.6+：分组收集图片池自动加行（每行 8 格，第 8 张起自动加行，最多 8 行 64 格）
    v0.4.7 追加：大图预览左右箭头 + 键盘 ← → 对本轮最终图循环预览、同步右侧详情、编辑图页签切入 */
 const { app, clipboard, ClipboardItem, nativeImage } = require('electron');

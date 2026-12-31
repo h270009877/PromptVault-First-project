@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 一条命令跑完全部自检（v0.3.11 工程化）：
      npm run test:all              → 跑全部
      npm run test:all -- v0310     → 只跑文件名里含 v0310 的

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.9：完整「编辑轮次」弹窗（统一入口）
    覆盖：详情只读+编辑按钮 / 弹窗顺序 / 版本切换与背景详情联动 / 图片池编辑 /
         R1 隐藏对比·R2+ 显示 / 调用区实际操作（复制正负参数整包、依次粘贴）/ 存为新轮次 / 仅保存本轮修改 /

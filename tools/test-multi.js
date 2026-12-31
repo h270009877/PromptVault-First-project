@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.1：多选（团队同步 / 任意画廊）—— 多选按钮 / 卡片勾选 / 全选·清空 / 批量移入回收站（输入「删除」确认）/ 落盘与回收站包标记 / 恢复 */
 const { app } = require('electron');
 const path = require('path');

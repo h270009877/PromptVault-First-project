@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.5.3：运行文件收拢在程序目录内（不往程序目录外写文件）
    覆盖：
    A. 版本同步

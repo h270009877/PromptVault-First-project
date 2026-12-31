@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.6.0：大图预览悬浮工具栏（旋转 / 裁切 / 缩放 / 另存为 / OCR / 打开位置）
    覆盖：
    A. imgedit 纯函数：BGRA 位图顺时针旋转 90° 映射、真实 PNG 旋转 / 裁切的结果尺寸与像素

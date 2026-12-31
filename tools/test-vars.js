@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.5：常用变量快捷按钮 —— 提示词框选中文字 → 点变量 → 替换成 {{变量}}；保存/转素材包后变量进入变量填充 */
 const { app, clipboard, nativeImage } = require('electron');
 const path = require('path');

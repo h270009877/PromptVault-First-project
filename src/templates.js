@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* ============================================================
    PromptVault · 多出图工具模板（豆包 / GPT/CODEX / 即梦 / LIBLIB / ComfyUI / SD / MJ）
    统一出口：一条素材包 → 目标工具能直接粘贴的格式

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * Prompt 拆解台 · 界面控制层
  * 纯原生 ES Module：无框架、无构建步骤；核心逻辑在 ./core/ 下独立可测。

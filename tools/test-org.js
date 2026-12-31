@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.22：归属管理（文件夹 新建/重命名/删除/合并 · 标签自动规则/新增/重命名/删除 · 标题）
    覆盖：侧栏「＋ 新建」「规则」入口；新建文件夹（校验空/保留名/超长/重名）；文件夹下拉动态选项 + 末尾「＋ 新建分类…」
         快速捕获下拉里新建分类并自动选中；重命名文件夹（底下素材包同步改、改成已有名字二次确认合并）；

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 打包产物端到端核查（v0.6.0 起，v0.6.1 增加离线手册检查）：确认「免安装目录版」里离线 OCR、图片旋转与随包手册都在
    用法：node tools/verify-ocr-packaged.js [exePath]
    默认 exePath = dist/win-unpacked/PromptVault.exe

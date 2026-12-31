@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 生成 THIRD-PARTY-NOTICES.md（第三方开源组件声明）。
    - 数据来源：package-lock.json（生产依赖，devDependencies 不随产品分发）与 node_modules 内的 author/homepage
    - 只列 Windows x64 发布包实际打包进去的平台相关依赖（sharp / libvips 的其他平台包不列）

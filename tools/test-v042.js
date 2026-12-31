@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.2：来源链接（快速捕获 / 编辑弹窗 / Inbox 卡片 / 详情只读 / 默认浏览器打开）
    覆盖：
    A. 快速捕获「文字补充」前新增来源模块（输入框 + 最右图标按钮），位置与占位文案正确

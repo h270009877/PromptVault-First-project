@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.11（稳固版）：
    A. 数据保险：首次落盘生成当日备份 backup/data-YYYYMMDD.json；旧备份超过 7 份自动清理；data.json 损坏时自动从最近备份恢复并留档 .corrupt 文件；界面给出恢复提示；连备份都没有时才退回种子数据
    B. 卡片小按钮可点击区域 28px（22px 视觉 + 3px 透明外扩伪元素）

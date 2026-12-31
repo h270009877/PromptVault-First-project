@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.19：拆解台人物 / 模特四类子级（五官表情 / 发型 / 服装 / 姿态）真实界面验证 */
 const electron = require('electron');
 const { app } = electron;

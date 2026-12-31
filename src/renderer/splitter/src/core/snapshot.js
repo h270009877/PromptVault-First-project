@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 基线、可编辑状态与“是否原封未动”的快照工具。
  * 未改动的稿件编译时直接返回原始字符串，保证权重、空格、标点逐字不差。

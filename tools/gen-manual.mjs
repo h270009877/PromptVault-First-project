@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /**
  * 自动生成《PromptVault 操作手册》单文件 HTML（可离线打开、可 Ctrl+P 打印为 PDF）。
  *
@@ -350,6 +350,7 @@ ${toolbarHtml}
 
 <h2 id="s11">11. 参数设置</h2>
 <p>顶栏「参数设置」只有三项：<b>素材包行间距、定稿行间距、Inbox 暂存行间距</b>。拖动滑块或输入数字立即生效；「恢复默认」可还原。这些只保存在这台电脑，不同步给同事。</p>
+<p>弹窗最底部常驻显示开发者信息：<b>开发者：jimmy-白石</b> · 当前版本号 · <b>GitHub：h270009877</b>；点 GitHub 会用默认浏览器打开开发者主页（https://github.com/h270009877/）。</p>
 
 <h2 id="s12">12. 快捷键总表</h2>
 <p>下表由界面里的「快捷键速查」自动同步生成（<kbd>?</kbd> 随时弹出）。</p>
@@ -392,20 +393,21 @@ ${hotkeyHtml}
 <h3>Q：误删了怎么办？</h3>
 <p>到「回收站」找到它，点「恢复」；回收站里的轮次、变量、收藏都会一起回来。</p>
 <h3>Q：悬浮球不见了？</h3>
-<p>托盘图标右键 →「显示 / 隐藏悬浮球」；托盘菜单里还可以「打开提示词库」「打开数据目录」。</p>
+<p>托盘图标右键 →「显示 / 隐藏悬浮球」；托盘菜单里还可以「打开提示词库」「打开数据目录」「关于 PromptVault（开发者：jimmy-白石）」（弹出关于框，可一键访问开发者主页）。</p>
 <h3>Q：窗口关闭后后台还在吗？</h3>
 <p>主窗口的关闭 / 退出会彻底退出整个程序（同步定时器、悬浮球、托盘一起结束）；按 <kbd>Esc</kbd> 或点「收起」才缩回悬浮球继续后台常驻。</p>
 
 <h2 id="s15">15. 版本、许可与致谢</h2>
 <ul>
   <li><b>当前版本</b>：v${esc(VERSION)}。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>开发者</b>：jimmy-白石 · 联系方式：<code>https://github.com/h270009877/</code>（GitHub）。设置弹窗底部与托盘「关于 PromptVault」里也能看到。</li>
   <li><b>本软件许可</b>：MIT（见 <code>LICENSE</code>），可自由使用、修改与分发。</li>
   <li><b>用到的开源代码</b>：OCR 使用 RapidOCR 的 Node.js 实现 <code>rapidocr-node</code> 与 PP-OCRv4 模型（Apache-2.0）；推理引擎 onnxruntime-node（MIT）；图像预处理 sharp / libvips（Apache-2.0 / LGPL-3.0-or-later）；桌面框架 Electron（MIT）。逐项版权与仓库见 <code>THIRD-PARTY-CODE.md</code>，完整依赖清单见 <code>THIRD-PARTY-NOTICES.md</code>。</li>
   <li><b>版权声明文件</b>：随程序放在 <code>resources/app.asar.unpacked/src/ocr-models/</code> 下，含各项目许可原文。</li>
 </ul>
 <div class="footer">
   本手册由 <code>tools/gen-manual.mjs</code> 自动生成（版本、快捷键表、工具栏按钮均取自程序源码），重新生成请运行 <code>npm run manual</code>。<br>
-  PromptVault 提示词库 · v${esc(VERSION)} · 生成于 ${esc(DATE_CN)}
+  PromptVault 提示词库 · v${esc(VERSION)} · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 ${esc(DATE_CN)}
 </div>`;
 
 const toc = [

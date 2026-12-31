@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.2 代码审查修复（同步通知）：自动上传走「已自动上传」提示，不被误当成收件；收件才提示「收到」 */
 const { app } = require('electron');
 const path = require('path');

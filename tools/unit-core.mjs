@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 纯 Node 单测（不启动 Electron 窗口）：直接测 4 个无界面依赖的核心模块
      src/renderer/search-core.js —— 搜索打分 / 模糊命中 / 相似度 / 比例解析
      src/renderer/keywords.js    —— 16 类关键词提取

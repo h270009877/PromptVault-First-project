@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* ============================================================
    PromptVault · 搜索 / 相似度核心（v0.3.11 抽出，纯函数、不依赖界面，可在 Node 里直接单测）
    - 关键词模式 kw：所有词都要命中（原文包含）

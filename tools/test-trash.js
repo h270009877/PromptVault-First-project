@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.7：删除整条素材包 —— 删按钮 / 输入「删除」确认 / 回收站恢复 / 彻底删除清理库内图片（原处文件不动）/ 清空回收站 */
 const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
 const path = require('path');

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 端到端核查（v0.5.3）：运行打包后的免安装目录版，确认程序目录外没有新增/残留任何文件
    用法：node tools/verify-containment.js [exePath]
    默认 exePath = dist/win-unpacked/PromptVault.exe。脚本会：

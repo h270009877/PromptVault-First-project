@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.31：团队同步界面（底部状态栏内同步开关 绿开/红关 + 状态行 红=数据更新 / 绿=已更新 → 点文字立刻收取 → 列表与「团队同步」文件夹刷新） */
 const electron = require('electron');
 const { app } = electron;

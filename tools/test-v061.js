@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.6.1：顶栏「帮助」按钮 + 离线内置操作手册独立窗口
    覆盖：
    A. 顶栏按钮：位置在标题栏右侧、带图标与「帮助」文字、不压邻按钮；preload 暴露 openHelp
@@ -67,10 +67,14 @@ app.whenReady().then(async () => {
       manual.length > 15000 && manual.includes('操作手册 v' + PKG.version)
       && (manual.match(/<h2 id="s\d+"/g) || []).length === 15 && (manual.match(/<nav class="toc"/g) || []).length === 1,
       { bytes: Buffer.byteLength(manual), h2: (manual.match(/<h2 id="s\d+"/g) || []).length });
+    // v0.6.2：手册正文会以纯文字形式写开发者主页 https://github.com/h270009877/（不可点、不加载任何外部资源），
+    // 所以这里改为断言「不加载外部资源」：无脚本 / 无外链 <a href> / 无外链图片样式 / 自带 CSP 兜底
     check('MANUAL_OFFLINE_AND_SAFE',
       /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">/.test(manual)
-      && !/<script/i.test(manual) && !/https?:\/\//i.test(manual) && !/<link\b/i.test(manual) && !/<img\b/i.test(manual),
-      { csp: /default-src 'none'/.test(manual), script: /<script/i.test(manual), http: /https?:\/\//i.test(manual) });
+      && !/<script/i.test(manual) && !/<link\b/i.test(manual) && !/<img\b/i.test(manual)
+      && !/<a\b[^>]*href="https?:/i.test(manual) && !/\bsrc\s*=\s*["']?https?:/i.test(manual)
+      && !/url\(\s*["']?https?:/i.test(manual) && !/@import/i.test(manual),
+      { csp: /default-src 'none'/.test(manual), script: /<script/i.test(manual), extHref: /<a\b[^>]*href="https?:/i.test(manual), textUrls: (manual.match(/https?:\/\//g) || []).length });
     check('PRELOAD_EXPOSES_OPENHELP', /openHelp:\s*\(\)\s*=>\s*invoke\('app:help'\)/.test(srcPre) && srcMain.includes("'app:help'"));
 
     // ---------- 等主窗口就绪 ----------

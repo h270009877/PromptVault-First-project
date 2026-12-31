@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* ============================================================
    PromptVault v0.4.6 · 分组收集纯函数（剪贴板盒子池）
    - isUrlText：整段内容是一条网址才当链接（http/https、www. 或 域名.tld，不含空白）

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.9 数据目录定位（src/datadir.js）纯 Node 单测，不需要 Electron
    运行：node tools/test-datadir.js */
 'use strict';

@@ -1633,6 +1633,24 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 .set-tip { flex: 1; min-width: 0; font-size: 10.5px; color: var(--faint); }
 
 /* ============================================================
+   v0.6.2 开发者信息：参数设置弹窗最底部一行（开发者 · 版本 · GitHub 主页）
+   ============================================================ */
+.set-about {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line);
+  font-size: 11px; line-height: 1.4; color: var(--muted);
+}
+.set-about-item { white-space: nowrap; }
+.set-about b { color: var(--ink); font-weight: 700; }
+.set-about-dot { color: var(--faint); }
+.set-about-link {
+  border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--ink-2);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap;
+}
+.set-about-link:hover { color: var(--ink); }
+.set-about-link:focus-visible { outline: 2px solid rgba(17, 17, 17, .35); outline-offset: 2px; border-radius: 2px; }
+
+/* ============================================================
    v0.2.31 同步开关（绿开/红关）从侧栏顶部移到窗口底部状态栏，紧挨同步状态文字
    ============================================================ */
 .statusbar .sync-toggle {

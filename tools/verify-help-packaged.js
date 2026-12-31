@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 打包产物端到端核查（v0.6.1）：顶栏「帮助」按钮真的能打开打包后的离线操作手册
    用法：node tools/verify-help-packaged.js [exePath]
    默认 exePath = dist/win-unpacked/PromptVault.exe（或传入 dist/PromptVault-0.6.1-免安装目录版/PromptVault.exe）

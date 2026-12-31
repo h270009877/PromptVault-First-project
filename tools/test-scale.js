@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.13：大库优化 —— 素材目录分桶迁移 / 旧数据路径自动改写 / 画廊分页与懒加载 / 变量保存只回 ok
    覆盖：旧平铺 assets/<id>.png、assets/thumbs/<id>.jpg 启动后自动迁到 images/xx、thumbs/xx、seed/；
         旧种子图移到 assets/seed/；data.json 里的 file/thumb 路径同步改写；

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* ============================================================
    PromptVault · 标签关键词提取（本地词库 + 轻量规则，不联网、不调 AI）
    给「编辑轮次」弹窗的标签区用：把正向提示词拆成 16 类关键词，

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.10：右侧只读详情新结构
    覆盖：结构顺序（预览→版本按钮→只读正/负词→参数/seed→版本操作→改动清单→变量填充→判定→分享导出→调用区最底）/
         最终图·编辑图页签切换 / 多张成品图小图切换 / 只读（无 textarea，仅变量输入） /

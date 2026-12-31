@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 // ESLint 扁平配置（flat config，ESLint 10）
 // 运行：npm run lint（检查 src/**、tools/**、配置文件）
 //   - src/*.js           主进程、预加载脚本与公共模块：Node + Electron 环境，CommonJS

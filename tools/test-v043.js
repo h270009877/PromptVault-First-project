@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.3：标题必填校验（窗口抖动 + 标题框灰底闪 5 次） + 标签智能填充纯逻辑
    （注：v0.4.4 起「智能填充」按钮从标签栏挪到标题栏右侧、改为填充标题；本文件保留 v0.4.3 的标题校验与 smartFill 纯函数覆盖）
    覆盖：

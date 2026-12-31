@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.3：标签关键词提取界面（编辑轮次弹窗 · 标签区「分析」）
    点「分析」→ 标签输入行下方展开 16 类关键词面板并自动分析；
    蓝底关键词点击 → 自动加到上方标签栏（≤8 字 / 数量不限 / 去重 / 已加变深蓝 ✓）；

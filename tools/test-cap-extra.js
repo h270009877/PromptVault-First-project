@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.17：快速捕获弹窗新增「补充（文字补充 + 补充文件）」模块
    覆盖：模块位置在「附图片池 / 还没附图提示」下方、底部按钮上方；4 格空槽；
         点空槽选文件（复制进 files/、重名/数量提示）；保存进 Inbox（data.json 带 extraText / extraFiles）；

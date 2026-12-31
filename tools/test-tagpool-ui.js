@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.3.6 界面：保存标签时与左侧「标签」索引区去重合并 + 规则弹窗 16 类词库
    1) 编辑弹窗选了 左侧已有标签 + 新标签 → 保存后左侧标签区：已有只留一个（不重复），新标签全部出现
    2) 第二条素材包保存与左侧重复的标签 + 新标签 → 左侧仍无重复，新标签补进索引区
