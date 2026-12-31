@@ -71,7 +71,7 @@ app.whenReady().then(async () => {
 
     /* ---------- B. 卡片小按钮命中区 28px ---------- */
     const hit = JSON.parse(await js(`JSON.stringify((() => {
-      const btn = document.querySelector('#gallery .cover-ops > button');
+      const btn = document.querySelector('#gallery .cover-ops > button.more-btn');
       if (!btn) return { none: true };
       const cs = getComputedStyle(btn, '::after');
       const r = btn.getBoundingClientRect();

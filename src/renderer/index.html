@@ -18,7 +18,7 @@
           <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
         </span>
         <b class="brand-name">PromptVault</b>
-        <span class="brand-tag">提示词库 v0.6.4</span>
+        <span class="brand-tag">提示词库 v0.7.0</span>
       </div>
       <div class="tb-mid">
         <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
@@ -213,6 +213,10 @@
       <div class="sb-right">
         <button class="foot-link" id="btnOpenData" title="打开数据目录（data.json / 素材库）">打开数据目录（备份 / 迁移）</button>
         <span class="sb-sep" aria-hidden="true">|</span>
+        <!-- v0.7.0 团队化：底部状态栏「团队」入口 → 团队协作面板 -->
+        <button class="sync-team" id="btnTeam" type="button" title="打开团队协作面板：我的署名 / 立即收发 / 发送回执 / 团队动态 / 看板">
+          <span class="sync-team-ico" aria-hidden="true">◉</span><span>团队</span><i class="sync-team-dot" id="teamDot" hidden></i>
+        </button>
         <button class="sync-toggle on" id="syncToggle" type="button" aria-pressed="true" title="自动上传：开（每天 12:00、19:30 上传到共享）">
           <span class="sync-sq"></span><span class="sync-toggle-text" id="syncToggleText">同步开</span>
         </button>
@@ -425,7 +429,7 @@
       </label>
       <div class="fld ed-extra-files">
         <div class="ed-extra-fhead">
-          <span>补充文件 <i>可选 · 最多 4 个 · 单个 ≤ 50 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+          <span>补充文件 <i>可选 · 不限数量（每行 4 格，填满自动加一行）· 单个 ≤ 2048 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
         </div>
         <div class="extra-pool" id="capExtraPool"></div>
         <div class="extra-tip" id="capExtraTip"></div>
@@ -604,7 +608,7 @@
       </label>
       <div class="fld ed-extra-files">
         <div class="ed-extra-fhead">
-          <span>补充文件 <i>可选 · 最多 4 个 · 单个 ≤ 50 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+          <span>补充文件 <i>可选 · 不限数量（每行 4 格，填满自动加一行）· 单个 ≤ 2048 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
         </div>
         <div class="extra-pool" id="edExtraPool"></div>
         <div class="extra-tip" id="edExtraTip"></div>
@@ -773,7 +777,7 @@
     <div class="set-about" id="setAbout">
       <span class="set-about-item">开发者 <b id="aboutDevName">jimmy-白石</b></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
-      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.6.4</span></span>
+      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.7.0</span></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
       <button type="button" class="set-about-link" id="aboutLink" title="用默认浏览器打开开发者 GitHub 主页：https://github.com/h270009877/">GitHub：h270009877</button>
     </div>
@@ -870,6 +874,46 @@
       <i class="lb-crop-h h-sw" data-h="sw"></i>
       <i class="lb-crop-h h-se" data-h="se"></i>
       <span class="lb-crop-size" id="imgLightboxCropSize"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= v0.7.0 团队协作面板（署名 / 共享位置 / 立即收发 / 冲突提示 / 发送回执 / 团队动态 / 导出看板） ================= -->
+<div class="modal-mask" id="teamMask" hidden>
+  <div class="modal team-modal">
+    <div class="modal-head">
+      <b>团队协作</b>
+      <span>通过共享文件夹和同事互传素材包 · 不联网、不开端口</span>
+      <button type="button" class="modal-x" data-close="teamMask">✕</button>
+    </div>
+    <div class="team-body" id="teamBody">
+      <div class="team-card">
+        <div class="team-row">
+          <span class="team-lbl">我的署名</span>
+          <input type="text" class="team-input" id="teamName" maxlength="24" spellcheck="false" autocomplete="off" placeholder="同事收到时看到的名字（1–24 字）" aria-label="我的署名" />
+          <button type="button" class="primary-btn" id="teamNameSave" title="保存署名（同事收到你的素材包时看到这个名字）">保存署名</button>
+        </div>
+        <div class="team-row">
+          <span class="team-lbl">共享位置</span>
+          <span class="team-dir" id="teamDir">—</span>
+          <button type="button" class="ghost-btn" id="teamOpenDir" title="在资源管理器里打开共享文件夹">打开共享文件夹</button>
+        </div>
+        <div class="team-meta">
+          <span id="teamLastRecv">最近收取：—</span>
+          <span id="teamLastSend">最近发送：—</span>
+          <span id="teamId"></span>
+        </div>
+        <div class="team-actions">
+          <button type="button" class="primary-btn" id="teamScan" title="现在去共享文件夹把同事的新素材收回来">立即收取</button>
+          <button type="button" class="ghost-btn" id="teamSend" title="把我这边有改动的素材包立刻打包发到共享文件夹（不用等 12:00 / 19:30）">立即发送我的改动</button>
+          <button type="button" class="ghost-btn" id="teamBoard" title="导出一张只读团队看板网页（exports/团队看板-日期.html）并用默认浏览器打开">导出团队看板</button>
+        </div>
+        <div class="team-hint" id="teamHint"></div>
+      </div>
+      <div class="team-block" id="teamConflicts"></div>
+      <div class="team-block" id="teamReceipts"></div>
+      <div class="team-block" id="teamDyn"></div>
+      <div class="team-foot-tip">共享位置在「参数设置 → 团队同步 · 共享文件夹」里修改；同事只把包放进共享文件夹，不会直接改你的库。</div>
     </div>
   </div>
 </div>

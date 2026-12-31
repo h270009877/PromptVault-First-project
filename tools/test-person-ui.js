@@ -51,7 +51,16 @@ app.whenReady().then(async () => {
     };
 
     await js(`document.getElementById('btnSplitter').click()`);
-    await sleep(2400);
+    // 全量并行跑时机器较慢：轮询等切图窗口加载完成（最多 15 秒），避免固定等待偶发误报
+    let frameApiReady = false;
+    for (let i = 0; i < 60; i++) {
+      try {
+        const f = getFrame();
+        if (f && await f.executeJavaScript('!!window.PV_SPLITTER_API', true)) { frameApiReady = true; break; }
+      } catch (e) { /* 页面还在加载，稍后重试 */ }
+      await sleep(250);
+    }
+    if (!frameApiReady) await sleep(500);
     const frameReady = await fjs(`({ api: !!window.PV_SPLITTER_API, title: document.title })`);
     check('SPLITTER_FRAME_READY', frameReady.api === true, frameReady);
 

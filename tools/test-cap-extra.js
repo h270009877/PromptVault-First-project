@@ -139,7 +139,7 @@ app.whenReady().then(async () => {
       filesAfterPick.some(f => fs.readFileSync(path.join(TEST_UD, 'files', f), 'utf8') === 'PDF-A-CONTENT') &&
       filesAfterPick.some(f => fs.readFileSync(path.join(TEST_UD, 'files', f), 'utf8') === 'hello notes');
     check('CAP_EXTRA_PICK_FILES', picked.names.join('|') === 'spec-a.pdf|notes.txt' && picked.badges.join('|') === 'PDF|TXT' &&
-      picked.filled === 2 && picked.empty === 2 && picked.tip.indexOf('2 / 4') >= 0 && picked.toast.indexOf('已加入补充文件 2 个') >= 0,
+      picked.filled === 2 && picked.empty === 2 && picked.tip.indexOf('已附 2 个文件') >= 0 && picked.toast.indexOf('已加入补充文件 2 个') >= 0,
       { names: picked.names, badges: picked.badges, tip: picked.tip.slice(0, 30), toast: picked.toast });
     check('CAP_EXTRA_COPIED_INTO_FILES_DIR', copiesOK && fs.existsSync(F.pdf) && fs.existsSync(F.txt), { files: filesAfterPick.length });
 
@@ -164,7 +164,7 @@ app.whenReady().then(async () => {
       (ib1.extraFiles || []).map(f => f.name).join('|') === 'spec-a.pdf|notes.txt' &&
       (ib1.extraFiles || []).every(f => fs.existsSync(path.join(TEST_UD, 'files', f.id + f.ext))),
       { n: pending1.length, text: ib1.extraText, files: (ib1.extraFiles || []).map(f => f.name) });
-    check('CAP_SAVE_RETURNS_TO_INBOX_VIEW', !uiInbox1.open && uiInbox1.items === 3 && uiInbox1.toast.indexOf('已存入 Inbox') >= 0, uiInbox1);
+    check('CAP_SAVE_RETURNS_TO_INBOX_VIEW', !uiInbox1.open && uiInbox1.items === 3 && uiInbox1.toast.indexOf('已存入草稿') >= 0, uiInbox1);
 
     // ---------- 4. 编辑暂存：回填补充；改文字；移除 notes.txt、换成 script.md；保存修改 ----------
     await js(`document.querySelector('#inboxList .inbox-item [data-act="edit"]').click()`);

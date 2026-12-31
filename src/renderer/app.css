@@ -2276,3 +2276,63 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 #gallery .cover-top { justify-content: flex-end; }
 #gallery .cover-top .model-chip,
 #gallery .cover-top .final-ico { display: none; }
+
+/* ============================================================
+   v0.7.0 团队化：底栏「团队」入口 + 团队协作面板 + 来源徽标
+   ============================================================ */
+.statusbar .sync-team {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink-2);
+  font: inherit; font-size: 11px; font-weight: 600; line-height: 1; cursor: pointer; flex: none;
+}
+.statusbar .sync-team:hover { color: var(--ink); border-color: rgba(17, 17, 17, .28); background: var(--fill-2); }
+.statusbar .sync-team:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.sync-team-ico { font-size: 9px; line-height: 1; }
+.sync-team-dot { position: absolute; top: -3px; right: -3px; width: 7px; height: 7px; border-radius: 50%; background: #D94C4C; box-shadow: 0 0 0 1.5px #fff; }
+
+.team-modal { width: 730px; max-width: 100%; padding: 18px 20px 16px; display: flex; flex-direction: column; overflow: hidden; }
+.team-body { overflow-y: auto; max-height: 68vh; padding-right: 2px; display: flex; flex-direction: column; gap: 12px; }
+.team-card { border: 1px solid var(--line-2); border-radius: 12px; background: #fafaf8; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+.team-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.team-lbl { flex: none; width: 62px; font-size: 11.5px; font-weight: 700; color: var(--ink-2); }
+.team-input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 12.5px; color: var(--ink); background: #fff; outline: none; }
+.team-input:focus { border-color: var(--accent); }
+.team-dir { flex: 1; min-width: 0; font-size: 11.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-dir.warn { color: #B4453A; }
+.team-row .primary-btn, .team-row .ghost-btn { flex: none; white-space: nowrap; height: 30px; font-size: 11.5px; }
+.team-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11px; color: var(--muted); }
+.team-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.team-actions .primary-btn, .team-actions .ghost-btn { height: 30px; font-size: 11.5px; }
+.team-actions button:disabled { opacity: .55; cursor: default; }
+.team-hint { font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+.team-hint.warn { color: #B4453A; }
+.team-block { border: 1px solid var(--line-2); border-radius: 12px; background: #fff; padding: 10px 14px; }
+.team-block-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.team-block-head b { font-size: 12.5px; color: var(--ink); }
+.team-block-head span { font-size: 10.5px; color: var(--muted); }
+.team-list { list-style: none; margin: 0; padding: 0; max-height: 160px; overflow-y: auto; }
+.team-list li { display: flex; gap: 10px; padding: 5px 0; border-top: 1px dashed var(--line-2); font-size: 11px; line-height: 1.5; align-items: baseline; }
+.team-list li:first-child { border-top: 0; }
+.team-list li b { flex: none; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.team-list li span { min-width: 0; color: var(--muted); word-break: break-all; }
+.team-list .team-dyn-conflict { color: #B4453A; }
+.team-empty { font-size: 11px; color: var(--faint); padding: 2px 0; }
+.team-foot-tip { font-size: 10.5px; color: var(--faint); line-height: 1.5; }
+
+/* 卡片 / 详情：同事共享来源标记 */
+.sync-from-chip {
+  display: inline-block; max-width: 96px; padding: 1px 6px; border-radius: 8px; background: #EAF1FB; color: #2C5CA8;
+  font-size: 9.5px; font-weight: 600; line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle;
+}
+.d-sync-from { font-size: 11px; color: #2C5CA8; margin: 2px 0; }
+
+/* v0.7.0 补充文件：格子右上角两个小按钮（⤓ 下载另存窗口 / ✕ 删除所选文件） */
+.extra-slot .extra-ops { position: absolute; top: 3px; right: 3px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.extra-slot.filled:hover .extra-ops, .extra-slot.filled:focus-within .extra-ops { opacity: 1; }
+.extra-slot .extra-ops .extra-x, .extra-slot .extra-ops .extra-dl {
+  position: static; width: 17px; height: 17px; padding: 0; border: 0; border-radius: 50%;
+  font-size: 9px; line-height: 17px; text-align: center; cursor: pointer; color: #f6f6f6; background: rgba(20, 20, 20, .7);
+}
+.extra-slot .extra-ops .extra-dl { background: rgba(40, 90, 170, .88); font-size: 11px; font-weight: 700; }
+.extra-slot .extra-ops .extra-dl:hover { background: #2458a6; }
+.extra-slot .extra-ops .extra-x:hover { background: #727272; }

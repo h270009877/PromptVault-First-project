@@ -841,6 +841,31 @@ handle('extra:open', async (_e, fileId) => {
   return err ? { ok: false, error: err, name: f.name } : { ok: true, name: f.name };
 }, () => ({ ok: false, error: 'error' }));
 
+/** v0.7.0：补充文件「下载（另存为窗口）」——把库里 files/ 的副本另存一份到用户选的位置，库里的不动 */
+handle('extra:saveAs', async (_e, fileId) => {
+  if (SELF_TEST) return { ok: false, selfTest: true };
+  const f = store.findExtraFile(fileId);
+  if (!f) return { ok: false, error: 'notfound' };
+  if (!fs.existsSync(f.file)) return { ok: false, error: 'missing', name: f.name };
+  const baseDir = exportsDir();
+  const defaultPath = baseDir ? path.join(baseDir, f.name || ('file' + f.ext)) : (f.name || ('file' + f.ext));
+  const ext = String(f.ext || path.extname(f.file) || '.dat').replace('.', '');
+  const opts = {
+    title: '下载补充文件（另存为；库里这份不动）',
+    defaultPath,
+    filters: [{ name: (ext || '文件').toUpperCase(), extensions: [ext || '*'] }, { name: '所有文件', extensions: ['*'] }],
+  };
+  const parent = dialogParent();
+  const res = parent ? await dialog.showSaveDialog(parent, opts) : await dialog.showSaveDialog(opts);
+  if (!res || res.canceled || !res.filePath) return { ok: false, canceled: true };
+  try {
+    fs.copyFileSync(f.file, res.filePath);
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : '写入失败' };
+  }
+  return { ok: true, path: res.filePath, name: f.name || '' };
+}, () => ({ ok: false, error: 'error' }));
+
 handle('extra:gc', () => store.cleanupOrphanFiles(), 0);
 
 handle('asset:saveAs', async (_e, assetId) => {
@@ -1267,6 +1292,49 @@ handle('sync:scan', async () => {
   const res = store.syncScan();
   return { res, db: store.publicDB(), state: store.syncState(true) };
 }, () => ({ res: { ok: false, error: '收取失败' }, db: null, state: null }));
+
+/* ---------- v0.7.0 团队化：署名 / 手动发送 / 打开共享文件夹 / 团队面板 / 导出团队看板 ---------- */
+handle('sync:setName', async (_e, raw) => {
+  const r = store.syncSetName(raw);
+  const state = await currentSyncState();
+  if (r && r.ok) sendSyncEvent(null, state);
+  return { ok: !!(r && r.ok), error: (r && r.error) || '', name: r && r.name, changed: !!(r && r.changed), state };
+}, () => ({ ok: false, error: '保存署名失败', state: null }));
+
+handle('sync:sendNow', async () => {
+  if (!store.syncShareDir()) return { res: { ok: false, unset: true, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' }, state: store.syncState(false) };
+  const online = await shareAccessible();
+  if (!online) return { res: { ok: false, offline: true, error: '共享地址暂时连不上' }, state: store.syncState(false) };
+  const res = store.syncSend({ all: false });
+  const state = store.syncState(true);
+  if (res && res.ok) sendSyncEvent(Object.assign({ type: 'send', manual: true }, res), state); // 通知底栏等刷新（渲染层对 manual 不重复弹提示）
+  return { res, state };
+}, () => ({ res: { ok: false, error: '发送失败' }, state: null }));
+
+handle('sync:openShare', async () => {
+  const dir = store.syncShareDir();
+  if (!dir) return { ok: false, unset: true, error: '还没设置共享文件夹' };
+  if (!store.syncState().online) return { ok: false, offline: true, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
+  if (SELF_TEST) return { ok: false, selfTest: true };
+  const err = await shell.openPath(dir);
+  return err ? { ok: false, error: err } : { ok: true, dir };
+}, () => ({ ok: false, error: 'error' }));
+
+handle('sync:panel', async () => {
+  const online = await shareAccessible();
+  const panel = store.syncPanel(online);
+  return { ok: true, panel };
+}, () => ({ ok: false, panel: null }));
+
+handle('sync:exportBoard', async () => {
+  const r = store.exportTeamBoard();
+  if (!r || !r.ok) return { ok: false, error: (r && r.error) || '导出失败' };
+  let opened = false;
+  if (!SELF_TEST) {
+    try { const err = await shell.openPath(r.file); opened = !err; } catch (_) { opened = false; }
+  }
+  return { ok: true, file: r.file, name: r.name, opened };
+}, () => ({ ok: false, error: '导出失败' }));
 
 // ---------- 托盘（直接用打包图标，不再依赖截图异步回调，启动更快也更可靠） ----------
 // v0.6.2：菜单模板抽成函数，托盘与自检共用；新增「关于 PromptVault（开发者：jimmy-白石）」

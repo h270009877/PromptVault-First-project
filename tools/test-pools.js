@@ -141,7 +141,7 @@ app.whenReady().then(async () => {
       detailActive: ((document.querySelector('#detail .rtab.on') || {}).dataset || {}).id,
       r2Id: document.querySelectorAll('#edVerTabs .rtab')[1].dataset.id
     })`);
-    check('R2_SHOWS_OPS_AND_DIFF', r2.vopsShown && r2.diffShown && r2.vopsText.indexOf('与上一轮对比') >= 0 && r2.vopsText.indexOf('回滚到此版') >= 0 && (r2.vopsText.indexOf('设为定稿') >= 0 || r2.vopsText.indexOf('已是定稿') >= 0) && r2.diffText.indexOf('R2 vs R1') >= 0, { vops: r2.vopsText, diffHead: r2.diffText.slice(0, 40) });
+    check('R2_SHOWS_OPS_AND_DIFF', r2.vopsShown && r2.diffShown && r2.vopsText.indexOf('与上一轮对比') >= 0 && r2.vopsText.indexOf('回滚到此版') >= 0 && (r2.vopsText.indexOf('设为最终定稿') >= 0 || r2.vopsText.indexOf('已是最终定稿') >= 0) && r2.diffText.indexOf('R2 vs R1') >= 0, { vops: r2.vopsText, diffHead: r2.diffText.slice(0, 40) });
     check('R2_BG_DETAIL_FOLLOWS', r2.detailActive === r2.r2Id, r2);
     await shoot(mw, '26-编辑弹窗-R2与对比.png');
 
@@ -288,7 +288,7 @@ app.whenReady().then(async () => {
       const btn = document.querySelector('#edVOps [data-act="ed-final"]');
       return { status: r3.status, btnText: btn ? btn.textContent : '', btnDisabled: btn ? btn.disabled : false, toast: document.getElementById('toast').textContent };
     })()`);
-    check('EDIT_MODAL_SET_FINAL', finalRes.status === 'final' && finalRes.btnText.indexOf('已是定稿') >= 0 && finalRes.btnDisabled && finalRes.toast.indexOf('设为定稿') >= 0, finalRes);
+    check('EDIT_MODAL_SET_FINAL', finalRes.status === 'final' && finalRes.btnText.indexOf('已是最终定稿') >= 0 && finalRes.btnDisabled && finalRes.toast.indexOf('设为最终定稿') >= 0, finalRes);
 
     // 选中 R2（非最新）→ 回滚：生成新轮次 R4，历史保留
     await js(`document.querySelectorAll('#edVerTabs .rtab')[1].click()`);
@@ -326,7 +326,7 @@ app.whenReady().then(async () => {
       titleShown: document.getElementById('capTitle').offsetParent !== null,
       posShown: document.getElementById('capPos').offsetParent !== null
     })`);
-    check('NEW_CAPTURE_MODE_UNAFFECTED', capture.open && capture.title === '快速捕获' && capture.save === '存入 Inbox' && !capture.poolsOnly && capture.titleShown && capture.posShown, capture);
+    check('NEW_CAPTURE_MODE_UNAFFECTED', capture.open && capture.title === '快速捕获' && capture.save === '存入草稿' && !capture.poolsOnly && capture.titleShown && capture.posShown, capture);
     await js(`document.querySelector('#captureMask .modal-x').click()`);
     await sleep(300);
 

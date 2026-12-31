@@ -207,7 +207,7 @@ app.whenReady().then(async () => {
     check('DETAIL_R1_OPS_AND_DIFF', r1.diffHead.indexOf('首版') >= 0 && r1.diffText.indexOf('首版') >= 0 &&
       r1.ops[0].disabled && r1.ops[0].text.indexOf('与上一轮对比') >= 0 &&
       !r1.ops[1].disabled && r1.ops[1].text.indexOf('回滚到此版') >= 0 &&
-      !r1.ops[2].disabled && r1.ops[2].text.indexOf('设为定稿') >= 0, r1.ops);
+      !r1.ops[2].disabled && r1.ops[2].text.indexOf('设为最终定稿') >= 0, r1.ops);
     check('DETAIL_R1_EDIT_TAB_PLACEHOLDER', r1.activeTab === 'edit' && r1.emptyText.indexOf('还没有编辑图') >= 0, { activeTab: r1.activeTab, emptyText: r1.emptyText });
 
     await js(`document.querySelector('#detail .d-prev-tab[data-tab="out"]').click()`);

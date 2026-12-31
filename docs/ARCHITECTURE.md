@@ -57,6 +57,7 @@
 3. **安全钩子**：所有 `webContents` 禁止新开窗口、禁止 `will-navigate` 跳转（仅允许自身的 `file://` 页面、`pvsplitter://` 拆解台与操作手册单文件）、拒绝全部权限请求（摄像头 / 定位 / 通知等）。
 4. **窗口**：悬浮球窗口（透明、置顶、无边框、可拖动）+ 主窗口（位于悬浮球旁，显示 / 隐藏带动画）；托盘菜单与全局快捷键 `Ctrl+Alt+Space`。
 5. **后台任务**：团队同步定时轮询（默认仅在配置了共享目录时读写文件）；应用退出时释放 OCR 引擎。
+6. **团队同步数据（v0.7.0）**：`sync-config.json` 新增可选字段 `lastSendAt` / `lastSendCount` / `myBundles[≤30]` / `conflicts[≤20]` / `dyn[≤20]`；素材包 `syncFrom = { name, installId, at, action:'added'|'updated' }` 标记同事来源；共享目录 `acks/<包名>__<installId>.json` 为 `pv-ack` v1 签收条（旧版只扫 `pv_` 目录，不受影响）。
 
 ## 3. IPC 接口（`window.pv`）
 
@@ -72,10 +73,11 @@
 | 回收站 | `line:delete` / `line:delete-many` / `trash:restore` / `trash:purge` / `trash:empty` | 删除与清理无引用图片 |
 | 素材 | `asset:pick` / `asset:clip` / `asset:drag` / `asset:saveAs` / `asset:reveal` | 选文件、剪贴板、拖出、另存、定位 |
 | 大图工具栏 | `lb:rotate` / `lb:crop` / `lb:saveEdited` / `lb:ocr` | 旋转、裁切、编辑后另存、OCR 识别 |
-| 补充文件 | `extra:pick` / `extra:import` / `extra:open` / `extra:gc` | 编辑弹窗「补充文件」（`files/` 副本） |
+| 补充文件 | `extra:pick` / `extra:import` / `extra:open` / `extra:saveAs` / `extra:gc` | 编辑弹窗「补充文件」（`files/` 副本）；v0.7.0：不限个数（每行 4 格自动加行）、单个 ≤ 2048 MB，`extra:saveAs` 走系统另存为窗口下载副本 |
 | 调用 / 导出 | `pkg:build` / `pkg:queue` / `export:pack` / `export:comfy` | 拼装整包、依次粘贴队列、导出素材包与 ComfyUI 工作流 |
 | 分享 | `share:create` / `share:get` / `share:open` / `share:exportHtml` | 只读快照窗口与单文件 HTML 导出 |
 | 同步 | `sync:state` / `sync:setUpload` / `sync:setDir` / `sync:pickDir` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写）；`sync:setDir` 保存共享位置（v0.6.3 起可配置，存在 `sync-config.json` 的 `dir`，留空＝未设置），`sync:pickDir` 弹系统文件夹选择框 |
+| 团队协作（v0.7.0） | `sync:setName` / `sync:sendNow` / `sync:openShare` / `sync:panel` / `sync:exportBoard` | 团队面板：署名（1–24 字，存 `sync-config.json.name`）、立即发送我的改动、打开共享文件夹、面板数据（冲突 / 发送回执 / 团队动态 / 成员）、导出只读团队看板到 `exports/团队看板-YYYYMMDD-HHmm.html` |
 | 剪贴板 / 收集 | `clipboard:write` / `clipboard:read` / `collect:watch-start` / `collect:watch-stop` / `collect:saveImages` | 复制文本、剪贴板盒子池（快捷收录） |
 | 应用 | `app:help` / `app:openData` / `app:openExternal` / `win:hide` / `win:quit` / `ball:drag-*` | 打开离线操作手册独立窗口、打开数据目录、外链（仅 `http` / `https`）、窗口控制 |
 
@@ -101,7 +103,8 @@ PromptVault-data/
     trash/<包ID>/pack.json      回收站（带 deleted_at）
   assets/images/<xx>/…          入库原图池（按哈希前 2 位分到 256 个子目录）
   assets/thumbs/<xx>/…          缩略图池
-  files/                        补充文件副本（每轮最多 4 个，单个 ≤ 50MB）
+  files/                        补充文件副本（每轮不限个数，单个 ≤ 2048MB；v0.7.0 起）
+  exports/团队看板-*.html       团队看板导出（v0.7.0）
   exports/                      ComfyUI 工作流 / 另存文件的默认目录
   backup/                       每日备份：data-YYYYMMDD.json（索引）+ lib-YYYYMMDD/（各包 pack.json 正文）
 ```

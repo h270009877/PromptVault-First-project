@@ -77,7 +77,8 @@
   // out / ref 存剪贴板图片的 dataURL（每行 8 格，第 8 张起自动加行，最多各 8 行 64 张）；texts 固定 3 格：正向 / 负向 / 文字补充；link 对应「来源」
   const collect = { out: [], ref: [], texts: [null, null, null], link: '', finished: false, handoff: false, busy: false, watching: false };
   let editBusy = false; // 编辑弹窗里正在保存 / 回滚 / 最终定稿时锁住，防止连点生成重复轮次
-  const MAX_EXTRA = 4;
+  const MAX_EXTRA = 200; // v0.7.0：补充文件不限数量（每行 4 格自动加行），这里只是兜底上限
+  const EXTRA_COLS = 4;  // v0.7.0：补充文件每行 4 格
   const GALLERY_PAGE = 60; // 画廊每次只渲染这么多张卡片，滚到底再加载下一批（上万条也不卡）
   let galleryShown = GALLERY_PAGE;
   let galleryKey = '';
@@ -597,6 +598,7 @@
         <div class="card-title" title="${esc(l.title)}">${esc(l.title)}</div>
         <div class="card-meta">
           <span class="vchip ${finalR ? 'final' : 'draft'}">${vchip}</span>
+          ${l.syncFrom && l.syncFrom.name ? `<span class="sync-from-chip" title="同事共享：来自 ${esc(l.syncFrom.name)} · ${esc(syncWhenText(l.syncFrom.at))} ${l.syncFrom.action === 'updated' ? '更新' : '新增'}">同事共享 · ${esc(l.syncFrom.name)}</span>` : ''}
           ${diffN ? `<span class="diff-badge">改 ${diffN} 处</span>` : ''}
           <button type="button" class="final-btn ${finalR ? 'on' : ''}" data-act="final-line" data-id="${esc(l.id)}" title="${esc(finalTip)}">${finalR ? '已最终定稿' : '最终定稿'}</button>
           <span class="usage">${timeAgo(l.updated_at)}</span>
@@ -905,6 +907,7 @@
       <div class="d-head-main">
         <h2>${esc(l.title)}</h2>
         <div class="d-sub">${esc(l.folder)} · ${esc((TOOLS[r.model] || {}).chip || r.model)} · ${rounds.length} 轮${finalR ? ` · ★ 最终定稿 R${finalR.n}` : ''}</div>
+        ${l.syncFrom && l.syncFrom.name ? `<div class="d-sync-from" title="同事通过共享文件夹发来的素材包">同事共享 · 来自 <b>${esc(l.syncFrom.name)}</b> · ${esc(syncWhenText(l.syncFrom.at))} 同步${l.syncFrom.action === 'updated' ? '（更新了这条）' : '（新增）'}</div>` : ''}
         <div class="d-note">${esc(r.note)}</div>
         <div class="d-readonly-tip">只读详情 · 图片池和提示词请在「编辑」弹窗里看与改</div>
       </div>
@@ -1804,6 +1807,8 @@
     }
     syncPaintStatus(c);
     paintSyncSettings(c);
+    const td = $('#teamDot');
+    if (td) { const n = (Number(c.pending) || 0) + (Number(c.conflicts) || 0); td.hidden = !(n > 0); }
   }
   async function refreshSyncState() {
     try { renderSyncState(await PV.syncState()); } catch (_) {}
@@ -1858,6 +1863,149 @@
     } catch (_) {}
     finally { syncBusy = false; if (btn) btn.disabled = false; }
   }
+  /* ---------- v0.7.0 团队化：团队协作面板（#teamMask） ---------- */
+  let teamBusy = false;
+  let teamCache = null;
+  function teamTime(ts) { return ts ? syncWhenText(ts) : '—'; }
+  function paintTeamPanel(p) {
+    if (!p) return;
+    teamCache = p;
+    const nameEl = $('#teamName'), dirEl = $('#teamDir');
+    if (nameEl && document.activeElement !== nameEl) nameEl.value = p.name || '';
+    if (dirEl) {
+      dirEl.textContent = p.configured === false ? '未设置（到「参数设置 → 团队同步」里填写）' : (p.dir || '');
+      dirEl.title = p.dir || '';
+      dirEl.classList.toggle('warn', p.configured !== false && !p.online);
+    }
+    const lr = $('#teamLastRecv'), ls = $('#teamLastSend'), tid = $('#teamId');
+    if (lr) lr.textContent = '最近收取：' + (p.lastSyncAt ? syncWhenText(p.lastSyncAt) : '还没收过');
+    if (ls) ls.textContent = '最近发送：' + (p.lastSendAt ? `${syncWhenText(p.lastSendAt)}（${p.lastSendCount || 0} 条）` : '还没发过');
+    if (tid) tid.textContent = '我的标识：' + (p.installId || '—');
+    const hint = $('#teamHint');
+    if (hint) {
+      hint.textContent = p.configured === false
+        ? '还没设置共享位置：先到「参数设置 → 团队同步 · 共享文件夹」里填好位置，下面的按钮才能用。'
+        : (!p.online ? '共享位置现在打不开（共享盘没连上 / 没权限？）；本地照常用，连上后再收发。'
+          : (p.upload === false ? '自动上传已关（只收不发）；「立即发送我的改动」仍可手动发一次。'
+            : '自动同步：每 60 分钟收一次，每天 12:00 / 19:30 自动上传；也可以随时点上面的按钮手动收发。'));
+      hint.className = 'team-hint' + ((p.configured === false || !p.online) ? ' warn' : '');
+    }
+    const cf = Array.isArray(p.conflicts) ? p.conflicts : [];
+    const cfEl = $('#teamConflicts');
+    if (cfEl) {
+      cfEl.innerHTML = `<div class="team-block-head"><b>版本不一致提示</b><span>${cf.length ? `${cf.length} 条与同事版本不一致：已保留你的版本，不会自动覆盖；需要的话请和同事对一下` : '没有和同事版本不一致的素材包'}</span></div>`
+        + (cf.length ? `<ul class="team-list">${cf.map((x) => `<li><b>${esc(x.title || '未命名')}</b><span>来自 ${esc(x.sender || '同事')} · ${esc(teamTime(x.at))} · 对方更新于 ${esc(teamTime(x.theirs))}，你这边 ${esc(teamTime(x.mine))}</span></li>`).join('')}</ul>` : '');
+    }
+    const mb = Array.isArray(p.myBundles) ? p.myBundles : [];
+    const rcEl = $('#teamReceipts');
+    if (rcEl) {
+      rcEl.innerHTML = `<div class="team-block-head"><b>我的发送回执</b><span>${mb.length ? `最近发出的 ${mb.length} 个包 · 同事收到后会自动签收` : '还没发过包；点「立即发送我的改动」或等自动上传'}</span></div>`
+        + (mb.length ? `<ul class="team-list">${mb.map((b) => {
+          const acks = Array.isArray(b.acks) ? b.acks : [];
+          return `<li><b>${esc(teamTime(b.at))}</b><span>${esc(String(b.name))}（${b.lines} 条）· ${acks.length ? `已送达 ${acks.length} 人：${acks.map((a) => esc(a.name)).join('、')}` : '等待同事收取'}</span></li>`;
+        }).join('')}</ul>` : '');
+    }
+    const dyn = Array.isArray(p.dyn) ? p.dyn : [];
+    const dyEl = $('#teamDyn');
+    if (dyEl) {
+      dyEl.innerHTML = `<div class="team-block-head"><b>团队动态</b><span>最近 ${dyn.length} 条收发记录</span></div>`
+        + (dyn.length ? `<ul class="team-list">${dyn.map((x) => `<li><b>${esc(teamTime(x.at))}</b><span class="team-dyn-${esc(x.kind || 'recv')}">${esc(x.text || '')}</span></li>`).join('')}</ul>` : '<div class="team-empty">还没有收发记录</div>');
+    }
+  }
+  async function refreshTeamPanel() {
+    try {
+      const out = await PV.syncPanel();
+      if (out && out.ok && out.panel) {
+        const p = out.panel;
+        paintTeamPanel(p);
+        // 底栏状态灯也跟着面板数据刷新（panel 内含 state 的全部字段，conflicts 换成条数）
+        const st = Object.assign({}, p, { conflicts: (Array.isArray(p.conflicts) ? p.conflicts.length : 0) });
+        renderSyncState(st);
+      }
+    } catch (_) {}
+  }
+  async function openTeamPanel() {
+    const mask = $('#teamMask');
+    if (!mask) return;
+    mask.hidden = false;
+    await refreshTeamPanel();
+  }
+  async function teamScanNow() {
+    if (teamBusy) return;
+    teamBusy = true;
+    const btn = $('#teamScan');
+    if (btn) btn.disabled = true;
+    try {
+      const out = await PV.syncScan();
+      const res = (out && out.res) || { ok: false, error: '收取失败' };
+      if (out && out.state) renderSyncState(out.state);
+      if (!res.ok) {
+        toast(res.unset ? '还没设置共享位置：先到「参数设置 → 团队同步」里填写' : (res.offline ? '共享地址暂时连不上（本地照常用）' : (res.error || '收取失败')));
+      } else {
+        const cN = Number(res.conflicts) || 0;
+        if ((res.added || res.updated) && cN) toast(`已收回：新增 ${res.added} 条、更新 ${res.updated} 条；另有 ${cN} 条与同事版本不一致，已保留你的版本`);
+        else if (res.added || res.updated) toast(`已收回：新增 ${res.added} 条、更新 ${res.updated} 条（新增的放在「团队同步」文件夹）`);
+        else if (cN) toast(`${cN} 条与同事版本不一致，已保留你的版本（详情见团队面板）`);
+        else toast(res.msg || '共享里没有新内容');
+        if (out && out.db) { setDB(out.db); renderAll(); }
+      }
+    } catch (_) { toast('收取失败，请再试一次'); }
+    finally { teamBusy = false; if (btn) btn.disabled = false; await refreshTeamPanel(); }
+  }
+  async function teamSendNow() {
+    if (teamBusy) return;
+    teamBusy = true;
+    const btn = $('#teamSend');
+    if (btn) btn.disabled = true;
+    try {
+      const out = await PV.syncSendNow();
+      const res = (out && out.res) || { ok: false, error: '发送失败' };
+      if (out && out.state) renderSyncState(out.state);
+      if (res.ok) toast(res.sent > 0 ? `已发送 ${res.sent} 条素材包（图片 ${res.images || 0} 张）到共享文件夹` : (res.msg || '没有新改动需要发送'));
+      else toast(res.error || '发送失败');
+    } catch (_) { toast('发送失败，请再试一次'); }
+    finally { teamBusy = false; if (btn) btn.disabled = false; await refreshTeamPanel(); }
+  }
+  async function teamSaveName() {
+    const input = $('#teamName');
+    if (!input) return;
+    const btn = $('#teamNameSave');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await PV.syncSetName(input.value);
+      if (r && r.state) renderSyncState(r.state);
+      if (r && r.ok) { toast(r.changed ? `已保存署名：${r.name}` : `署名没变：${r.name}`); input.value = r.name || input.value; }
+      else toast((r && r.error) || '保存署名失败');
+    } catch (_) { toast('保存署名失败，请再试一次'); }
+    finally { if (btn) btn.disabled = false; await refreshTeamPanel(); }
+  }
+  async function teamOpenDir() {
+    try {
+      const r = await PV.syncOpenShare();
+      if (r && r.ok) return;
+      if (r && r.selfTest) { toast('自检模式不打开资源管理器'); return; }
+      if (r && r.unset) { toast('还没设置共享位置：先到「参数设置 → 团队同步」里填写'); return; }
+      toast((r && r.error) || '打不开共享文件夹');
+    } catch (_) { toast('打不开共享文件夹'); }
+  }
+  async function teamExportBoard() {
+    const btn = $('#teamBoard');
+    if (btn) btn.disabled = true;
+    try {
+      const r = await PV.syncExportBoard();
+      if (r && r.ok) toast(r.opened ? `已导出团队看板：${r.name}（已用默认浏览器打开）` : `已导出团队看板：${r.name}`);
+      else toast((r && r.error) || '导出团队看板失败');
+    } catch (_) { toast('导出团队看板失败'); }
+    finally { if (btn) btn.disabled = false; }
+  }
+  $('#btnTeam').addEventListener('click', openTeamPanel);
+  $('#teamNameSave').addEventListener('click', teamSaveName);
+  $('#teamName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); teamSaveName(); } });
+  $('#teamOpenDir').addEventListener('click', teamOpenDir);
+  $('#teamScan').addEventListener('click', teamScanNow);
+  $('#teamSend').addEventListener('click', teamSendNow);
+  $('#teamBoard').addEventListener('click', teamExportBoard);
+
   $('#syncToggle').addEventListener('click', toggleSyncUpload);
   $('#syncState').addEventListener('click', syncCheckNow);
   // 后台定时：每 60 分钟自动检测收件；每天 12:00 / 19:30 按开关自动上传；结果都会推到这里刷新界面
@@ -1868,11 +2016,14 @@
     // v0.3.2 修复：自动上传（type:'send'，带 sent 字段）与自动收件分开处理。
     // 上传结果里的 images 是「发出的图片数」，原来会被上面的 images 条件当成收到新素材而误刷新、误报。
     if (res.type === 'send' || typeof res.sent === 'number') {
+      if (res.manual) return; // v0.7.0：团队面板手动点发送，结果提示由面板自己弹，这里不重复
       if (res.sent > 0) toast(`团队同步：已自动上传 ${res.sent} 条素材包（图片 ${res.images || 0} 张）`);
       return;
     }
-    if (!(res.added || res.updated || res.images)) return;
+    if (res.conflicts > 0) toast(`${res.conflicts} 条与同事版本不一致，已保留你的版本（详情见「团队」面板）`);
+    if (!(res.added || res.updated || res.images)) { const tm = $('#teamMask'); if (tm && !tm.hidden) refreshTeamPanel(); return; }
     PV.getDB().then((db) => { if (db) { setDB(db); renderAll(); } }).catch(() => {});
+    { const tm = $('#teamMask'); if (tm && !tm.hidden) refreshTeamPanel(); }
     toast(`团队同步：收到 ${res.added || 0} 条新素材${res.updated ? `、更新 ${res.updated} 条` : ''}（放在「团队同步」文件夹）`);
   });
 
@@ -2942,16 +3093,22 @@
     if (tip) tip.textContent = `当前 R${r.n} · 与 R${prev.n} 的对比见下方`;
   }
 
-  // 补充文件池（编辑弹窗 + 快速捕获共用）：4 格，支持点格选文件 / 拖入 / 更换 / ✕ 移除
+  // v0.7.0 补充文件池（编辑弹窗 + 快速捕获共用）：不限数量，每行 4 格；当前行填满后自动追加下一行（4 格），依此类推
+  // 每格支持：点格选文件 / 拖入 / 更换；右上角 ⤓ 下载（另存为窗口）、✕ 删除所选文件
   function extraSlotsHTML(files) {
+    const rows = Math.floor(files.length / EXTRA_COLS) + 1;
+    const slots = rows * EXTRA_COLS;
     let html = '';
-    for (let i = 0; i < MAX_EXTRA; i++) {
+    for (let i = 0; i < slots; i++) {
       const f = files[i];
       if (f) {
-        html += `<div class="extra-slot filled" data-idx="${i}" title="${esc(f.name)} · ${esc(fmtSize(f.size))} · 点击更换文件；点右上角 ✕ 移除" role="button" tabindex="0">
+        html += `<div class="extra-slot filled" data-idx="${i}" title="${esc(f.name)} · ${esc(fmtSize(f.size))} · 点击更换文件；右上角 ⤓ 下载（另存为）/ ✕ 删除所选文件" role="button" tabindex="0">
           <span class="extra-badge">${esc(extTag(f.ext))}</span>
           <span class="extra-name">${esc(f.name)}</span>
-          <button type="button" class="extra-x" data-act="extra-del" data-idx="${i}" title="移除这个文件">✕</button>
+          <span class="extra-ops">
+            <button type="button" class="extra-dl" data-act="extra-save" data-idx="${i}" title="下载：打开另存为窗口，把这份文件另存一份" aria-label="下载（另存为）">⤓</button>
+            <button type="button" class="extra-x" data-act="extra-del" data-idx="${i}" title="删除所选文件（从这一轮移除）" aria-label="删除所选文件">✕</button>
+          </span>
         </div>`;
       } else {
         html += `<button type="button" class="extra-slot empty" data-act="extra-add" data-idx="${i}" title="第 ${i + 1} 个补充文件：点击选文件，或把文件拖到这里"><span class="extra-plus">＋</span><span class="extra-slot-hint">点此选文件 / 拖进来</span></button>`;
@@ -2961,8 +3118,8 @@
   }
   function extraTipHTML(files) {
     return files.length
-      ? `已附 <b>${files.length} / ${MAX_EXTRA}</b> 个文件 · 已复制进库里 files 文件夹，原处文件不动 · 点格子可更换，悬停点 ✕ 可移除`
-      : '文件会复制一份进库里的 files 文件夹保存，你电脑上的原文件不动（任意格式，单个 ≤ 50 MB，最多 4 个）。';
+      ? `已附 <b>${files.length}</b> 个文件 · 已复制进库里 files 文件夹，原处文件不动 · 点格子可更换，右上角 ⤓ 下载（另存为）/ ✕ 删除所选文件`
+      : '文件会复制一份进库里的 files 文件夹保存，你电脑上的原文件不动（任意格式，单个 ≤ 2048 MB，不限个数：每行 4 格，填满自动加一行）。';
   }
   function renderExtraPool(pool, tip, files) {
     if (!pool) return;
@@ -3188,7 +3345,7 @@
     const skipped = res && Array.isArray(res.skipped) ? res.skipped : [];
     if (!files.length && !skipped.length) return;
     if (files.length) {
-      if (replaceIdx != null && replaceIdx >= 0 && replaceIdx < MAX_EXTRA) {
+      if (replaceIdx != null && replaceIdx >= 0 && replaceIdx < list.length) {
         list.splice(replaceIdx, 1, files[0]);
       } else {
         files.forEach((f) => { if (list.length < MAX_EXTRA) list.push(f); });
@@ -3207,8 +3364,8 @@
     const st = getExtra(which), list = st.files();
     replaceIdx = replaceIdx == null || isNaN(Number(replaceIdx)) ? null : Number(replaceIdx);
     const rest = list.filter((_, i) => i !== replaceIdx);
-    const limit = replaceIdx == null ? MAX_EXTRA - list.length : 1;
-    if (limit <= 0) { toast(`补充文件最多 ${MAX_EXTRA} 个：先移除一个再加`); return; }
+    const limit = replaceIdx == null ? Math.max(0, MAX_EXTRA - list.length) : 1;
+    if (limit <= 0) { toast('补充文件数量已达上限'); return; }
     const res = await PV.extraPick({ existing: rest.map((f) => f.name), limit });
     if (!res || res.canceled) return;
     applyExtraImport(res, replaceIdx, which);
@@ -3217,21 +3374,39 @@
     const st = getExtra(which), list = st.files();
     replaceIdx = replaceIdx == null || isNaN(Number(replaceIdx)) ? null : Number(replaceIdx);
     const rest = list.filter((_, i) => i !== replaceIdx);
-    const limit = replaceIdx == null ? MAX_EXTRA - list.length : 1;
-    if (limit <= 0 && replaceIdx == null) { toast(`补充文件最多 ${MAX_EXTRA} 个：先移除一个再加`); return; }
+    const limit = replaceIdx == null ? Math.max(0, MAX_EXTRA - list.length) : 1;
+    if (limit <= 0 && replaceIdx == null) { toast('补充文件数量已达上限'); return; }
     const res = await PV.extraImport(filePaths, { existing: rest.map((f) => f.name), limit: Math.max(1, limit) });
     applyExtraImport(res, replaceIdx, which);
   }
   function bindExtraPool(el, which) {
     if (!el) return;
-    el.addEventListener('click', (e) => {
+    el.addEventListener('click', async (e) => {
+      // v0.7.0：⤓ 下载（打开另存为窗口，把库里这份补充文件另存一份；库里的副本不动）
+      const dl = e.target.closest('[data-act="extra-save"]');
+      if (dl) {
+        e.stopPropagation();
+        const st = getExtra(which);
+        const f = st.files()[Number(dl.dataset.idx)];
+        if (!f) return;
+        try {
+          const r = await PV.extraSaveAs(f.id);
+          if (r && r.ok) toast('已另存为：' + (r.path || f.name));
+          else if (r && r.canceled) { /* 用户取消另存：不提示 */ }
+          else if (r && r.selfTest) toast('自检模式不弹另存窗口');
+          else if (r && r.error === 'missing') toast('这份文件在库里的副本已丢失，无法下载');
+          else if (r && r.error === 'notfound') toast('找不到这份补充文件记录');
+          else toast((r && r.error) || '另存失败，请再试一次');
+        } catch (_) { toast('另存失败，请再试一次'); }
+        return;
+      }
       const del = e.target.closest('[data-act="extra-del"]');
       if (del) {
         e.stopPropagation();
         const st = getExtra(which);
         st.files().splice(Number(del.dataset.idx), 1);
         st.render();
-        toast('已移除补充文件（库里副本会在关闭弹窗后清理）');
+        toast('已删除所选文件（库里副本会在关闭弹窗后清理）');
         return;
       }
       const slot = e.target.closest('.extra-slot');
@@ -5093,6 +5268,7 @@
       if (dlgSugOpen) return dlgSugClose(); // v0.4.10 下拉开着时 Esc 先收下拉，再按一次才关弹窗
       if (!$('#dlgMask').hidden) return closeModal('dlgMask');
       if (!$('#hotkeyMask').hidden) return closeModal('hotkeyMask');
+      if (!$('#teamMask').hidden) return closeModal('teamMask'); // v0.7.0 团队协作面板
       if (!$('#tagRuleMask').hidden) return closeModal('tagRuleMask');
       if (!$('#settingsMask').hidden) return closeModal('settingsMask');
       if (!$('#collectMask').hidden) return closeModal('collectMask'); // v0.4.5：Esc 收起盒子池并暂停监听（内容保留）
@@ -5221,7 +5397,7 @@
   PV.onUiState(onUiState);
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  const APP_VERSION = '0.6.4';
+  const APP_VERSION = '0.7.0';
   const WHATS_NEW = {
     '0.3.11': ['每日自动备份 data.json（保留 7 天）', 'data.json 损坏时自动从备份恢复', '升级到 Electron 45 内核（安全修复）', '卡片小按钮点击区域放大到 28px'],
     '0.4.0': ['搜索新增「模糊」模式：记不全、漏字也能搜到', '新增筛选：出图工具 / 成图比例 / 近 7·30 天，侧栏新增本周统计', '多选可批量打标签 / 移文件夹 / 设定稿 / 复制提示词', '卡片次要按钮收进「⋯」菜单，详情底部新增「相似素材包」', '新增单键快捷键：N 捕获、/ 搜、1-4 切视图、F 定稿、M 多选、? 速查'],
@@ -5239,6 +5415,7 @@
     '0.5.1': ['关闭主窗口（右上角 ✕、Alt+F4、任务栏关闭）现在会彻底退出：悬浮球、托盘图标、定时同步与剪贴板监听一起关闭，不再留在后台', '「收起到桌面悬浮球」（标题栏 — / Esc / 托盘切换）保持不变：只藏界面，后台常驻', '退出时主动销毁托盘图标并停掉同步 / 剪贴板定时器，避免退出瞬间残留托盘或后台任务'],
     '0.5.2': ['桌面悬浮球整体缩小：球体 68 → 48px，外环与星标同步缩小，参照豆包悬浮图标的大小量级，不再挡住画面', '悬浮球窗口同步收窄，悬停放大、角标、拖拽吸边与“打开提示词库”提示都按新尺寸重排', '升级后保留原来的悬浮球位置（按球心换算），不会跳到别处'],
     '0.5.3': ['运行文件全部收在程序目录内：缓存、会话、日志、崩溃转储显式固定在 PromptVault-data，不再写系统 AppData / 临时目录', '首次启动读取旧版数据改为只读复制，不再给旧目录改名或写标记；另存 / 导出对话框默认落在程序目录的 exports 里', '分发改为免安装目录版（不再用每次自解压到系统 TEMP 的单文件便携 EXE），真正做到零外部残留'],
+    '0.7.0': ['新增「团队协作」面板：底栏「团队」入口，可改我的署名、看共享位置、立即收取 / 立即发送我的改动 / 打开共享文件夹，还能看到发送回执与团队动态', '同事共享来的素材包会标出来源（卡片「同事共享 · 署名」+ 详情「来自 谁 · 时间 同步」）；对方版本不比本地新但内容不同时，只提示「版本不一致，已保留你的版本」，不覆盖也不自动合并', '收到同事的包会在共享目录 acks/ 写一张签收条，发件人能在面板看到「已送达 X 人」；新增「导出团队看板」：导出只读网页（内嵌缩略图、成员贡献、素材墙、团队动态）', '补充文件不限个数：每行 4 格，填满自动加一行；单个文件上限放宽到 2048 MB；文件格右上角新增「⤓ 下载（另存为窗口）」与「✕ 删除所选文件」两个小按钮', '草稿暂存转素材包时的备注统一改为「来自草稿暂存捕获…」，清掉残留的 Inbox 旧叫法；内置《操作手册》同步更新到 v0.7.0'],
     '0.6.4': ['界面改名：顶栏「分组收集」改为「快捷收录」，左侧栏「草稿暂存」「全部收集」「最终定稿」，按钮提示、弹窗标题与内置操作手册同步更新', '卡片封面更干净：不再显示左上角出图工具角标（即梦 / SD 等）和右上角「定」标记，是否定稿改看封面左下「★ 最终定稿 Rn」标记和卡片下方按钮', '内置《操作手册》同步更新到 v0.6.4，帮助窗口离线可看'],
     '0.6.3': ['团队同步的共享文件夹位置改成可配置：顶栏「参数设置」→「团队同步 · 共享文件夹」里填写，或点「选择…」用系统弹框挑文件夹', '不再写死任何共享路径；留空就是「未设置」，软件只在本机使用、不参与同步，本地功能全部照常', '保存后立刻按新位置检测：连得上就变绿「已更新」，共享里已有同事的新素材会变红提示「数据更新」点一下就收', '底栏状态行在没设置时显示「未设置共享位置 · 点此设置」，点一下直接打开设置里的这一栏'],
     '0.6.2': ['参数设置弹窗底部新增开发者信息：开发者 jimmy-白石 · 版本号 · GitHub 主页入口（点击用默认浏览器打开）', '托盘右键菜单新增「关于 PromptVault」：显示版本、开发者、联系方式与 MIT 许可，可一键访问开发者主页', '使用说明、EXE 右键属性版权栏、README 与 LICENSE 同步标注开发者 jimmy-白石（https://github.com/h270009877/）'],

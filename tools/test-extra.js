@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
-/* 自检 v0.2.11：编辑弹窗「补充」模块 + 右侧详情新布局（预览按钮 / 只读补充 / 调用区上移）
+/* 自检 v0.2.11（v0.7.0 已适配）：编辑弹窗「补充」模块 + 右侧详情新布局（预览按钮 / 只读补充 / 调用区上移）
    覆盖：右侧详情顺序（补充在参数下、调用区在补充下 / 版本操作上）/ 预览按钮（预览大图浮层+Esc、另存大图、打开位置、无图置灰）/
-        弹窗补充模块顺序与 4 格空槽 / 选文件入库（复制进 files/、原处不动、重名自动加序号、>50MB 跳过、最多 4 个）/
+        弹窗补充模块顺序与 4 格空槽 / 选文件入库（复制进 files/、原处不动、重名自动加序号、>2048MB 跳过、不限量但满 4 格自动加第二行）/
         移除与更换 / 存为新轮次（补充随轮次保存、改动清单仍只比提示词/参数）/ 仅保存本轮修改（原地、diff 不变、各版本独立）/
         回滚带补充 / 详情只读补充与点文件名打开 / 取消弹窗清理无引用副本 / 复制整包不拼补充文字 */
 const electron = require('electron');
@@ -41,7 +41,9 @@ const F = {
 fs.writeFileSync(F.pdf, 'PDF-A-CONTENT');
 fs.writeFileSync(F.txt, 'hello notes');
 fs.writeFileSync(F.txt2, 'hello notes from sub');
-fs.writeFileSync(F.big, Buffer.alloc(51 * 1024 * 1024, 1));
+// v0.7.0：单个补充文件上限放宽到 2048MB —— 用稀疏文件造一个 2049MB 的「超大文件」（不占实际磁盘）来验证跳过
+fs.closeSync(fs.openSync(F.big, 'w'));
+fs.truncateSync(F.big, 2049 * 1024 * 1024);
 fs.writeFileSync(F.md, '# script');
 fs.writeFileSync(F.contract, 'CONTRACT-CONTENT');
 fs.writeFileSync(F.orphan, 'orphan content');
@@ -170,25 +172,27 @@ app.whenReady().then(async () => {
       filesAfterPick.some(f => fs.readFileSync(path.join(FILES_DIR(), f), 'utf8') === 'hello notes from sub');
     check('EDIT_EXTRA_PICK_FILES', afterPick.names.join('|') === 'spec-a.pdf|notes.txt|notes (2).txt' &&
       afterPick.badges.join('|') === 'PDF|TXT|TXT' && afterPick.filled === 3 && afterPick.empty === 1 &&
-      afterPick.toast.indexOf('已加入 3 个文件') >= 0 && afterPick.toast.indexOf('跳过 1 个') >= 0 && afterPick.toast.indexOf('超过 50 MB') >= 0,
+      afterPick.toast.indexOf('已加入 3 个文件') >= 0 && afterPick.toast.indexOf('跳过 1 个') >= 0 && afterPick.toast.indexOf('超过 2048 MB') >= 0,
       { names: afterPick.names, badges: afterPick.badges, toast: afterPick.toast });
     check('EDIT_EXTRA_COPIED_INTO_FILES_DIR', copiesOK && fs.existsSync(F.pdf) && fs.existsSync(F.txt) && fs.existsSync(F.txt2) && fs.existsSync(F.big),
       { before: filesBefore, after: filesAfterPick.length, copiesOK });
-    check('EDIT_EXTRA_TIP_COUNT', afterPick.tip.indexOf('3 / 4') >= 0, afterPick.tip.slice(0, 40));
+    check('EDIT_EXTRA_TIP_COUNT', afterPick.tip.indexOf('已附 3 个文件') >= 0 && afterPick.tip.indexOf('下载（另存为）') >= 0 && afterPick.tip.indexOf('/ 4') < 0, afterPick.tip.slice(0, 60));
 
-    // ---------- 4. 满 4 格后再加跳过 / 移除 / 更换 ----------
-    nextOpen = [F.md, F.contract, F.txt];
+    // ---------- 4. v0.7.0：满 4 格自动出现第二行（4 格）；不再有「最多 4 个」的限制 / 移除 / 更换 ----------
+    nextOpen = [F.md];
     await js(`document.querySelector('#edExtraPool .extra-slot.empty').click()`);
     await sleep(550);
     const afterFull = await js(`({
       names: Array.from(document.querySelectorAll('#edExtraPool .extra-slot.filled .extra-name')).map(e => e.textContent),
       filled: document.querySelectorAll('#edExtraPool .extra-slot.filled').length,
       empty: document.querySelectorAll('#edExtraPool .extra-slot.empty').length,
+      total: document.querySelectorAll('#edExtraPool .extra-slot').length,
+      rows: new Set(Array.from(document.querySelectorAll('#edExtraPool .extra-slot')).map(s => Math.round(s.getBoundingClientRect().top))).size,
       toast: document.getElementById('toast').textContent
     })`);
-    check('EDIT_EXTRA_MAX4_LIMIT', afterFull.filled === 4 && afterFull.empty === 0 &&
-      afterFull.names.join('|') === 'spec-a.pdf|notes.txt|notes (2).txt|script.md' &&
-      afterFull.toast.indexOf('跳过 2 个') >= 0 && afterFull.toast.indexOf('最多只能再加 1 个') >= 0, afterFull);
+    check('EDIT_EXTRA_AUTO_SECOND_ROW', afterFull.filled === 4 && afterFull.empty === 4 && afterFull.total === 8 && afterFull.rows === 2 &&
+      afterFull.names.join('|') === 'spec-a.pdf|notes.txt|notes (2).txt|script.md' && afterFull.toast.indexOf('已加入补充文件 1 个') >= 0,
+      afterFull);
 
     await js(`document.querySelectorAll('#edExtraPool .extra-slot.filled')[2].querySelector('.extra-x').click()`);
     await sleep(200);
@@ -198,7 +202,7 @@ app.whenReady().then(async () => {
       toast: document.getElementById('toast').textContent
     })`);
     check('EDIT_EXTRA_REMOVE', afterDel.filled === 3 && afterDel.names.join('|') === 'spec-a.pdf|notes.txt|script.md' &&
-      afterDel.toast.indexOf('已移除补充文件') >= 0, afterDel);
+      afterDel.toast.indexOf('已删除所选文件') >= 0, afterDel);
 
     nextOpen = [F.contract];
     await js(`document.querySelectorAll('#edExtraPool .extra-slot.filled')[0].click()`);

@@ -40,8 +40,9 @@ const MAX_INBOX_POOL = 64; // Inbox 图片池：1 张编辑图 + 最多 63 张�
 const MAX_INBOX_OUT = 64;  // Inbox 成品图池
 const MAX_REFS = 63;       // 一轮的参考图（不含编辑图）
 const MAX_OUTPUTS = 64;    // 一轮的成品图
-const MAX_EXTRA_FILES = 4;
-const MAX_EXTRA_FILE = 50 * 1024 * 1024;
+/* v0.7.0：补充文件不再限制 4 个（界面每行 4 格，满了自动加行）；这里只留一个防误操作的兜底上限 */
+const MAX_EXTRA_FILES = 200;
+const MAX_EXTRA_FILE = 2048 * 1024 * 1024; // v0.7.0：单个补充文件上限由 50MB 放宽到 2048MB
 const MAX_ASSET_BYTES = 80 * 1024 * 1024; // 单张图片入库上限，防止误选超大文件把内存读爆
 const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
@@ -683,6 +684,12 @@ function normalizeDB() {
   db.lines.forEach((l) => {
     if (!Array.isArray(l.tags)) { l.tags = []; changed = true; }
     if (!l.vars || typeof l.vars !== 'object' || Array.isArray(l.vars)) { l.vars = {}; changed = true; }
+    // v0.7.0：同事共享来源标记（可选字段；老数据没有、坏值统一清掉）
+    if (l.syncFrom !== undefined) {
+      const f = l.syncFrom;
+      const okF = f && typeof f === 'object' && !Array.isArray(f) && typeof f.name === 'string' && f.name.trim();
+      if (!okF) { delete l.syncFrom; changed = true; }
+    }
     // v0.2.24 标题 / 文件夹统一成字符串：老数据或手改的 data.json 里是数字 / null 时，界面拼接与筛选不再出现 "undefined" / 类型混淆
     if (typeof l.title !== 'string') { l.title = l.title == null ? '' : String(l.title); changed = true; }
     if (typeof l.folder !== 'string') { l.folder = l.folder == null ? '' : String(l.folder); changed = true; }
@@ -2079,7 +2086,7 @@ function promoteInbox(id) {
   db.rounds.push({
     id: uid('r'), line_id: lineId, n: 1, parent_id: null, kind: 'base', status: 'draft', verdict: null,
     model, paramsText: defaultParams(model, seed), seed, ar: '3:4',
-    note: outIds.length ? '来自 Inbox 捕获（已附成品图）' : '来自 Inbox 捕获，待补成品图 / 参考图',
+    note: outIds.length ? '来自草稿暂存捕获（已附成品图）' : '来自草稿暂存捕获，待补成品图 / 参考图',
     pos: raw,
     neg: it.neg || '水印，文字，变形，低清晰度',
     extraText: cleanExtraText(it.extraText || ''),
@@ -3074,6 +3081,44 @@ function syncStamp(d) {
   const p = (x) => String(x).padStart(2, '0');
   return `${t.getFullYear()}${p(t.getMonth() + 1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}${p(t.getSeconds())}`;
 }
+/* v0.7.0 团队化：sync-config.json 新增的可选字段（旧版本程序会直接忽略这些字段，不影响收发） */
+function syncCleanBundleList(list) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach((b) => {
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return;
+    const name = typeof b.name === 'string' && /^pv_/i.test(b.name) && b.name.length <= 160 && !/[\\/]/.test(b.name) ? b.name : '';
+    if (!name || seen.has(name) || out.length >= 30) return;
+    seen.add(name);
+    out.push({ name, at: Math.max(0, Number(b.at) || 0), lines: Math.max(0, Math.floor(Number(b.lines) || 0)) });
+  });
+  return out;
+}
+function syncCleanConflictList(list) {
+  const out = [];
+  const seen = new Set();
+  (Array.isArray(list) ? list : []).forEach((x) => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+    const id = typeof x.id === 'string' && /^l_[a-z0-9_]+$/i.test(x.id) ? x.id : '';
+    if (!id || seen.has(id) || out.length >= 20) return;
+    seen.add(id);
+    out.push({
+      id, title: String(x.title == null ? '' : x.title).slice(0, 100), sender: syncNameClean(x.sender) || '同事',
+      at: Math.max(0, Number(x.at) || 0), theirs: Math.max(0, Number(x.theirs) || 0), mine: Math.max(0, Number(x.mine) || 0),
+    });
+  });
+  return out;
+}
+function syncCleanDyn(list) {
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach((x) => {
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+    const text = String(x.text == null ? '' : x.text).trim().slice(0, 160);
+    if (!text || out.length >= 20) return;
+    out.push({ at: Math.max(0, Number(x.at) || 0), kind: ['send', 'recv', 'ack', 'conflict'].includes(x.kind) ? x.kind : 'recv', text });
+  });
+  return out;
+}
 function loadSyncCfg() {
   let raw = null;
   try { raw = JSON.parse(fs.readFileSync(syncCfgFile(), 'utf8')); } catch (_) { raw = null; }
@@ -3093,6 +3138,11 @@ function loadSyncCfg() {
     done: cleanMap(obj.done),
     lastSyncAt: Math.max(0, Number(obj.lastSyncAt) || 0),
     lastUploadSlot: Math.max(0, Math.floor(Number(obj.lastUploadSlot) || 0)),
+    lastSendAt: Math.max(0, Number(obj.lastSendAt) || 0),
+    lastSendCount: Math.max(0, Math.floor(Number(obj.lastSendCount) || 0)),
+    myBundles: syncCleanBundleList(obj.myBundles),
+    conflicts: syncCleanConflictList(obj.conflicts),
+    dyn: syncCleanDyn(obj.dyn),
   };
 }
 function saveSyncCfg() {
@@ -3116,9 +3166,20 @@ function syncSetDir(raw) {
   const changed = prev !== next;
   c.dir = next;
   // 换了共享位置：上一个位置记着的「已发送 / 已处理」作废，新位置从头收发（否则新文件夹里收不到新东西、也不会再上传）
-  if (changed) { c.sent = {}; c.done = {}; }
+  // v0.7.0：上一个位置的发送回执（myBundles）与版本不一致记录（conflicts）也一起清掉，避免串到新位置
+  if (changed) { c.sent = {}; c.done = {}; c.myBundles = []; c.conflicts = []; }
   saveSyncCfg();
   return { ok: true, dir: next, exists: syncDirOk(next), changed };
+}
+/** v0.7.0：保存「我的署名」（1–24 字；同事收到素材包时看到的就是这个名字） */
+function syncSetName(raw) {
+  const c = syncCfgReady();
+  const next = syncNameClean(raw);
+  if (!next) return { ok: false, error: '署名不能为空：请填 1–24 个字，不要只写符号' };
+  const changed = next !== c.name;
+  c.name = next;
+  if (changed) saveSyncCfg();
+  return { ok: true, name: next, changed };
 }
 function syncDirOk(dir) {
   try { return !!dir && fs.existsSync(dir) && fs.statSync(dir).isDirectory(); } catch (_) { return false; }
@@ -3192,6 +3253,7 @@ function syncState(onlineOverride) {
   const dir = syncShareDir();
   const out = {
     dir, configured: !!dir, upload: c.upload !== false, name: c.name || defaultSyncName(), lastSyncAt: c.lastSyncAt || 0,
+    lastSendAt: c.lastSendAt || 0, conflicts: (c.conflicts || []).length,
     online: false, hasUpdate: false, updateAt: 0, pending: 0,
   };
   if (!dir) return out; // v0.6.3：还没设置共享位置 —— 算离线，不去读目录
@@ -3291,10 +3353,16 @@ function syncSend(opts) {
     Object.keys(c.sent).forEach((k) => { if (!alive.has(k)) delete c.sent[k]; });
     dirty.forEach((l) => { c.sent[l.id] = l.updated_at; });
     c.done[bundleName] = now(); // 自己的包标记处理过，不再参与待收更新统计
-    c.lastSyncAt = now();
+    const sentAt = now();
+    c.lastSyncAt = sentAt;
+    c.lastSendAt = sentAt;
+    c.lastSendCount = dirty.length;
+    // v0.7.0：记下我发出的包（最近 30 个），用于在团队面板核对同事的签收回执
+    c.myBundles = [{ name: bundleName, at: sentAt, lines: dirty.length }].concat(Array.isArray(c.myBundles) ? c.myBundles : []).slice(0, 30);
+    c.dyn = [{ at: sentAt, kind: 'send', text: `发出 ${dirty.length} 条素材包（图片 ${sentImages.size} 张）` }].concat(Array.isArray(c.dyn) ? c.dyn : []).slice(0, 20);
     saveSyncCfg();
-    syncLast = { type: 'send', at: now(), sent: dirty.length, images: sentImages.size };
-    return { ok: true, sent: dirty.length, images: sentImages.size, dir: bdir };
+    syncLast = { type: 'send', at: sentAt, sent: dirty.length, images: sentImages.size };
+    return { ok: true, sent: dirty.length, images: sentImages.size, dir: bdir, bundle: bundleName };
   } catch (e) {
     try { fs.rmSync(bdir, { recursive: true, force: true }); } catch (_) {}
     return { ok: false, error: '写共享文件夹失败：' + (e && e.message ? e.message : '未知错误') };
@@ -3370,11 +3438,43 @@ function syncRecomputeDiffs(lineId, onlyIds) {
   });
 }
 
-function syncMergeEntry(entry) {
-  const res = { added: 0, updated: 0, skipped: 0 };
+/** v0.7.0：判断「同一素材包内容是否不同」时只看内容字段，忽略文件夹 / 收藏 / 使用统计 / syncFrom 等本地专属字段 */
+function syncNormRound(r) {
+  const sl = (r && r.slots) || {};
+  return {
+    id: r.id, n: r.n, parent_id: r.parent_id || null, kind: r.kind, status: r.status, verdict: r.verdict || null,
+    model: r.model, paramsText: r.paramsText || '', seed: r.seed == null ? null : r.seed, ar: r.ar || '',
+    note: r.note || '', pos: r.pos || '', neg: r.neg || '',
+    extraText: r.extraText || '', sourceUrl: r.sourceUrl || '',
+    slots: {
+      ref: sl.ref || null, refs: Array.isArray(sl.refs) ? sl.refs : [], product: sl.product || null,
+      output: sl.output || null, outputs: Array.isArray(sl.outputs) ? sl.outputs : [],
+    },
+  };
+}
+function syncContentKey(lineLike, rounds) {
+  const vars = {};
+  Object.keys(lineLike.vars || {}).sort().forEach((k) => { vars[k] = lineLike.vars[k]; });
+  const part = {
+    title: String(lineLike.title || ''),
+    tags: (Array.isArray(lineLike.tags) ? lineLike.tags : []).slice().sort(),
+    vars,
+  };
+  const rs = (rounds || []).map(syncNormRound).sort((a, b) => (a.n - b.n) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return JSON.stringify({ line: part, rounds: rs });
+}
+
+function syncMergeEntry(entry, meta) {
+  const res = { added: 0, updated: 0, skipped: 0, conflict: null };
   if (!entry || typeof entry !== 'object' || !entry.line || typeof entry.line !== 'object' || Array.isArray(entry.line)) { res.skipped = 1; return res; }
   const inc = entry.line;
   if (typeof inc.id !== 'string' || !/^l_[a-z0-9_]+$/i.test(inc.id)) { res.skipped = 1; return res; }
+  // v0.7.0：来源信息（同事署名 / 安装标识 / 包名）——随包带过来，记进素材包的 syncFrom 字段
+  const from = {
+    name: syncNameClean(meta && meta.name) || '同事',
+    installId: meta && typeof meta.installId === 'string' && /^pv_[a-z0-9]+$/i.test(meta.installId) ? meta.installId : '',
+  };
+  const fromTag = (action) => ({ name: from.name, installId: from.installId, at: now(), action });
   const inRounds = [];
   const seen = new Set();
   (Array.isArray(entry.rounds) ? entry.rounds : []).forEach((r) => {
@@ -3390,6 +3490,7 @@ function syncMergeEntry(entry) {
     // 我删过的（在回收站里）不自动塞回来：尊重我在本机做的删除（回收站记录是 { id:'t_…', line:{ id:'l_…' } }）
     if ((db.trash || []).some((t) => t && (t.id === inc.id || (t.line && t.line.id === inc.id)))) { res.skipped = 1; return res; }
     const line = syncCleanLine(inc, SYNC_FOLDER);
+    line.syncFrom = fromTag('added');
     const rounds = inRounds.map((r) => syncCleanRound(r, line.id, assetSet));
     poolAddTags(line.tags);
     db.lines.unshift(line);
@@ -3402,14 +3503,28 @@ function syncMergeEntry(entry) {
     return res;
   }
   const myTs = Number(local.updated_at) || 0;
-  if (inTs <= myTs) { res.skipped = 1; return res; } // 本地一样新或更新：保留本地
-  // 对方更新：文字内容 / 标签 / 变量跟着更新；我本地的文件夹归类、收藏、使用统计保持不动
   const clean = syncCleanLine(inc, local.folder || SYNC_FOLDER);
+  if (inTs <= myTs) {
+    // v0.7.0：对方版本不比本地新 —— 仍然保留本地版本不覆盖；但若内容确实不同，记一条冲突提示（不自动合并）
+    try {
+      const theirRounds = inRounds.map((r) => syncCleanRound(r, local.id, assetSet));
+      if (syncContentKey(clean, theirRounds) !== syncContentKey(local, lineRounds(local.id))) {
+        res.conflict = {
+          id: local.id, title: String(local.title || '未命名').slice(0, 100), sender: from.name, at: now(),
+          theirs: inTs, mine: myTs,
+        };
+      }
+    } catch (_) {}
+    res.skipped = 1;
+    return res;
+  }
+  // 对方更新：文字内容 / 标签 / 变量跟着更新；我本地的文件夹归类、收藏、使用统计保持不动
   local.title = clean.title;
   local.tags = clean.tags;
   poolAddTags(clean.tags);
   local.vars = clean.vars;
   local.updated_at = clean.updated_at;
+  local.syncFrom = fromTag('updated');
   if (!Number(local.created_at)) local.created_at = clean.created_at;
   // 轮次按 id 合并：同 id 的用对方的覆盖；我本地多出来的轮次保留，不丢我这边的东西
   const touched = new Set();
@@ -3425,6 +3540,51 @@ function syncMergeEntry(entry) {
   return res;
 }
 
+/* v0.7.0 签收回执：每收到一个同事的包，就在共享目录 acks/ 下写一张签收条 <包名>__<我的installId>.json
+   （单独子目录 + 自己的文件名前缀，旧版程序只扫 pv_ 目录，完全不受影响）；写不进去就静默跳过，绝不阻塞收取 */
+function syncWriteAck(dir, bundleName, c) {
+  try {
+    if (!bundleName || !/^pv_/i.test(bundleName)) return false;
+    const ackDir = path.join(dir, 'acks');
+    fs.mkdirSync(ackDir, { recursive: true });
+    const file = path.join(ackDir, `${bundleName}__${c.installId}.json`);
+    if (fs.existsSync(file)) return true; // 已经签收过
+    const doc = {
+      format: 'pv-ack', version: 1, bundle: bundleName,
+      by: { name: c.name || defaultSyncName(), installId: c.installId },
+      at: now(),
+    };
+    const tmp = file + '.part';
+    fs.writeFileSync(tmp, JSON.stringify(doc), 'utf8');
+    fs.renameSync(tmp, file);
+    return true;
+  } catch (_) { return false; }
+}
+/** 读共享目录 acks/ 下的全部签收条：{ 包名: [{name, installId, at}] } */
+function syncReadAcks(dir) {
+  const out = {};
+  try {
+    if (!dir) return out;
+    const ackDir = path.join(dir, 'acks');
+    const files = fs.readdirSync(ackDir).filter((f) => /\.json$/i.test(f)).slice(0, 800);
+    files.forEach((f) => {
+      try {
+        const doc = JSON.parse(fs.readFileSync(path.join(ackDir, f), 'utf8'));
+        if (!doc || doc.format !== 'pv-ack' || typeof doc.bundle !== 'string' || !/^pv_/i.test(doc.bundle)) return;
+        const by = doc.by && typeof doc.by === 'object' ? doc.by : {};
+        const item = {
+          name: syncNameClean(by.name) || '同事',
+          installId: typeof by.installId === 'string' && /^pv_[a-z0-9]+$/i.test(by.installId) ? by.installId : '',
+          at: Math.max(0, Number(doc.at) || 0),
+        };
+        if (!out[doc.bundle]) out[doc.bundle] = [];
+        if (!out[doc.bundle].some((x) => (item.installId && x.installId === item.installId) || (!item.installId && x.name === item.name))) out[doc.bundle].push(item);
+      } catch (_) {}
+    });
+  } catch (_) {}
+  return out;
+}
+
 /** 扫共享文件夹：把没处理过的包合并进本库；坏包只记一次不反复报错 */
 function syncScan() {
   const c = syncCfgReady();
@@ -3433,7 +3593,7 @@ function syncScan() {
   if (!syncDirOk(dir)) return { ok: false, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { ok: false, error: '读共享文件夹失败：' + (e && e.message ? e.message : '') }; }
-  const stat = { added: 0, updated: 0, skipped: 0, images: 0, bundles: 0, bad: 0, changed: false };
+  const stat = { added: 0, updated: 0, skipped: 0, images: 0, bundles: 0, bad: 0, conflicts: 0, changed: false };
   let handled = 0;
   let wroteCfg = false;
   for (const ent of entries) {
@@ -3445,6 +3605,7 @@ function syncScan() {
     if (!fs.existsSync(bfile)) continue; // 正在写、还没写完的包：下次再来
     handled++;
     // v0.3.0：清单预判——manifest.json 里没有比本地新的素材包时直接标已处理，不解析整包 bundle.json
+    // v0.7.0：如果包里有「本地已存在的同 id 素材包」，仍要解析一遍，才能发现「对方不比本地新但内容不同」的冲突
     try {
       const mfile = path.join(bdir, 'manifest.json');
       if (fs.existsSync(mfile)) {
@@ -3453,7 +3614,14 @@ function syncScan() {
           if (mh.installId && mh.installId === c.installId) { c.done[ent.name] = now(); wroteCfg = true; continue; } // 自己发的包
           const trashIds = trashLineIdSet();
           const hasNewer = mh.lines.some((x) => x && syncEntryIsFresh(x.id, x.updatedAt, trashIds));
-          if (!hasNewer) { c.done[ent.name] = now(); wroteCfg = true; stat.skipped++; continue; } // 全是旧内容 / 已在回收站：静默跳过
+          if (!hasNewer) {
+            const anyLocal = mh.lines.some((x) => x && typeof x.id === 'string' && !!getLine(x.id));
+            if (!anyLocal) {
+              c.done[ent.name] = now(); wroteCfg = true; stat.skipped++;
+              syncWriteAck(dir, ent.name, c); // v0.7.0：虽无新内容，也签收一下，发件人能看到已送达
+              continue;
+            }
+          }
         }
       }
     } catch (_) { /* 清单坏了就照常解析 bundle.json */ }
@@ -3461,6 +3629,7 @@ function syncScan() {
       const bundle = JSON.parse(fs.readFileSync(bfile, 'utf8'));
       if (!bundle || bundle.format !== SYNC_FORMAT || !Array.isArray(bundle.lines)) throw new Error('bad bundle');
       if (bundle.installId && bundle.installId === c.installId) { c.done[ent.name] = now(); wroteCfg = true; continue; } // 自己发的包
+      const senderName = syncNameClean(bundle.sender) || '同事';
       // 1) 包里的图片先入库：素材 id 是内容哈希，和对方一致，轮次里的引用不用改
       const imgDir = path.join(bdir, 'images');
       if (fs.existsSync(imgDir)) {
@@ -3478,17 +3647,27 @@ function syncScan() {
           } catch (_) {}
         });
       }
-      // 2) 逐条素材包合并
+      // 2) 逐条素材包合并（v0.7.0：带上来源信息，记 syncFrom 与冲突）
       bundle.lines.forEach((entry) => {
         try {
-          const r = syncMergeEntry(entry);
+          const r = syncMergeEntry(entry, { name: senderName, installId: bundle.installId });
           stat.added += r.added; stat.updated += r.updated; stat.skipped += r.skipped;
           if (r.added || r.updated) stat.changed = true;
+          const eid = entry && entry.line && typeof entry.line.id === 'string' ? entry.line.id : '';
+          if (r.conflict && eid) {
+            stat.conflicts++;
+            // 冲突记录最多留 20 条，同一条素材包只留最新一次
+            c.conflicts = [r.conflict].concat((Array.isArray(c.conflicts) ? c.conflicts : []).filter((x) => x && x.id !== eid)).slice(0, 20);
+          } else if ((r.added || r.updated) && eid) {
+            // 这次收到了更新的版本：这条素材包之前记的冲突自动消掉
+            if (Array.isArray(c.conflicts) && c.conflicts.some((x) => x && x.id === eid)) c.conflicts = c.conflicts.filter((x) => x && x.id !== eid);
+          }
         } catch (_) { stat.skipped++; }
       });
       stat.bundles++;
       c.done[ent.name] = now();
       wroteCfg = true;
+      syncWriteAck(dir, ent.name, c); // v0.7.0：签收条（写失败静默跳过）
     } catch (_) {
       stat.bad++;
       c.done[ent.name] = now(); // 坏包只跳过，不每次扫描都刷屏
@@ -3498,6 +3677,14 @@ function syncScan() {
   if (stat.changed) { try { persist(); } catch (e) { console.error('[pv] sync persist failed', e && e.message); } }
   const at = now();
   c.lastSyncAt = at; // 哪怕这次没有新内容，也把「已更新」时间往前推
+  // v0.7.0：团队动态（最近 20 条）
+  {
+    const parts = [];
+    if (stat.added) parts.push(`新增 ${stat.added} 条`);
+    if (stat.updated) parts.push(`更新 ${stat.updated} 条`);
+    if (stat.conflicts) parts.push(`与同事版本不一致 ${stat.conflicts} 条`);
+    if (parts.length) c.dyn = [{ at, kind: stat.added || stat.updated ? 'recv' : 'conflict', text: `收取同事共享：${parts.join('、')}` }].concat(Array.isArray(c.dyn) ? c.dyn : []).slice(0, 20);
+  }
   // v0.3.2：共享里已经不存在的同事包，从 done 表里清掉，避免 sync-config.json 只增不减
   try {
     const alive = new Set();
@@ -3506,8 +3693,179 @@ function syncScan() {
   } catch (_) {}
   saveSyncCfg();
   if (handled) syncLast = Object.assign({ type: 'scan', at }, stat);
-  else syncLast = { type: 'scan', at, added: 0, updated: 0, skipped: 0, images: 0, bundles: 0, bad: 0, msg: '没有新内容' };
+  else syncLast = { type: 'scan', at, added: 0, updated: 0, skipped: 0, images: 0, bundles: 0, bad: 0, conflicts: 0, msg: '没有新内容' };
   return Object.assign({ ok: true, at }, stat);
+}
+
+/** v0.7.0 团队面板数据：署名 / 共享位置 / 最近收发 / 冲突提示 / 我的发送回执 / 团队动态 / 成员汇总 */
+function syncPanel(onlineOverride) {
+  const c = syncCfgReady();
+  const st = syncState(onlineOverride) || {};
+  const dir = syncShareDir();
+  const acks = (dir && st.online) ? syncReadAcks(dir) : {};
+  const myBundles = (Array.isArray(c.myBundles) ? c.myBundles : []).map((b) => ({
+    name: b.name, at: b.at || 0, lines: b.lines || 0,
+    acks: (acks[b.name] || []).slice().sort((a, b2) => a.at - b2.at),
+  }));
+  // 成员汇总：别人 = 给我共享过素材包的同事 + 签收过我包的同事
+  const members = new Map();
+  const member = (name, installId) => {
+    const key = installId || ('n:' + name);
+    if (!members.has(key)) members.set(key, { name: name || '同事', installId: installId || '', packs: 0, acks: 0, lastAt: 0 });
+    return members.get(key);
+  };
+  (db.lines || []).forEach((l) => {
+    const f = l && l.syncFrom;
+    if (!f || !f.name) return;
+    const m = member(syncNameClean(f.name) || '同事', f.installId);
+    m.packs++;
+    if ((Number(f.at) || 0) > m.lastAt) m.lastAt = Number(f.at) || 0;
+  });
+  Object.keys(acks).forEach((bn) => acks[bn].forEach((a) => {
+    const m = member(a.name, a.installId);
+    m.acks++;
+    if (a.at > m.lastAt) m.lastAt = a.at;
+  }));
+  const memberList = Array.from(members.values()).sort((a, b) => (b.lastAt - a.lastAt));
+  return Object.assign({}, st, {
+    name: c.name || defaultSyncName(), installId: c.installId,
+    upload: c.upload !== false, lastSendAt: c.lastSendAt || 0, lastSendCount: c.lastSendCount || 0,
+    conflicts: (Array.isArray(c.conflicts) ? c.conflicts : []).slice(0, 20),
+    myBundles, dyn: (Array.isArray(c.dyn) ? c.dyn : []).slice(0, 20), members: memberList,
+    localPacks: (db.lines || []).length,
+  });
+}
+
+/** v0.7.0 团队看板：导出一张纯静态、内嵌缩略图的只读网页（exports/团队看板-YYYYMMDD-HHmm.html） */
+function teamBoardEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function teamBoardThumb(lineLike) {
+  try {
+    const rounds = lineRounds(lineLike.id);
+    if (!rounds.length) return '';
+    const latest = rounds[rounds.length - 1];
+    const finalR = rounds.slice().reverse().find((r) => r.status === 'final');
+    const id = (latest && latest.slots && latest.slots.output) || (finalR && finalR.slots && finalR.slots.output) || null;
+    if (!id) return '';
+    const a = (db.assets || []).find((x) => x && x.id === id);
+    if (!a) return '';
+    const fp = a.thumb && fs.existsSync(a.thumb) ? a.thumb : (a.file && fs.existsSync(a.file) ? a.file : '');
+    if (!fp) return '';
+    const st = fs.statSync(fp);
+    if (!st.isFile() || st.size <= 0 || st.size > 160 * 1024) return '';
+    const ext = path.extname(fp).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : ext === '.gif' ? 'image/gif' : 'image/jpeg';
+    return `data:${mime};base64,${fs.readFileSync(fp).toString('base64')}`;
+  } catch (_) { return ''; }
+}
+function teamBoardTime(ts) {
+  if (!ts) return '';
+  try {
+    const d = new Date(Number(ts));
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  } catch (_) { return ''; }
+}
+function exportTeamBoard() {
+  try {
+    if (!paths || !paths.exports) return { ok: false, error: '找不到导出目录' };
+    const c = syncCfgReady();
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}`;
+    const fname = `团队看板-${stamp}.html`;
+    const file = path.join(paths.exports, fname);
+    const meName = c.name || defaultSyncName();
+    // 成员：我（本机素材包总数）+ 给我共享过素材包的同事 + 签收过我包的同事
+    const memMap = new Map();
+    const mem = (name, installId) => {
+      const key = installId || ('n:' + name);
+      if (!memMap.has(key)) memMap.set(key, { name: name || '同事', installId: installId || '', packs: 0, acks: 0, lastAt: 0, me: false });
+      return memMap.get(key);
+    };
+    const me = mem(meName, c.installId);
+    me.me = true;
+    me.packs = (db.lines || []).filter((l) => normalizeFolder(l.folder) !== SYNC_FOLDER).length;
+    const wall = [];
+    (db.lines || []).forEach((l) => {
+      const f = l && l.syncFrom;
+      if (!f || !f.name) return;
+      const m = mem(syncNameClean(f.name) || '同事', f.installId);
+      m.packs++;
+      m.lastAt = Math.max(m.lastAt, Number(f.at) || 0);
+      wall.push(l);
+    });
+    const acks = syncReadAcks(syncShareDir());
+    let myAckCount = 0;
+    (Array.isArray(c.myBundles) ? c.myBundles : []).forEach((b) => {
+      (acks[b.name] || []).forEach((a) => {
+        myAckCount++;
+        const m = mem(a.name, a.installId);
+        m.acks++;
+        m.lastAt = Math.max(m.lastAt, a.at || 0);
+      });
+    });
+    me.acks = myAckCount;
+    me.lastAt = c.lastSendAt || 0;
+    const members = Array.from(memMap.values()).sort((a, b) => (b.me ? 1 : 0) - (a.me ? 1 : 0) || (b.packs - a.packs));
+    wall.sort((a, b) => (Number(b.syncFrom && b.syncFrom.at) || 0) - (Number(a.syncFrom && a.syncFrom.at) || 0));
+    const shownWall = wall.slice(0, 24);
+    const dyn = Array.isArray(c.dyn) ? c.dyn.slice(0, 20) : [];
+    const memberCards = members.map((m) => `<div class="mem${m.me ? ' me' : ''}">
+      <div class="mem-name">${teamBoardEsc(m.name)}${m.me ? ' <i>我</i>' : ''}</div>
+      <div class="mem-num">${m.packs} <small>个素材包</small></div>
+      <div class="mem-sub">签收我发出的包 ${m.acks} 次${m.lastAt ? ` · 最近 ${teamBoardEsc(teamBoardTime(m.lastAt))}` : ''}</div>
+    </div>`).join('');
+    const wallCards = shownWall.length ? shownWall.map((l) => {
+      const f = l.syncFrom || {};
+      const th = teamBoardThumb(l);
+      return `<div class="wall-card">
+        <div class="wall-img">${th ? `<img src="${th}" alt="">` : '<span>无封面</span>'}</div>
+        <div class="wall-title">${teamBoardEsc(l.title || '未命名')}</div>
+        <div class="wall-meta">来自 <b>${teamBoardEsc(f.name || '同事')}</b> · ${teamBoardEsc(teamBoardTime(f.at))} · ${f.action === 'updated' ? '更新' : '新增'}</div>
+      </div>`;
+    }).join('') : '<div class="empty">还没有从同事那里收到过素材包。</div>';
+    const dynRows = dyn.length ? dyn.map((x) => `<li><span class="dyn-t">${teamBoardEsc(teamBoardTime(x.at))}</span><span class="dyn-k dyn-${teamBoardEsc(x.kind)}">${x.kind === 'send' ? '发出' : x.kind === 'conflict' ? '不一致' : '收取'}</span>${teamBoardEsc(x.text)}</li>`).join('') : '<li class="empty">还没有收发记录。</li>';
+    const html = `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptVault 团队看板 · ${teamBoardEsc(stamp)}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4f1;color:#1b1b1b;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 22px 48px}
+h1{margin:0 0 4px;font-size:22px}.sub{color:#777;font-size:12px;margin-bottom:20px}
+h2{font-size:15px;margin:26px 0 10px;padding-left:9px;border-left:3px solid #1b1b1b}
+.mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.mem{background:#fff;border:1px solid #e3e3df;border-radius:10px;padding:12px 14px}
+.mem.me{border-color:#1b1b1b}.mem-name{font-weight:700;font-size:14px}.mem-name i{font-style:normal;font-size:10px;background:#1b1b1b;color:#fff;border-radius:8px;padding:1px 6px;margin-left:4px}
+.mem-num{font-size:21px;font-weight:700;margin:4px 0 2px}.mem-num small{font-size:11px;color:#777;font-weight:400}
+.mem-sub{font-size:11px;color:#777}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px}
+.wall-card{background:#fff;border:1px solid #e3e3df;border-radius:10px;overflow:hidden}
+.wall-img{height:120px;background:#ececea;display:flex;align-items:center;justify-content:center;color:#aaa;font-size:12px}
+.wall-img img{width:100%;height:100%;object-fit:cover;display:block}
+.wall-title{padding:8px 10px 0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall-meta{padding:2px 10px 10px;font-size:11px;color:#888}
+.dyn{list-style:none;margin:0;padding:0;background:#fff;border:1px solid #e3e3df;border-radius:10px}
+.dyn li{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid #f0f0ed;font-size:12.5px}
+.dyn li:last-child{border-bottom:0}.dyn-t{color:#999;font-size:11px;flex:none;width:118px}
+.dyn-k{flex:none;font-size:10.5px;border-radius:8px;padding:1px 7px;background:#eee;color:#555}.dyn-send{background:#e8f1ff;color:#2458a6}.dyn-conflict{background:#fff0e8;color:#a6542a}
+.empty{color:#999;font-size:12px;padding:10px}
+.foot{margin-top:30px;color:#999;font-size:11px}
+</style></head><body><div class="wrap">
+<h1>PromptVault 团队看板</h1>
+<div class="sub">生成时间 ${teamBoardEsc(teamBoardTime(Date.now()))} · 我的署名：${teamBoardEsc(meName)} · 本机素材包 ${(db.lines || []).length} 条 · 纯本地只读网页（不联网）</div>
+<h2>团队成员与贡献</h2><div class="mems">${memberCards}</div>
+<h2>同事共享的素材墙${wall.length > shownWall.length ? `（最近 ${shownWall.length} / 共 ${wall.length} 条）` : ''}</h2><div class="wall">${wallCards}</div>
+<h2>最近团队动态</h2><ul class="dyn">${dynRows}</ul>
+<div class="foot">由 PromptVault 导出 · 只读看板，工整展示给同事 / 领导看；数据只来自本机与共享文件夹的收发记录</div>
+</div></body></html>`;
+    fs.mkdirSync(paths.exports, { recursive: true });
+    writeFileAtomic(file, html);
+    return { ok: true, file, name: fname };
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || '导出团队看板失败' };
+  }
 }
 
 module.exports = {
@@ -3519,7 +3877,8 @@ module.exports = {
   tagRules, autoTagsFor, createFolder, renameFolder, deleteFolder, renameTag, deleteTag, updateLineMeta, restoreFolder, restoreTag,
   trashLine, trashLines, trashRestore, trashPurge, trashEmpty,
   shareCreate, shareGet, exportShareHtml, shareHtmlName, exportPackTo, comfyExport, buildPackage, buildQueue,
-  syncShareDir, syncDirClean, syncSetDir, syncState, syncSetUpload, syncSend, syncScan, syncUploadTick, syncUploadDone, syncPendingInfo,
+  syncShareDir, syncDirClean, syncSetDir, syncSetName, syncState, syncSetUpload, syncSend, syncScan, syncUploadTick, syncUploadDone, syncPendingInfo,
+  syncPanel, syncReadAcks, exportTeamBoard,
   getPaths: () => paths,
   getPersistStatus: () => Object.assign({}, lastPersistResult, {
     failedPacks: lastPersistResult.failedPacks.slice(),

@@ -3,6 +3,53 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.7.0 团队化 S0–S5（团队协作面板 / 署名与回执 / 冲突提示 / 团队看板）+ 补充文件不限量（⤓ 下载 · ✕ 删除）+ 草稿来源文案改名
+
+> 按用户「执行 S0–S5」要求把团队同步从「只会自动收发」升级成可看、可控、可追责的团队协作：底栏新增「团队」面板（我的署名 / 共享位置 / 最近收取与发送 / 立即收取 / 立即发送 / 导出团队看板 / 版本不一致提示 / 发送回执 / 团队动态）；共享目录新增 `acks/` 签收条记录谁收了包；同事共享的素材带「同事共享 · 署名」徽标与详情来源行。同时按用户截图把编辑弹窗「补充文件」从「最多 4 个、单个 ≤ 50 MB」改为**不限数量、每行 4 格填满自动加行、单个 ≤ 2048 MB**，每格右上角新增「⤓ 下载（另存为）」与「✕ 删除所选文件」两个按钮；草稿暂存转正时的备注文案去掉「Inbox」旧名。
+
+### 一、团队化 S0–S5
+
+- **S0 基线**：改动前先跑通全量自检（`test-sync.js` 47/47、`test-sync-ui.js` 21/21），确认真实数据 `PromptVault-data/data.json`（11 个素材包 / 22 草稿暂存 / 0 回收站 / 44 张图 / 7 个文件夹）、真实 `sync-config.json`（`dir:""`、`name:"Administrator"`）；全量测试只使用 `tools/_testdir.js` 临时目录，不碰真实数据。
+- **S1 团队协作面板与署名（`src/store.js` / `src/main.js` / `src/preload.js`）**：
+  - `syncSetName(raw)`：署名去非法字符、限 24 字，空或全是符号返回 `{ ok:false, error:'署名不能为空：请填 1–24 个字，不要只写符号' }`；成功写 `sync-config.json.name` 并返回 `{ ok:true, name, changed }`。
+  - IPC 新增 `sync:setName`（成功推新状态）、`sync:sendNow`（立即发送；未设置 `unset`、离线 `offline`，成功带 `bundle` 并广播 `{type:'send',manual:true}` 事件）、`sync:openShare`（打开共享文件夹；自检模式 `{ok:false,selfTest:true}`）、`sync:panel`（返回面板数据 `store.syncPanel(online)`：`syncState` 全部字段 + `name / installId / upload / lastSendAt / lastSendCount / conflicts[] / myBundles[] / dyn / members[] / localPacks`）、`sync:exportBoard`（导出团队看板；非自检时 `shell.openPath` 打开）；`preload.js` 暴露 `syncSetName / syncSendNow / syncOpenShare / syncPanel / syncExportBoard / extraSaveAs`。
+  - `syncSend` 返回值新增 `bundle`（包名），并写 `lastSendAt / lastSendCount / myBundles`（最近 30 次 `{name, at, lines}`）/ `dyn`（最近 20 条动态）；`syncState()` 新增 `lastSendAt`、`conflicts`（条数）。`loadSyncCfg` 读回 `myBundles / conflicts / dyn` 并做清洗；`syncSetDir` 换共享位置时清空 `myBundles / conflicts`（旧位置的记录不串到新位置）。
+  - 界面：底栏出现「◉ 团队」按钮 `#btnTeam`（带小红点 `#teamDot`：有待收更新或冲突时亮）；点开团队协作面板 `#teamMask`（`.team-modal`）：我的署名（输入 + 保存）、共享位置（只读显示 +「打开共享文件夹」）、最近收取 / 最近发送、我的标识（installId）、「立即收取」「立即发送我的改动」「导出团队看板」三个按钮、版本不一致提示区、我的发送回执区（每个包「已送达 N 人：xxx」或「等待同事收取」）、团队动态区；`Esc` 关闭。
+- **S2 同事署名、共享来源与版本冲突（`src/store.js` / `app.js` / `app.css`）**：
+  - `syncMergeEntry(entry, meta)` 第二参改为 `{ name, installId }`：**新增**的同事素材放进 `folder:'团队同步'` 文件夹并打 `syncFrom = { name, installId, at, action:'added' }`；**更新**已有素材保留本地文件夹 / 收藏 / 使用次数，只更新内容并打 `syncFrom = { ..., action:'updated' }`。
+  - 用 `syncContentKey(lineLike, rounds)`（标题 / 提示词 / 变量 / 标签排序后 / 轮次 / 参数等内容键，**忽略** folder、starred、uses、syncFrom 这些本机字段）判断「内容是否真的变了」。
+  - **冲突只提示、保留本地**：同事版本 `updated_at` 不比本地新但内容不同 → 不覆盖本地，返回 `res.conflict = { id, title, sender, at, theirs, mine }`，写入 `c.conflicts`（同 id 去重、最新在前、最多 20 条）；之后若收到该 id 的更新版本冲突自动消掉。`syncScan` 在「manifest 预判无更新」时，若本地已存在同 id 素材仍解析包以发现冲突；扫描返回新增 `conflicts` 计数与 `stat.conflicts`；`normalizeDB` 对 `syncFrom` 做容错（非对象 / 空 name 直接删）。
+  - 卡片：封面信息行在版本徽标后新增 `.sync-from-chip`「同事共享 · 署名」（`title` 说明来源与时间）；详情面板新增 `.d-sync-from` 行「同事共享 · 来自 **署名** · 时间同步（新增 / 更新了这条）」。
+- **S3 签收回执与团队面板数据（`src/store.js`）**：
+  - 共享目录新增 `acks/` 子目录，签收条 `<包名>__<installId>.json`，内容 `{ format:'pv-ack', version:1, bundle, by:{ name, installId }, at }`；`syncWriteAck` 已存在即跳过（幂等）、先写 `.part` 再改名、任何失败静默返回 false 不影响同步；`syncReadAcks(dir)` 汇总为 `{ 包名: [{ name, installId, at }] }`。
+  - 任何被处理掉的包（有更新 / 无新内容 / 跳过的新包）都会写签收条；坏包不签收；`acks` 不以 `pv_` 开头，不会被旧版或本程序当成同步包扫描。
+  - `syncPanel(onlineOverride)` 聚合出 `members`（按署名 + 安装标识统计：收到过对方多少包 `packs`、对方签收过我多少条 `acks`、最近活动时间 `lastAt`）、`myBundles` 每包附 `acks` 列表；`dyn` 记录 `send / recv / ack / conflict` 四类动态（最近 20 条）。
+- **S4 导出团队看板（`src/store.js`）**：
+  - `exportTeamBoard()` 生成 `PromptVault-data/exports/团队看板-YYYYMMDD-HHmm.html`：**纯静态单文件**（无 `<script>`、无外链，保持离线），缩略图以 `data:` base64 内嵌（单张 ≤ 160 KB），内含成员贡献卡、同事共享素材墙（最多 24 条）、团队动态列表，可用任意浏览器直接打开或发给同事看。
+- **S5 手册、文档与自检**：
+  - `tools/gen-manual.mjs` 更新：底部状态栏一行加「团队」入口；第 4 节补充文件改为不限量 + 右上角 ⤓ 下载 / ✕ 删除；第 5 节卡片加「同事共享 · 署名」徽标 + 详情来源行；第 10 节新增「团队协作面板（v0.7.0）」小节（署名 / 共享位置 / 立即收取 / 立即发送 / 版本不一致提示 / 我的发送回执 / 团队动态 / 导出团队看板）；重新生成 `docs/PromptVault-操作手册.html`（v0.7.0）。
+  - `README.md`（团队同步一条扩写为 v0.7.0 团队协作面板 + 新增「补充文件（v0.7.0）」条目）、`docs/ARCHITECTURE.md`（IPC 表新增团队协作 5 个 IPC 与 `extra:saveAs`；`files/` 改为不限个数 / ≤ 2048 MB；新增 `exports/团队看板-*.html`；`sync-config.json` 新字段与 `acks/` 说明）。
+  - `normalizeDB` / 旧版兼容：`syncFrom` 缺失照旧；同事署名缺失（老包）时来源名回落为「同事」。
+
+### 二、补充文件不限量 + 下载 / 删除按钮（按用户截图）
+
+- **上限放宽**：`store.js` `MAX_EXTRA_FILES = 200`（兜底）、`MAX_EXTRA_FILE = 2048 * 1024 * 1024`（单个 ≤ 2048 MB，此前 50 MB）；`app.js` `MAX_EXTRA = 200`、`EXTRA_COLS = 4`。
+- **自动加行**：`extraSlotsHTML` 每行固定 4 格，`rows = 已附文件数 ÷ 4 向下取整 + 1`，即填满一行（4 个）自动出现下一行，可一直往下加；`extraTipHTML` 文案改为「已附 N 个文件 · … 右上角 ⤓ 下载（另存为）/ ✕ 删除所选文件」，空态说明「任意格式，单个 ≤ 2048 MB，不限数量：每行 4 格，填满自动加一行」；`index.html` 两处补充文件提示 `<i>` 同步改为「可选 · 不限数量（每行 4 格，填满自动加一行）· 单个 ≤ 2048 MB · 任意格式，点格子选文件或把文件拖进来」。
+- **每格右上角两个按钮**（`.extra-ops`，hover 显示）：`⤓` 下载（`data-act="extra-save"`，`title`「下载：打开另存为窗口，自己选存到哪」）、`✕` 删除（`data-act="extra-del"`，`title`「删除所选文件（从这条素材包里移除）」）。
+- **下载（另存为）**：渲染层 `PV.extraSaveAs(f.id)` → 主进程 `extra:saveAs` 弹系统保存对话框（默认用原文件名），确认后把库里那份副本复制到你选的位置；toast：成功「已另存为：文件名」、取消静默、自检模式「自检模式不弹另存窗口」、库里副本丢失「这份文件在库里的副本已丢失，无法下载」、记录找不到「找不到这份补充文件记录」。
+- **删除所选文件**：点 ✕ 立即从这条素材包移除该文件格子（行数随之自动收缩），toast「已删除所选文件（库里副本会在关闭弹窗后清理）」，与原流程一致。
+- **草稿来源文案改名**：`promoteInbox` 的 note 由「来自 Inbox 捕获…」改为「来自草稿暂存捕获（已附成品图）」/「来自草稿暂存捕获，待补成品图 / 参考图」（消除界面里残留的旧名「Inbox」，用户截图标注「名称改了，所有同名修改」）。
+
+### 三、版本、自检与边界
+
+- **版本**：`package.json` / `package-lock.json` 0.6.4 → **0.7.0**；`APP_VERSION '0.7.0'`、`WHATS_NEW['0.7.0']` 5 条、品牌标签与 `#aboutVer` v0.7.0；`test-v070.js` 的版本断言为「不低于 0.7.0 且各处一致」。
+- **新增自检 `tools/test-v070.js` 47/47**：版本同步 / 静态接线（团队按钮、团队面板控件、补充文件不限量、无 Inbox 旧文案、CSS、手册）→ 数据层（空署名拒绝、署名保存、同事新包与更新包、冲突保留本地并记录、签收条写入且不被当同步包、团队动态、立即发送与 `myBundles`、面板回执与字段、看板导出与内容、51 MB 补充文件允许、8 个补充文件 2 行 8 格、草稿备注改名）→ 界面（底栏团队入口、卡片来源徽标、详情来源行、团队面板字段 / 冲突区 / 回执区 / 动态区、立即发送按钮两次点击、立即收取、导出看板、打开共享文件夹自检提示、保存署名、Esc 关闭、收到更新版本后冲突消解、老包无署名回落「同事」）→ 编辑弹窗（8 个补充文件 3 行 12 格填 8、下载与删除按钮、提示文案、点下载自检提示、点删除后 7 个文件 / 8 格 / 2 行）→ 截图 `preview/v0.7.0-01-main-sync-badge.png`、`v0.7.0-02-team-panel.png`、`v0.7.0-03-edit-extra.png`。
+- **旧自检适配**：`tools/test-extra.js` 31/31（51 MB 不再跳过、`F.big` 改为 2049 MB 稀疏文件测上限、4 个文件自动出第二行、toast「已删除所选文件」）、`tools/test-cap-extra.js` 18/18（「已附 2 个文件」、「已存入草稿」）；`npx eslint .` 0 error（47 条既有 warning，均为旧测试文件的未使用变量）。
+- **全量自检与旧断言修复**：全量 `tools/run-all.js` 首轮 46/50，4 项失败全是 v0.6.4 改名 / 隐藏「定」标记后没同步更新的旧断言——`test-detail.js`、`test-pools.js` 还在比对旧字「设为定稿」「已是定稿」「存入 Inbox」→ 改为「设为最终定稿」「已是最终定稿」「存入草稿」；`test-v0311.js` 的「卡片小按钮命中区 28px」点的第一个按钮是被隐藏的「定」标记（0×0）→ 改测可见的「⋯」更多按钮（22px 按钮 + `::after` 外扩 3px = 28px）；`test-v064.js` 快捷键弹窗与 `test-person-ui.js` 切图窗口固定等 400ms / 2400ms 在机器忙时偶发不够 → 改为轮询等待（最多 3 秒 / 15 秒）。修后 `test-detail.js` 14/14、`test-pools.js` 26/26、`test-v0311.js` 13/13、`test-v064.js` 18/18、`test-person-ui.js` 7/7；最终一次完整跑 `tools/run-all.js`：**50/50 项全部通过**（890 秒，退出码 0）。
+- **打包与端到端核查**：`npm run dist` 成功；`tools/verify-ocr-packaged.js` 对交付 EXE **18/18**（含 `ASAR_HAS_HELP_MANUAL`：asar 内 `docs/PromptVault-操作手册.html` 与仓库一致；打包 EXE 真实 OCR 识别夹具图 5 行，2,334 ms）；`tools/verify-help-packaged.js` 对交付 EXE **7/7**（打包 EXE 点击 `#btnHelp` 打开 app.asar 内 v0.7.0 手册、沙箱隔离、连点只开 1 个窗口）。
+- **打包交付**：`dist/PromptVault-0.7.0-免安装目录版/`（709 文件 / 898,690,702 B；`PromptVault.exe` 250,925,568 B，SHA-256 `8fedb44bdf86b5f5756faca30494145e0a8e19688421aaf27ba9310486bf3cac`；`resources/app.asar` 53,920,239 B，SHA-256 `8309dda6d0bb07b120d6855d1960fe72ada846582dcc16b21314a0686a6b4573`；数据沿用 v0.6.4：24 素材包 / 26 草稿暂存 / 8 文件夹；`sync-config.json` 新 `installId pv_7d40fcf1c3`、`dir:""`、`name:""`（首次用团队功能时自己填署名）、`upload:false`、`lastSyncAt:0`，已含 v0.7.0 新字段 `lastSendAt:0 / lastSendCount:0 / myBundles:[] / conflicts:[] / dyn:[]`），附更新后的 `使用说明.txt`（含「四、v0.7.0 更新内容」+ 共享目录 `acks` 说明）；`dist/PromptVault-0.7.0-免安装目录版.zip`（602,068,246 B，SHA-256 `73edafe13905555802189dd59ceb87fb9338d4fdc5188d15b4bc42f82f811058`，709 文件 / 375 文件夹，UTF-8 文件名，`7z t` 通过）。
+- **边界**：冲突只提示、不自动合并——同事版本比本地新才覆盖，不比你新但内容不同就保留你的版本并在「团队」面板里列出来，等对方重新发送更新版本后自动消掉；团队看板是某一时刻的静态快照，不会自动刷新；补充文件不限数量但设 200 个兜底、单个 ≤ 2048 MB；下载是「另存一份副本」，不改库里那份。
+
 ## v0.6.4 界面改名（快捷收录 / 草稿暂存 / 全部收集 / 最终定稿）+ 卡片封面减负
 
 > 按用户截图反馈做四组界面调整：顶栏「分组收集」改名「快捷收录」；左侧栏「Inbox 暂存」→「草稿暂存」、「全部素材包」→「全部收集」、「定稿」→「最终定稿」；卡片封面不再显示出图工具角标与「定」标记。只改显示文案与样式，不改数据结构、IPC 名称与文件命名（`data.json`、`inbox` 字段、`final` 状态、`分组收集-N.png` 文件名均原样保留）。

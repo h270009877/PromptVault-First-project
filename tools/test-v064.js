@@ -185,7 +185,13 @@ app.whenReady().then(async () => {
     await sleep(300);
 
     await js(`document.querySelector('#btnHotkeys').click()`);
-    await sleep(400);
+    // 全量并行跑时机器较慢，轮询等弹窗真正打开（最多 3 秒），避免固定等待偶发误报
+    for (let i = 0; i < 20; i++) {
+      const open = await js(`(() => { const m = document.getElementById('hotkeyMask'); return !!m && m.hidden === false; })()`);
+      if (open) break;
+      await sleep(150);
+    }
+    await sleep(200);
     const hk = JSON.parse(await js(`JSON.stringify((() => {
       const m = document.querySelector('#hotkeyMask');
       return { shown: !!m && m.hidden === false, rows: Array.from(document.querySelectorAll('#hotkeyMask .hk-row span')).map((x) => x.textContent.trim()) };

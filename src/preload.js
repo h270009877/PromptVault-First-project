@@ -122,6 +122,13 @@ contextBridge.exposeInMainWorld('pv', {
   syncSetUpload: (on) => invoke('sync:setUpload', !!on),
   syncSetDir: (dir) => invoke('sync:setDir', String(dir == null ? '' : dir)),
   syncPickDir: () => invoke('sync:pickDir'),
+  /* v0.7.0 团队化：署名 / 立即发送 / 打开共享文件夹 / 团队面板 / 导出看板 */
+  syncSetName: (name) => invoke('sync:setName', String(name == null ? '' : name)),
+  syncSendNow: () => invoke('sync:sendNow'),
+  syncOpenShare: () => invoke('sync:openShare'),
+  syncPanel: () => invoke('sync:panel'),
+  syncExportBoard: () => invoke('sync:exportBoard'),
+  extraSaveAs: (fileId) => invoke('extra:saveAs', String(fileId == null ? '' : fileId)),
   syncScan: () => invoke('sync:scan'),
   onSyncState: (cb) => {
     const handler = (_e, payload) => cb(payload);
