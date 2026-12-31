@@ -18,7 +18,7 @@
 ## 三、本地起步
 
 ```bash
-git clone <你的仓库地址> prompt-vault
+git clone https://github.com/h270009877/PromptVault-First-project.git prompt-vault
 cd prompt-vault
 npm ci            # 严格按 package-lock.json 安装依赖（首次约 2–5 分钟，含 Electron 与 OCR 原生模块）
 npm start         # 启动软件（等价于 electron .）

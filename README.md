@@ -60,7 +60,7 @@ PromptVault 把一个「主线」每次出图迭代存成一个**轮次（素材
 需要 Node.js 22 或更高版本（Windows x64）：
 
 ```bash
-git clone <你的仓库地址> prompt-vault
+git clone https://github.com/h270009877/PromptVault-First-project.git prompt-vault
 cd prompt-vault
 npm ci
 npm start          # 启动软件；也可双击项目根目录的 启动PromptVault.bat
