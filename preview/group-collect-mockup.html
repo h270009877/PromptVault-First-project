@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>分组收集 · 界面原型</title>
+<style>
+:root{
+  --background:#F1F1EF;
+  --card:#FFFFFF;
+  --muted:#EFEFED;
+  --secondary:#E3E3E0;
+  --foreground:#111111;
+  --muted-foreground:#75757A;
+  --border:#DFDFDC;
+  --font-sans:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+  --status-success:#23784C;
+  --status-success-surface:#EAF5EE;
+  --status-info:#1D5FA8;
+  --status-info-surface:#E9F1FA;
+  --viz-series-1:#4A7BF7;
+  --viz-series-2:#1F9E8F;
+  --viz-series-3:#E77452;
+  --viz-series-4:#8B6FE8;
+  --viz-series-5:#D65A9A;
+  --viz-series-6:#D99A2B;
+  --viz-series-7:#3F9B57;
+  --viz-series-8:#D84A4A;
+  --viz-series-9:#8C8C8C;
+}
+html,body{margin:0;padding:0;background:var(--background)}
+body{padding:14px}
+</style>
+</head>
+<body>
+<div id="pvMock">
+  <h2 class="sr-only">分组收集界面原型：标题栏新增「分组收集」入口，弹窗内四行依次为成品图池、附图片池、文字池、链接池，并有完成与录入词库按钮，可模拟复制演示自动分流。</h2>
+  <style>
+    #pvMock,#pvMock *{box-sizing:border-box}
+    #pvMock{position:relative;max-width:680px;margin:0 auto;font-family:"Microsoft YaHei","PingFang SC",var(--font-sans);font-weight:400;font-size:12px;line-height:1.45;color:var(--foreground)}
+    #pvMock b{font-weight:500}
+    #pvMock button{font-family:inherit}
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    .appwin{background:var(--background);border:1px solid var(--border);border-radius:18px;overflow:hidden}
+    .tbar{height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;background:var(--card);border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:7px;min-width:0}
+    .logo{width:24px;height:24px;border-radius:7px;background:var(--foreground);display:flex;align-items:center;justify-content:center;flex:none;color:var(--background)}
+    .bname{font-size:13px;font-weight:500;white-space:nowrap}
+    .btag{font-size:11px;color:var(--muted-foreground);background:var(--muted);padding:2px 7px;border-radius:999px;white-space:nowrap}
+    .tright{display:flex;align-items:center;gap:6px;flex:none}
+    .entry{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:1px solid var(--foreground);background:var(--foreground);color:var(--background);border-radius:8px;font-size:12px;font-weight:500;line-height:1;cursor:pointer;white-space:nowrap}
+    .kbdhint{font-size:11px;color:var(--muted-foreground);white-space:nowrap}
+    .tbic{width:24px;height:24px;border:1px solid var(--border);border-radius:7px;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);flex:none}
+    .stage{position:relative;background:var(--background);overflow:hidden}
+    .behind{position:absolute;inset:0;display:flex}
+    .bside{width:98px;border-right:1px solid var(--border);background:var(--card);padding:10px 8px;display:flex;flex-direction:column;gap:7px}
+    .bpill{height:18px;border-radius:6px;background:var(--muted)}
+    .bpill.dk{background:var(--foreground);opacity:.85;width:74%}
+    .bmain{flex:1;padding:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:104px;gap:8px;align-content:start}
+    .bcard{border:1px solid var(--border);border-radius:10px;background:var(--muted)}
+    .dim{position:relative;min-height:596px;padding:12px;background:color-mix(in srgb,var(--foreground) 32%,transparent);display:flex;justify-content:center;align-items:flex-start}
+    .sheet{width:100%;max-width:656px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:13px 15px 12px}
+    .mhead{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+    .mhleft{flex:1;min-width:0}
+    .mtitle{font-size:15px;font-weight:500;line-height:1.35}
+    .msub{font-size:11.5px;color:var(--muted-foreground);line-height:1.45;margin-top:2px}
+    .live{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;background:var(--status-success-surface);color:var(--status-success);font-size:11px;font-weight:500;white-space:nowrap;flex:none;margin-top:1px}
+    .livedot{width:6px;height:6px;border-radius:50%;background:var(--status-success);flex:none}
+    .mx{width:24px;height:24px;border:0.5px solid var(--border);border-radius:7px;background:var(--card);color:var(--muted-foreground);font-size:13px;line-height:1;cursor:pointer;flex:none;padding:0}
+    .row{background:var(--muted);border:0.5px solid var(--border);border-radius:12px;padding:8px 10px 9px;margin-bottom:7px}
+    .rhead{display:flex;align-items:center;gap:6px;margin-bottom:7px;min-width:0}
+    .rno{width:17px;height:17px;border-radius:5px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:500;display:flex;align-items:center;justify-content:center;flex:none}
+    .rtitle{font-size:12.5px;font-weight:500;white-space:nowrap}
+    .rmap{font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .chip{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:999px;white-space:nowrap;flex:none;background:var(--card);color:var(--muted-foreground);border:0.5px solid var(--border);font-weight:400}
+    .chip.ok{background:var(--status-success-surface);color:var(--status-success);border-color:transparent;font-weight:500}
+    .chip.on{background:var(--status-info-surface);color:var(--status-info);border-color:transparent;font-weight:500}
+    .igrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr)) 86px;gap:5px;align-items:center}
+    .islot{position:relative;height:50px;border-radius:9px;overflow:hidden;min-width:0}
+    .islot.empty{border:1px dashed var(--border);background:color-mix(in srgb,var(--card) 58%,transparent);display:flex;align-items:center;justify-content:center;color:var(--muted-foreground);font-size:11px}
+    .islot.locked{opacity:.42}
+    .islot.filled{border:0.5px solid var(--border);background:var(--secondary)}
+    .thumb{position:absolute;inset:0}
+    .thumb svg{display:block;width:100%;height:100%}
+    .ino{position:absolute;left:3px;top:3px;min-width:14px;height:14px;padding:0 3px;border-radius:5px;background:var(--card);color:var(--foreground);font-size:11px;line-height:14px;text-align:center;opacity:.92}
+    .ix{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;border:0.5px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:11px;line-height:1;cursor:pointer;padding:0}
+    .ix:hover,.tx:hover,.lx:hover{color:var(--foreground);border-color:var(--muted-foreground)}
+    .donebtn{height:34px;width:100%;border-radius:9px;border:1px solid var(--foreground);background:var(--foreground);color:var(--background);font-size:12px;font-weight:500;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0}
+    .donebtn.done{background:var(--card);color:var(--status-success);border:0.5px solid var(--border)}
+    .rhint{height:50px;border:0.5px dashed var(--border);border-radius:9px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted-foreground);line-height:1.35;padding:0 4px}
+    .tstack{display:flex;flex-direction:column;gap:5px}
+    .tslot{display:flex;align-items:stretch;height:44px;border:0.5px solid var(--border);border-radius:9px;background:var(--card);overflow:hidden}
+    .tslot.empty{border-style:dashed;background:color-mix(in srgb,var(--card) 55%,transparent)}
+    .tlabel{width:146px;flex:none;display:flex;align-items:center;gap:6px;padding:0 8px;border-right:0.5px solid var(--border);min-width:0}
+    .tnum{width:16px;height:16px;border-radius:5px;background:var(--muted);color:var(--foreground);font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+    .trole{min-width:0}
+    .trole b{display:block;font-size:11.5px;font-weight:500;white-space:nowrap;line-height:1.35}
+    .trole em{display:block;font-style:normal;font-size:11px;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+    .tbody{flex:1;min-width:0;display:flex;align-items:center;padding:0 25px 0 9px;position:relative}
+    .tslot.empty .tbody{padding-right:9px}
+    .ttxt{font-size:11.5px;line-height:1.42;color:var(--foreground);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:100%}
+    .tslot.empty .ttxt{color:var(--muted-foreground)}
+    .tx{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;border:0.5px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:12px;line-height:1;cursor:pointer;padding:0}
+    .linkbox{height:34px;border:0.5px solid var(--border);border-radius:9px;background:var(--card);display:flex;align-items:center;gap:7px;padding:0 6px 0 9px;min-width:0}
+    .linkbox.empty{border-style:dashed;background:color-mix(in srgb,var(--card) 55%,transparent)}
+    .linkico{display:flex;flex:none;color:var(--muted-foreground)}
+    .linktxt{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--foreground)}
+    .linkbox.empty .linktxt{color:var(--muted-foreground);font-size:11.5px}
+    .lx{width:18px;height:18px;border-radius:50%;border:0.5px solid var(--border);background:var(--card);color:var(--muted-foreground);font-size:12px;line-height:1;cursor:pointer;flex:none;padding:0}
+    .mfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}
+    .sum{font-size:11px;color:var(--muted-foreground);line-height:1.4}
+    .sum b{color:var(--foreground);font-weight:500}
+    .primary{height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--foreground);background:var(--foreground);color:var(--background);font-size:12.5px;font-weight:500;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+    .demo{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;padding:8px 10px;border:0.5px dashed var(--border);border-radius:10px;background:var(--muted)}
+    .demo-label{font-size:11px;font-weight:500;color:var(--muted-foreground);margin-right:2px}
+    .dbtn{height:26px;padding:0 9px;border-radius:7px;border:0.5px solid var(--border);background:var(--card);color:var(--foreground);font-size:11px;cursor:pointer}
+    .dhint{flex-basis:100%;font-size:11px;color:var(--muted-foreground);line-height:1.45;min-height:16px}
+    @media (max-width:600px){.kbdhint{display:none}.btag{display:none}}
+  </style>
+
+  <div class="appwin">
+    <div class="tbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M11 3c.4 4 2.8 6.4 6.8 6.8-4 .4-6.4 2.8-6.8 6.8-.4-4-2.8-6.4-6.8-6.8C8.2 9.4 10.6 7 11 3Z" fill="var(--background)"/><circle cx="18.4" cy="17.6" r="1.7" fill="var(--background)" opacity=".8"/></svg></span>
+        <b class="bname">PromptVault</b>
+        <span class="btag">提示词库 v0.4.4</span>
+      </div>
+      <div class="tright">
+        <button type="button" class="entry" data-act="entry" title="打开 / 收起剪贴板盒子池">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M11.5 9v5M9 11.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          分组收集
+        </button>
+        <span class="kbdhint">Ctrl+Alt+Space 唤起</span>
+        <span class="tbic" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none"><rect x="2" y="3.2" width="12" height="8.4" rx="1.8" stroke="currentColor" stroke-width="1.2"/><path d="M5 6.2h.01M7.2 6.2h.01M9.4 6.2h.01M11.4 6.2h.01M5.4 8.7h5.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+        <span class="tbic" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M2.4 4.6h6.2M11.4 4.6h2.2M2.4 8h1.4M6.2 8h7.4M2.4 11.4h5M10.2 11.4h3.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="10" cy="4.6" r="1.4" stroke="currentColor" stroke-width="1.2"/><circle cx="4.9" cy="8" r="1.4" stroke="currentColor" stroke-width="1.2"/><circle cx="8.9" cy="11.4" r="1.4" stroke="currentColor" stroke-width="1.2"/></svg></span>
+        <span class="tbic" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <span class="tbic" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="behind" aria-hidden="true">
+        <div class="bside">
+          <div class="bpill dk"></div><div class="bpill"></div><div class="bpill"></div><div class="bpill" style="width:82%"></div><div class="bpill"></div><div class="bpill" style="width:64%"></div><div class="bpill"></div>
+        </div>
+        <div class="bmain">
+          <div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div><div class="bcard"></div>
+        </div>
+      </div>
+
+      <div class="dim">
+        <div class="sheet" role="dialog" aria-label="剪贴板盒子池">
+          <div class="mhead">
+            <div class="mhleft">
+              <div class="mtitle">剪贴板盒子池</div>
+              <div class="msub">开着这个窗口时，在任意页面正常复制：自动识别图片 / 文字 / 链接，按顺序放好</div>
+            </div>
+            <span class="live"><span class="livedot"></span>正在监听剪贴板</span>
+            <button type="button" class="mx" data-act="closebox" title="收起并暂停监听" aria-label="收起并暂停监听">×</button>
+          </div>
+
+          <div class="row">
+            <div class="rhead">
+              <span class="rno">1</span><b class="rtitle">成品图池</b><span class="rmap">→ 快速捕获「成品图」· 8 格，最后是「完成」按钮</span>
+              <span class="chip on" id="pvChipOut">收集中 · 3/8</span>
+            </div>
+            <div class="igrid" id="pvOut"></div>
+          </div>
+
+          <div class="row">
+            <div class="rhead">
+              <span class="rno">2</span><b class="rtitle">附图片池</b><span class="rmap">→ 快速捕获「附图片」· 点过「完成」后的图片进这里</span>
+              <span class="chip" id="pvChipRef">未开启</span>
+            </div>
+            <div class="igrid" id="pvRef"></div>
+          </div>
+
+          <div class="row">
+            <div class="rhead">
+              <span class="rno">3</span><b class="rtitle">文字池</b><span class="rmap">按复制顺序 → 正向提示词 / 负向提示词 / 文字补充</span>
+              <span class="chip ok" id="pvChipTxt">已填 3/3</span>
+            </div>
+            <div class="tstack" id="pvTxt"></div>
+          </div>
+
+          <div class="row">
+            <div class="rhead">
+              <span class="rno">4</span><b class="rtitle">链接池</b><span class="rmap">→ 快速捕获「来源」链接框 · 复制到链接时自动填入</span>
+              <span class="chip ok" id="pvChipLink">已填 1/1</span>
+            </div>
+            <div class="linkbox" id="pvLink"></div>
+          </div>
+
+          <div class="mfoot">
+            <div class="sum" id="pvSum"></div>
+            <button type="button" class="primary" data-act="submit">
+              <span>录入词库</span>
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3 8h9.5M9 4.2 13 8l-4 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo" aria-label="原型演示控制">
+    <span class="demo-label">原型演示 · 非软件界面</span>
+    <button type="button" class="dbtn" data-demo="img">模拟复制图片</button>
+    <button type="button" class="dbtn" data-demo="txt">模拟复制文字</button>
+    <button type="button" class="dbtn" data-demo="link">模拟复制链接</button>
+    <button type="button" class="dbtn" data-demo="reset">重置空白</button>
+    <div class="dhint" id="pvHint" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.getElementById('pvMock');
+      if (!root) return;
+      var THUMBS = [
+        '<svg viewBox="0 0 64 50" aria-hidden="true"><rect x="9" y="17" width="40" height="22" rx="7" fill="var(--viz-series-3)"/><rect x="15" y="9" width="11" height="8" rx="2" fill="var(--viz-series-6)"/><rect x="29" y="6" width="10" height="11" rx="2" fill="var(--viz-series-6)"/><rect x="15" y="29" width="22" height="3" rx="1.5" fill="var(--background)" opacity=".55"/><circle cx="42" cy="24" r="2.4" fill="var(--background)" opacity=".78"/><rect x="15" y="39" width="6" height="3" rx="1.5" fill="var(--foreground)" opacity=".32"/><rect x="36" y="39" width="6" height="3" rx="1.5" fill="var(--foreground)" opacity=".32"/></svg>',
+        '<svg viewBox="0 0 64 50" aria-hidden="true"><rect x="8" y="19" width="36" height="20" rx="6" fill="var(--viz-series-6)"/><rect x="14" y="11" width="12" height="9" rx="2" fill="var(--viz-series-3)"/><rect x="14" y="30" width="20" height="3" rx="1.5" fill="var(--background)" opacity=".5"/><circle cx="38" cy="26" r="2" fill="var(--background)" opacity=".75"/><rect x="11" y="39" width="5" height="3" rx="1.5" fill="var(--foreground)" opacity=".3"/><rect x="34" y="39" width="5" height="3" rx="1.5" fill="var(--foreground)" opacity=".3"/><path d="M48 39h10" stroke="var(--foreground)" stroke-width="2" stroke-linecap="round" opacity=".25"/></svg>',
+        '<svg viewBox="0 0 64 50" aria-hidden="true"><rect x="6" y="36" width="52" height="2.5" rx="1.2" fill="var(--foreground)" opacity=".18"/><rect x="10" y="22" width="24" height="15" rx="5" fill="var(--viz-series-3)"/><rect x="15" y="15" width="9" height="8" rx="2" fill="var(--viz-series-6)"/><rect x="15" y="30" width="14" height="2.5" rx="1.2" fill="var(--background)" opacity=".55"/><rect x="39" y="23" width="12" height="13" rx="2.5" fill="var(--viz-series-1)" opacity=".8"/><path d="M51 27h4v6h-4z" fill="var(--viz-series-1)" opacity=".45"/><rect x="17" y="42" width="14" height="2" rx="1" fill="var(--foreground)" opacity=".14"/></svg>',
+        '<svg viewBox="0 0 64 50" aria-hidden="true"><circle cx="25" cy="28" r="13" fill="var(--viz-series-6)"/><circle cx="25" cy="28" r="9" fill="var(--viz-series-3)" opacity=".4"/><path d="M25 15c3-4 8-4 10-3-1 4-5 6-9 6z" fill="var(--viz-series-7)"/><ellipse cx="46" cy="34" rx="11" ry="8" fill="var(--viz-series-1)" opacity=".5"/><path d="M14 42h10" stroke="var(--foreground)" stroke-width="2" stroke-linecap="round" opacity=".18"/></svg>',
+        '<svg viewBox="0 0 64 50" aria-hidden="true"><circle cx="21" cy="29" r="11" fill="var(--viz-series-1)" opacity=".8"/><circle cx="38" cy="18" r="6" fill="var(--viz-series-2)" opacity=".8"/><circle cx="45" cy="33" r="4.5" fill="var(--viz-series-1)" opacity=".55"/><circle cx="32" cy="40" r="2.5" fill="var(--viz-series-2)" opacity=".65"/><path d="M14 17c3-3 6-4 9-4" stroke="var(--viz-series-1)" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".5"/></svg>'
+      ];
+      var ROLES = ['正向提示词', '负向提示词', '文字补充'];
+      var MAPS = ['→ 快速捕获 · 正向', '→ 快速捕获 · 负向', '→ 补充 · 文字补充'];
+      var TEXTS = [
+        '复古烤面包机，陶土色机身，奶油风厨房，晨光斜照，台面有面包屑，电商主图，32K 高清',
+        '水印，文字，变形，多余手指，低清晰度',
+        '客户想保留旋钮上的刻度细节，下一轮试试暖光版本'
+      ];
+      var LINK = 'https://www.xiaohongshu.com/explore/6aa0f3c1000000002a02b1c4';
+      var LINKICON = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M6.6 9.4a3.2 3.2 0 0 0 4.6.1l1.9-1.9a3.2 3.2 0 0 0-4.5-4.5l-1 1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M9.4 6.6a3.2 3.2 0 0 0-4.6-.1L2.9 8.4a3.2 3.2 0 0 0 4.5 4.5l1-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+      var CHECK = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" aria-hidden="true"><path d="M3.4 8.4l3 3 6.2-6.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var S = { finished: true, out: [0, 1, 2], ref: [3, 4], texts: [TEXTS[0], TEXTS[1], TEXTS[2]], link: LINK };
+      var nextThumb = 0;
+
+      function $(id) { return root.querySelector('#' + id); }
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function hint(msg) { $('pvHint').textContent = msg; }
+      function setChip(el, cls, text) { el.className = 'chip' + (cls ? ' ' + cls : ''); el.textContent = text; }
+
+      function emptySlot(i, locked) {
+        return '<div class="islot empty' + (locked ? ' locked' : '') + '"><span>' + (i + 1) + '</span></div>';
+      }
+      function filledSlot(kind, i, id) {
+        return '<div class="islot filled"><div class="thumb">' + (THUMBS[id] || THUMBS[0]) + '</div><span class="ino">' + (i + 1) + '</span><button type="button" class="ix" data-clear="' + kind + ':' + i + '" title="移除这张" aria-label="移除第 ' + (i + 1) + ' 张">×</button></div>';
+      }
+
+      function render() {
+        var outHtml = '';
+        for (var i = 0; i < 8; i++) outHtml += S.out[i] !== undefined ? filledSlot('out', i, S.out[i]) : emptySlot(i, false);
+        outHtml += '<button type="button" class="donebtn' + (S.finished ? ' done' : '') + '" data-act="finish" aria-pressed="' + S.finished + '">' + (S.finished ? CHECK + '已完成' : '完成') + '</button>';
+        $('pvOut').innerHTML = outHtml;
+
+        var refHtml = '';
+        for (var j = 0; j < 8; j++) refHtml += S.ref[j] !== undefined ? filledSlot('ref', j, S.ref[j]) : emptySlot(j, !S.finished);
+        var rh = !S.finished ? (S.ref.length ? '点「完成」后<br>继续收图' : '点「完成」后<br>才开启') : (S.ref.length >= 8 ? '已收满<br>8/8' : '还可收<br>' + (8 - S.ref.length) + ' 张');
+        refHtml += '<div class="rhint">' + rh + '</div>';
+        $('pvRef').innerHTML = refHtml;
+
+        var txtHtml = '';
+        for (var k = 0; k < 3; k++) {
+          var v = S.texts[k];
+          txtHtml += '<div class="tslot' + (v ? '' : ' empty') + '">' +
+            '<div class="tlabel"><span class="tnum">' + (k + 1) + '</span><div class="trole"><b>' + ROLES[k] + '</b><em>' + MAPS[k] + '</em></div></div>' +
+            '<div class="tbody"><div class="ttxt">' + (v ? esc(v) : '等待第 ' + (k + 1) + ' 段文字…') + '</div>' +
+            (v ? '<button type="button" class="tx" data-clear="text:' + k + '" title="清空这一格" aria-label="清空第 ' + (k + 1) + ' 个文字框">×</button>' : '') +
+            '</div></div>';
+        }
+        $('pvTxt').innerHTML = txtHtml;
+
+        var linkEl = $('pvLink');
+        linkEl.className = 'linkbox' + (S.link ? '' : ' empty');
+        linkEl.innerHTML = '<span class="linkico">' + LINKICON + '</span><span class="linktxt">' + (S.link ? esc(S.link) : '复制到链接时，会自动填到这里') + '</span>' +
+          (S.link ? '<button type="button" class="lx" data-clear="link:0" title="清空链接" aria-label="清空链接">×</button>' : '');
+
+        var nt = S.texts.filter(Boolean).length;
+        if (S.finished) setChip($('pvChipOut'), 'ok', '已完成 · ' + S.out.length + '/8');
+        else setChip($('pvChipOut'), 'on', '收集中 · ' + S.out.length + '/8');
+        if (!S.finished) {
+          if (S.ref.length) setChip($('pvChipRef'), '', '已暂停 · ' + S.ref.length + '/8');
+          else setChip($('pvChipRef'), '', '未开启 · 等点「完成」');
+        } else if (S.ref.length >= 8) setChip($('pvChipRef'), 'ok', '已满 · 8/8');
+        else setChip($('pvChipRef'), 'on', '收集中 · ' + S.ref.length + '/8');
+        if (nt === 3) setChip($('pvChipTxt'), 'ok', '已填 3/3');
+        else if (nt > 0) setChip($('pvChipTxt'), 'on', '已填 ' + nt + '/3');
+        else setChip($('pvChipTxt'), '', '已填 0/3');
+        if (S.link) setChip($('pvChipLink'), 'ok', '已填 1/1');
+        else setChip($('pvChipLink'), '', '待复制');
+
+        $('pvSum').innerHTML = '成品图 <b>' + S.out.length + '</b>/8 · 附图片 <b>' + S.ref.length + '</b>/8 · 文字 <b>' + nt + '</b>/3 · 链接 <b>' + (S.link ? 1 : 0) + '</b>/1';
+      }
+
+      root.addEventListener('click', function (e) {
+        var demo = e.target.closest('[data-demo]');
+        if (demo) {
+          var d = demo.getAttribute('data-demo');
+          if (d === 'reset') {
+            S.finished = false; S.out = []; S.ref = []; S.texts = [null, null, null]; S.link = ''; nextThumb = 0; render();
+            hint('已重置为空白：先复制图片 → 占第 1 行成品图池；点第 1 行末尾的「完成」后，再复制的图片才会进第 2 行附图片池。');
+          } else if (d === 'img') {
+            if (!S.finished) {
+              if (S.out.length >= 8) { hint('成品图池 8/8 已满：先点第 1 行后面的「完成」，再复制图片就会进附图片池。'); return; }
+              S.out.push(nextThumb++ % THUMBS.length); var n1 = S.out.length; render();
+              hint('识别为图片 → 成品图池第 ' + n1 + ' 格' + (n1 === 8 ? '（8/8 已满，下一张复制前先点「完成」）' : ''));
+            } else {
+              if (S.ref.length >= 8) { hint('附图片池 8/8 已满：这张图片先不装了，可用 × 清掉不需要的格子。'); return; }
+              S.ref.push(nextThumb++ % THUMBS.length); var n2 = S.ref.length; render();
+              hint('识别为图片 → 成品图已点「完成」，这张进附图片池第 ' + n2 + ' 格。');
+            }
+          } else if (d === 'txt') {
+            var idx = -1;
+            for (var i = 0; i < 3; i++) if (!S.texts[i]) { idx = i; break; }
+            if (idx < 0) { hint('文字池 3/3 已满：先点某个文字框右边的 × 清空它，再复制文字就会补进那一格。'); return; }
+            S.texts[idx] = TEXTS[idx]; render();
+            hint('识别为文字 → 占文字池第 ' + (idx + 1) + ' 格（对应快速捕获的「' + ROLES[idx] + '」）。');
+          } else if (d === 'link') {
+            var had = !!S.link; S.link = LINK; render();
+            hint(had ? '识别为链接 → 覆盖第 4 行链接池（只有 1 格，保留最新一条）。' : '识别为链接 → 直接填进第 4 行链接池（对应快速捕获的「来源」）。');
+          }
+          return;
+        }
+        var clear = e.target.closest('[data-clear]');
+        if (clear) {
+          var parts = clear.getAttribute('data-clear').split(':'), kind = parts[0], at = Number(parts[1]);
+          if (kind === 'out' && S.out[at] !== undefined) { S.out.splice(at, 1); render(); hint('已移除成品图池第 ' + (at + 1) + ' 格，后面的缩略图往前补位。'); }
+          else if (kind === 'ref' && S.ref[at] !== undefined) { S.ref.splice(at, 1); render(); hint('已移除附图片池第 ' + (at + 1) + ' 格，后面的缩略图往前补位。'); }
+          else if (kind === 'text' && S.texts[at]) { S.texts[at] = null; render(); hint('已清空文字池第 ' + (at + 1) + ' 格；下次复制的文字会优先补进这一格。'); }
+          else if (kind === 'link' && S.link) { S.link = ''; render(); hint('已清空链接池；下次复制链接会重新填入。'); }
+          return;
+        }
+        var actEl = e.target.closest('[data-act]');
+        if (!actEl) return;
+        var act = actEl.getAttribute('data-act');
+        if (act === 'entry') hint('「分组收集」入口在标题栏右侧；正式功能里点它会打开 / 收起这个剪贴板盒子池。');
+        else if (act === 'closebox') hint('点右上角 ✕ 收起盒子池并暂停监听；还没点「录入词库」的话，内容先留着不丢（原型演示）。');
+        else if (act === 'finish') {
+          if (S.finished) { S.finished = false; render(); hint('已把「已完成」改回「完成」：可以继续往成品图池收图；第 2 行已有的图片仍保留，下次再点「完成」后继续收图。'); }
+          else { S.finished = true; render(); hint('已点「完成」：成品图池封口；之后再复制图片会进第 2 行附图片池。'); }
+        } else if (act === 'submit') {
+          var oc = S.out.length, rc = S.ref.length, tc = S.texts.filter(Boolean).length, lk = S.link ? 1 : 0;
+          if (oc + rc + tc + lk === 0) { hint('盒子池还是空的：先去页面复制图片 / 文字 / 链接，再点「录入词库」。'); return; }
+          hint('点「录入词库」后：收起盒子池 → 打开快速捕获 → 成品图 ' + oc + ' 张、附图片 ' + rc + ' 张、文字 ' + tc + ' 段、链接 ' + lk + ' 条分别放进对应框里（原型演示只做提示）。');
+        }
+      });
+
+      render();
+      hint('初始示例是「已点完成」之后的状态：成品图 3 张已封口，后续图片进附图片池。可点下方按钮模拟复制；或点「重置空白」从零体验。');
+    })();
+  </script>
+</div>
+
+</body>
+</html>

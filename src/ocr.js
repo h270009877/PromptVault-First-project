@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* PromptVault v0.6.0 离线 OCR（文字识别）——RapidOCR
+   - OCR 引擎：rapidocr-node（npm 包，Apache-2.0，RapidOCR 流程的 Node.js 实现）
+   - 模型：RapidOCR v3.10.0 的 PP-OCRv4 mobile（检测 / 方向分类 / 识别 + 字典，Apache-2.0）
+   - 模型文件随程序一起分发（src/ocr-models），不联网下载；autoDownloadModels / autoDownloadFonts 全部关掉
+   - 打包后（asar）模型和原生模块都被解到 app.asar.unpacked，这里统一换成真实磁盘路径
+   - 懒加载：第一次点 OCR 才加载模型；同一时间只跑一个识别任务 */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const MODEL_DIR = path.join(__dirname, 'ocr-models');
+const MODELS = {
+  det: 'ch_PP-OCRv4_det_mobile.onnx',
+  rec: 'ch_PP-OCRv4_rec_mobile.onnx',
+  cls: 'ch_ppocr_mobile_v2.0_cls_mobile.onnx',
+  dict: 'ch_PP-OCRv4_rec_mobile-dictionary.txt',
+};
+const MAX_INPUT_BYTES = 80 * 1024 * 1024;
+
+/** 打包进 asar 后，被 asarUnpack 解出来的文件在 app.asar.unpacked 下；开发运行原样返回 */
+function unpackedPath(p) {
+  return String(p || '').replace(/([\\/])app\.asar([\\/])/, '$1app.asar.unpacked$2');
+}
+
+function modelPaths() {
+  const dir = unpackedPath(MODEL_DIR);
+  return {
+    dir,
+    detectionModelPath: path.join(dir, MODELS.det),
+    recognitionModelPath: path.join(dir, MODELS.rec),
+    classifierModelPath: path.join(dir, MODELS.cls),
+    dictionaryPath: path.join(dir, MODELS.dict),
+  };
+}
+
+function modelsReady() {
+  const p = modelPaths();
+  return [p.detectionModelPath, p.recognitionModelPath, p.classifierModelPath, p.dictionaryPath].every((f) => fs.existsSync(f));
+}
+
+let enginePromise = null;
+let busy = false;
+
+async function createEngine() {
+  const p = modelPaths();
+  if (!modelsReady()) throw new Error('OCR 模型文件缺失（src/ocr-models）');
+  const mod = await import('rapidocr-node');
+  return mod.RapidOCR.create({
+    detectionModelPath: p.detectionModelPath,
+    recognitionModelPath: p.recognitionModelPath,
+    classifierModelPath: p.classifierModelPath,
+    dictionaryPath: p.dictionaryPath,
+    autoDownloadModels: false,
+    autoDownloadFonts: false,
+    logLevel: 'error',
+  });
+}
+
+function getEngine() {
+  if (!enginePromise) {
+    enginePromise = createEngine().catch((err) => { enginePromise = null; throw err; });
+  }
+  return enginePromise;
+}
+
+/** 识别一张图片（Buffer）：返回 { text, lines, ms }；text 为按行用 \n 连接的文字 */
+async function recognizeBuffer(buf) {
+  if (!buf || !buf.length) throw new Error('没有图片数据');
+  if (buf.length > MAX_INPUT_BYTES) throw new Error('图片太大，无法识别');
+  if (busy) throw new Error('上一次 OCR 还在识别中，请稍候');
+  busy = true;
+  const t0 = Date.now();
+  try {
+    const ocr = await getEngine();
+    const res = await ocr.recognize(buf);
+    const lines = res && res.type === 'ocr' && Array.isArray(res.txts)
+      ? res.txts.map((s) => String(s)).filter((s) => s.trim())
+      : [];
+    return { text: lines.join('\n'), lines: lines.length, ms: Date.now() - t0 };
+  } finally {
+    busy = false;
+  }
+}
+
+async function closeEngine() {
+  const p = enginePromise;
+  enginePromise = null;
+  if (!p) return;
+  try { const ocr = await p; await ocr.close(); } catch (_) { /* 退出时释放失败不影响程序结束 */ }
+}
+
+module.exports = { MODELS, modelPaths, modelsReady, recognizeBuffer, closeEngine, unpackedPath, isBusy: () => busy };

@@ -1,0 +1,45 @@
+# ============================================================================
+# PromptVault .gitignore
+# 只有源码、测试、演示素材和文档入库；以下内容一律不进仓库
+# ============================================================================
+
+# 依赖
+node_modules/
+
+# 构建 / 打包产物（体积很大，由 npm run dist 本地生成）
+dist/
+out/
+release/
+
+# 运行数据（含个人素材包、图片、历史库；首次运行时生成）
+PromptVault-data/
+PromptVault-data-*/
+exports/
+
+# 测试输出与日志
+*.log
+tools/_run-all.log
+tools/_*.png
+tools/_*.jpg
+coverage/
+test-results/
+
+# 截图 / 画布工具附带的元数据文件（不属于项目内容）
+*.miora
+
+# 编辑器与操作系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# 环境变量与证书（永远不要提交私钥）
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

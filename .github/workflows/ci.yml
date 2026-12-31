@@ -1,0 +1,37 @@
+name: CI（持续集成）
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖（跳过安装脚本，CI 不下载 Electron 二进制）
+        run: npm ci --ignore-scripts
+
+      - name: 第三方声明与依赖是否一致
+        run: node tools/gen-third-party-notices.mjs --check
+
+      - name: 代码静态检查（ESLint）
+        run: npm run lint
+
+      - name: 纯 Node 单元测试
+        run: npm run test:unit
+
+      - name: 测试脚本语法检查
+        run: npm run lint:tools

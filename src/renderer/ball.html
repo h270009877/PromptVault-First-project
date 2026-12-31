@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'" />
+<title>PromptVault 悬浮球</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 92px; height: 86px; overflow: hidden;
+    background: transparent;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  body { position: relative; cursor: default; }
+
+  /* 外层光晕 */
+  .halo {
+    position: absolute; left: 50%; top: 32px; width: 66px; height: 66px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(17, 17, 17, .30) 0%, rgba(17, 17, 17, .12) 45%, rgba(17, 17, 17, 0) 70%);
+    opacity: 0; transition: opacity .25s ease; pointer-events: none;
+  }
+  body:hover .halo { opacity: 1; }
+
+  .ball {
+    position: absolute; left: 50%; top: 8px;
+    width: 48px; height: 48px;
+    margin-left: -24px;
+    border-radius: 50%;
+    cursor: grab;
+    outline: none;
+    transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), filter .2s ease;
+    will-change: transform;
+  }
+  body:hover .ball { transform: scale(1.07); }
+  body.dragging .ball { cursor: grabbing; transform: scale(.95); }
+  body.dragging .tip { opacity: 0; transform: translate(-50%, 4px); }
+
+  /* 旋转的能量环 */
+  .ring {
+    position: absolute; inset: -3px; border-radius: 50%;
+    background: conic-gradient(from 0deg,
+      #E7E7E5 0deg, #8A8A8D 90deg, #E7E7E5 180deg, #8A8A8D 270deg, #E7E7E5 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.6px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.6px));
+    animation: spin 7s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .core {
+    position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 24%, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 34%),
+      linear-gradient(150deg, #3E3E40 0%, #1C1C1E 46%, #0A0A0A 100%);
+    box-shadow:
+      0 7px 15px rgba(0, 0, 0, .34),
+      0 2px 4px rgba(0, 0, 0, .28),
+      inset 0 1px 1px rgba(255, 255, 255, .22),
+      inset 0 -6px 12px rgba(0, 0, 0, .35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .core svg {
+    width: 21px; height: 21px;
+    filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .35));
+  }
+
+  .badge {
+    position: absolute; top: -3px; right: -3px;
+    min-width: 15px; height: 15px; padding: 0 4px;
+    border-radius: 8px;
+    background: #141414;
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, .95);
+    font-size: 9px; font-weight: 700; line-height: 12px; text-align: center;
+    letter-spacing: 0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+    pointer-events: none;
+  }
+
+  .tip {
+    position: absolute; left: 50%; bottom: 5px;
+    transform: translate(-50%, 0);
+    padding: 2px 8px 3px;
+    border-radius: 999px;
+    background: rgba(20, 20, 20, .9);
+    color: #fff;
+    font-size: 10px; letter-spacing: .4px; white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, .25);
+  }
+  body:hover .tip { opacity: 1; transform: translate(-50%, -2px); }
+</style>
+</head>
+<body>
+  <div class="halo"></div>
+
+  <div class="ball" id="ball" title="点击打开提示词库 · 拖拽可移动">
+    <div class="ring"></div>
+    <div class="core">
+      <!-- 四芒星 + 小星点 -->
+      <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15 3.5c.5 5.6 3.9 9 9.5 9.5-5.6.5-9 3.9-9.5 9.5-.5-5.6-3.9-9-9.5-9.5 5.6-.5 9-3.9 9.5-9.5Z" fill="#FFFFFF"/>
+        <path d="M25.2 20.2c.22 2.1 1.5 3.38 3.6 3.6-2.1.22-3.38 1.5-3.6 3.6-.22-2.1-1.5-3.38-3.6-3.6 2.1-.22 3.38-1.5 3.6-3.6Z" fill="#D9D9D6"/>
+      </svg>
+      <span class="badge" id="badge" hidden>0</span>
+    </div>
+  </div>
+
+  <div class="tip">打开提示词库</div>
+
+<script src="ball.js"></script>
+</body>
+</html>

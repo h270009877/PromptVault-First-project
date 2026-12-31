@@ -1,0 +1,734 @@
+# PromptVault 更新日志
+
+> 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
+> 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
+
+## v0.6.0 大图预览悬浮工具栏（旋转、裁切、缩放三件套、另存为、OCR 文字识别）
+- **悬浮工具栏**：大图预览浮层顶部居中新增一条胶囊形悬浮工具栏 `#imgLightboxTools`（在图片正上方，不压住图片主体；按钮带图标与文字，悬停有 `title` 说明）。按钮从左到右：**旋转｜裁切｜缩小 −、当前百分比、放大 ＋｜适合、1:1｜另存为、OCR 识别｜打开位置｜还原**（「还原」仅做过旋转/裁切时出现）。工具栏在「适合且 100%」以外的缩放状态下仍可操作；裁切模式下整条工具栏与左右箭头隐藏，换成裁切提示条。
+- **旋转（每次顺时针 90°）**：主进程 `lb:rotate` 用 Electron `nativeImage` 位图旋转（`dst(H-1-y, x) = src(x, y)`），结果以 PNG dataURL 回到预览；可连续点，累计转满 4 次（且未裁切）自动还原成原图显示；快捷键 `R`。提示「已顺时针旋转 90°（点「另存为」才会存成文件）」/「已旋转回原图方向」。
+- **裁切**：点「裁切」进入裁切模式（快捷键 `C`）：整屏压暗、选框内保持原图亮度，右下角实时显示选框的原图像素尺寸（`宽 × 高`）。在图上拖出要保留的区域（整张图状态下任意位置按下即视为重新框选）；四角各有一个方形手柄可调大小（最小 16 原图像素，右上角手柄往右下拖＝右边右移变宽 + 上边下移变矮，与常见修图软件一致）；选框不是整张图时框内拖动可平移选框，框外拖动重新框选。顶部裁切条含「取消」「确认裁切」（快捷键 `Enter` 确认、`Esc` 取消裁切而不关大图，再按 `Esc` 才关预览）。没框选新区域直接确认不会乱裁，提示「没有框选新区域，已退出裁切」；裁切中 `←` `→` 不翻页。
+- **缩放三件套 + 适合 + 1:1**：`−` 缩小、中间百分比显示当前绝对比例（点击回到「适合窗口」）、`＋` 放大；「适合」让整张图完整显示（快捷键 `0`）；「1:1」按原始像素显示（快捷键 `1`）；滚轮缩放（`passive:false`，以鼠标指针为锚点：`tx' = k·tx − (k−1)·dx`），绝对比例限制 10%–800%，单步系数 `clamp(0.8, 1.25, 1.0015^-deltaY)`；放大后按住拖动平移（移动 <4px 不算拖拽，`cursor:grab/grabbing`）；双击图片在「适合」与「1:1」之间切换；快捷键 `+` / `-` / `0` / `1`。非「适合且 100%」时左右翻页热区自动收起（箭头按钮仍可点），避免误触翻页。
+- **另存为**：`lb:saveEdited` 弹出系统保存对话框（标题「另存为（选择存放位置，库里原图不受影响）」，默认文件名 `原名-旋转/裁切/裁切旋转.png`，默认目录 `PromptVault-data\exports`，可选 PNG / JPEG，文件名没写扩展名自动补 `.png`）；`.jpg/.jpeg` 用 JPEG 质量 92 编码，其余 PNG。做过旋转/裁切就保存当前画面；没做过则走原有 `assetSaveAs` 直接原样拷贝库里原图。取消对话框返回 `{ ok:false, canceled:true }`，不提示错误。**旋转与裁切只在预览内存里生效，不写回素材库、不改原图**；换图或关预览即丢弃。
+- **OCR 文字识别（离线、免费商用）**：主进程 `lb:ocr` 把当前画面（有旋转/裁切用编辑中的 dataURL，否则读库里原图）交给 `src/ocr.js` 的 `recognizeBuffer`，识别出的多行文字按 `\n` 拼接，直接 `clipboard.writeText` 写入剪贴板，界面提示「OCR 完成：识别 N 行文字，已复制到剪贴板」；图里没有文字提示「OCR 完成，但图里没有识别到文字」；识别中按钮置灰并显示「识别中…」，同一时间只跑一个任务（并发会提示「上一次 OCR 还在识别中」）。技术选型：**RapidOCR（Apache-2.0）** 的 Node.js 实现 npm 包 `rapidocr-node@0.3.4`（Apache-2.0，作者 OSpoon），引擎 `onnxruntime-node@1.30.0` + `sharp`，模型为 RapidOCR v3.10.0 的 **PP-OCRv4 mobile**（检测 4.7 MB、方向分类 0.57 MB、识别 10.9 MB + 字典 26 KB，均 Apache-2.0，权属 PaddleOCR / RapidOCR）。模型与许可文本（`LICENSE-RapidOCR.txt`、`LICENSE-rapidocr-node.md`、`MODEL-LICENSES-rapidocr-node.md`、`NOTICE-rapidocr-node.md`）**随程序内置在 `src/ocr-models/`（约 16 MB）**，`autoDownloadModels:false` / `autoDownloadFonts:false`，**完全不联网、不下载、不往程序目录外写文件**。懒加载单例（第一次点 OCR 才 `import('rapidocr-node')` 并加载模型），`before-quit` 时 `closeEngine()` 释放。实测（Electron 主进程内，960×360 中文夹具图 5 行）：首次含建引擎约 2.0–3.3 秒，热识别约 0.7–0.8 秒。
+- **打开位置 / 还原**：「打开位置」调 `shell.showItemInFolder` 打开当前图所在文件夹并选中文件；「还原」清空 `lbEdit` 回到库里原图并重置缩放。
+- **状态保持不串图**：新增 `lbAssetId / lbEdit / lbView / lbCrop / lbDrag / lbBusy / lbOcrBusy`；换图、关预览、`lbResetAll()` 全部复位；图片 `load` 后重新应用视图与裁切框位置，窗口 `resize` 同步重算。
+- **改动位置**：新增 `src/imgedit.js`（`dataUrlToBuffer / loadImage / rotateBitmapCW / rotateCW / crop / pngDataUrl / encodeForFile`）、`src/ocr.js`、`src/ocr-models/`（4 个模型文件 + 4 个许可文本）、`tools/fixtures/ocr-sample.png`（960×360 中文测试图）+ `README.txt`、`tools/test-v060.js`、`tools/verify-ocr-packaged.js`（打包产物 OCR 端到端核查）；修改 `src/main.js`（`lb:rotate / lb:crop / lb:saveEdited / lb:ocr` 四个 IPC、`lbEditSource`、`ocr.closeEngine()`）、`src/preload.js`（`lbRotate / lbCrop / lbSaveEdited / lbOcr`）、`src/renderer/index.html`（工具栏、裁切条、裁切层与手柄、版本号 v0.6.0）、`src/renderer/app.css`（`.lb-tools / .lb-tool / .lb-sep / .lb-cropbar / .lb-crop-layer / .lb-crop-box / .lb-crop-h / .lb-crop-size`、`.is-actual / .is-pannable / .is-dragging`、`.img-lightbox{overflow:hidden}` 等）、`src/renderer/app.js`（`APP_VERSION='0.6.0'`、`WHATS_NEW['0.6.0']`、预览状态机与上述函数、`bindLightboxHot` 的滚轮/拖拽/双击/裁切指针事件、快捷键）；`package.json`（版本 0.6.0、`dependencies.rapidocr-node: 0.3.4`、`build.asarUnpack` 解包 `node_modules/onnxruntime-node/**`、`node_modules/sharp/**`、`node_modules/@img/**`、`src/ocr-models/**`；`build.files` 排除 darwin/linux/win32-arm64 的 onnxruntime 与 `@img/sharp-wasm32`）；`tools/test-sync-ui.js`（第 3 步原来固定等启动 13 秒再放同事新包，机器忙/启动变慢时会被启动 8 秒后的自动收取抢跑；改为轮询 `window.pv.syncState().lastSyncAt > 0` 确认首检真的跑完，新增 `SYNC_BOOT_AUTOSCAN_FINISHED`）；`tools/test-containment.mjs`（新增 5 项 OCR 围栏断言：模型与 Apache 许可内置 / 引擎离线不下载 / asar.unpacked 路径改写与本地编辑 / 原生模块与模型解包配置 / 识别结果写剪贴板）；`tools/verify-containment.js`（只拦截「同一个 EXE 路径」的进程，别的副本如用户旧版便携在 TEMP 里的进程不再误挡）。
+- **自检**：新增 `tools/test-v060.js` **40/40**（A 版本同步 / B 工具栏按钮齐全且可见、位于图片上方不挡图、版本号 / C 旋转 90° 尺寸互换与 4 次还原、提示语 / D 缩放三件套、适合、1:1、滚轮以光标为锚、拖拽平移、`layoutLightboxHot` 让位 / E 裁切进入与 UI、拖动框选、右上角手柄（变宽变矮）、确认裁切后图像尺寸与说明更新、Esc 与取消按钮、未框选确认不裁 / F 另存为 PNG / JPEG（打桩保存对话框）、取消不报错、未编辑时走原图拷贝 / G OCR 原图、旋转裁切后的图、无文字图、识别结果与剪贴板一致 / H 还原、翻页复位、Esc 关预览）；`tools/test-containment.mjs` **20/20**；`tools/verify-ocr-packaged.js` **15/15**（打包产物内 `app.asar.unpacked/src/ocr-models` 4 个模型齐全、onnxruntime-node 仅 win32-x64、sharp win32 二进制、asar 无 tools/preview、无外平台二进制、包内版本 0.6.0 与依赖 rapidocr-node 0.3.4、asar 内 src 7 个关键文件与源码逐字节一致、以打包 EXE 的 Node 模式真实识别夹具图 5 行中文全部命中）。回归：全量 `node tools/run-all.js` **45/45 项全部通过（947 秒）**；其中首轮唯一失败 `test-sync-ui.js` 是固定等 13 秒的时序问题（机器忙时启动慢，被启动 8 秒后的自动收取抢跑），改为轮询 `lastSyncAt > 0` 后复跑 21/21，最终全量复跑 45/45；`test-v046.js` 25/25、`test-extra.js` 31/31、`test-v045.js` 42/42、`test-org.js` 66/66、`test-datadir.js` 27/27、`test-quit.js` 3/3、`test-v050.js` 34/34、`test-v052.js` 11/11 全部通过。
+- **截图**：`preview/v0.6.0-01-toolbar.png`（工具栏：旋转｜裁切｜− 33% +｜适合 1:1｜另存为 OCR 识别｜打开位置；位于图片上方）、`preview/v0.6.0-02-crop.png`（裁切模式：压暗 + 亮框 + 四角手柄 + 尺寸标签 + 顶部裁切条）。
+- **打包交付（2026-12-31）**：`npm run dist` 成功打出 `dist\win-unpacked`，组装为 `dist\PromptVault-0.6.0-免安装目录版\`（707 文件 / 898,563,257 B，含 `PromptVault.exe`、`resources\app.asar`（53,816,819 B）与 `resources\app.asar.unpacked`（`src\ocr-models` 16 MB + `node_modules\onnxruntime-node|sharp|@img` 84 MB）、`PromptVault-data\`、`使用说明.txt`〔UTF-8 BOM，CRLF〕）并压缩为 `dist\PromptVault-0.6.0-免安装目录版.zip`（607,442,511 B；SHA-256 `EE9DB0148DE42E29C03F7C672267A9C07F8D26BA8611C28B6EA7F96288590D3A`）。`PromptVault.exe` 250,925,056 B，SHA-256 `D507AEAE3038FDC7549BDE67623815DF55FC31DC3FEA336A5F9B527136D824B1`。数据来自 v0.5.3 交付目录（`data.json` lines 24 / assets 136 / inbox 26 / folders 8，550 个数据文件 / 365,746,736 B）；`sync-config.json` 全新 `installId pv_586d637f18`、`upload:false`、`lastSyncAt:0`、无 BOM。zip 已解压校验：顶层 `PromptVault-0.6.0-免安装目录版`、707 文件 / 898,563,257 B、EXE SHA-256 一致、数据与说明核对通过、OCR 模型 4 个与 4 个许可文本均在。`node tools/verify-containment.js` 对打包目录版核查 `CONTAINMENT CHECK PASSED`：程序目录只新增 `PromptVault-data`，子进程专属 TEMP 为空，程序目录外各监视位置无新增。
+- **备注 / 边界**：OCR 识别结果为纯文本并复制到剪贴板（不落库、不传网）；手写体 / 艺术字 / 复杂排版识别率会下降。旋转、裁切不写回素材库，只在预览生效（另存为才落盘）。`dist\win-unpacked` 与 `builder-debug.yml` 为打包中间产物，交付后清理。开发机当前运行中的旧版便携 EXE（位于 `D:\TEMP\...\PromptVault.exe`，2026-12-31 14:52 起）是用户自己开着的旧版本，本次未动它，仅提示可退出后手动删除旧 TEMP 残留。
+
+## v0.5.3 运行文件全部收拢在程序目录内
+- **运行目录全部显式钉在程序目录内**：`initDataDir` 在调用 `requestSingleInstanceLock` 之前把 `userData`、`sessionData`（会话 / 缓存）、`logs`（日志）、`crashDumps`（崩溃转储）全部设置到程序目录的 `PromptVault-data`（及其 `logs`、`Crashpad` 子目录）；`store` 仍然只以 `app.getPath('userData')` 为根。
+- **旧版 AppData 数据迁移改为只读复制**：`prepareDataDir` 读取 `%APPDATA%\PromptVault 提示词库` 时只复制到程序目录，不再给旧目录改名成「已迁移备份」、不再写 `.pv-migrated` 标记；旧目录原样保留，程序目录外不新增 / 不修改任何文件（旧版遗留的 `.pv-migrated` 仍兼容跳过）。
+- **另存与导出默认位置回到程序目录**：`asset:saveAs`（另存大图）、`share:exportHtml`（导出只读 HTML）、`export:pack`（导出素材包）的保存 / 选择对话框默认目录改为 `PromptVault-data\exports`，不再默认指向「下载 / 文档」；用户在对话框里仍可主动选程序目录外的位置。
+- **不再默认分发会自解压到 TEMP 的单文件便携 EXE**：`package.json` 默认 `dist` 脚本与 `build.win.target` 改为 `dir`（免安装目录版）；保留 `npm run dist:portable` 供需要单文件时使用（它启动时会自解压到系统 TEMP，不满足「零外部文件」要求，因此不作为本次交付）。实测旧便携版在 `D:\TEMP` 留下随机名解压目录（内含 PromptVault.exe / resources），目录版不会再产生。
+- **自检与端到端核查**：新增 `tools/test-containment.mjs`（15 项：版本同步 / 四个运行路径显式指向 / 不引用下载·文档·临时目录 / 导出默认目录 / store 单根 / 迁移只读且旧目录逐字节不变 / 外部无暂存残留 / 打包默认目标 dir）15/15 通过；新增 `tools/verify-containment.js` 对打包后的目录版做真实启动 + 文件快照核查，结果：程序目录只新增 `PromptVault-data`（其余无新增）、子进程专属 TEMP 为空、AppData / 系统 TEMP / 用户目录 / AppData\LocalLow / Local\Temp / ProgramData / Documents / Downloads 顶层均无新增条目，PASS。回归 `test-datadir.js` 27/27（迁移断言更新为只读复制）、`test-v052.js` 11/11（版本断言改为随 package.json 动态匹配）、`test-quit.js` 3/3、`test-sync.js` 47/47、`test-sync-ui.js` 20/20、`test-v0410.js` 19/19、`test-v045.js` 42/42、`test-v046.js` 25/25 全通过。
+- **边界说明**：团队同步若在界面开启且共享盘可达，仍会把同步包写到指定的共享文件夹（这是同步功能本身）；另存 / 导出时用户在系统对话框里主动选到程序目录外也属用户指定位置；「打开来源链接」会调用系统浏览器（浏览器自身文件由浏览器管理）。本机自动运行产生的文件已全部收在程序目录内。
+- **打包交付**：`dist/PromptVault-0.5.3-免安装目录版/`（`PromptVault.exe` 250,925,056 B，SHA-256 `6BEA54F66DB3FF9004CD53D094C6C8DEAA10E6BE7999D7100896CB7688FC9B09`）与 `dist/PromptVault-0.5.3-免安装目录版.zip`（549,075,416 B；解压校验 625 文件、768,199,458 B、EXE SHA-256 一致、使用说明 UTF-8 BOM、sync-config 无 BOM 且为新 installId `pv_7e79232ae6`、upload=false、携带数据 assets 272 / files 2 / library 274 文件与原目录一致）。
+- **截图 / 说明**：`dist/PromptVault-0.5.3-免安装目录版/使用说明.txt`（含为什么改用目录版、目录结构、旧 TEMP 残留清理提示）。
+
+
+- **悬浮球缩小**：桌面悬浮球球体由 68×68px 缩到 48×48px（参照豆包桌面端悬浮图标的量级），旋转外环 54px、中心星标 21px、角标 15px 同步缩小；悬停放大、拖拽、吸边、点击弹出主界面等交互不变。
+- **窗口同步收窄**：悬浮球窗口由 112×118 收到 92×86，气泡提示「打开提示词库」同步缩小并仍在窗口内完整显示；主界面贴球弹出的位置改按新球心（46, 32）对齐。
+- **旧位置不丢**：读取旧版 `ball-pos.json`（112×118 窗口坐标）时按旧球心 (56, 40) 换算成同一球心位置，新保存的位置带 `v: 2` 标记；拖拽时的最小可见宽度按新窗口调整。
+- **改动位置**：`src/renderer/ball.html`（窗口、球体、外环、光晕、星标、角标、提示尺寸）、`src/main.js`（`BALL_W / BALL_H`、`BALL_CX / BALL_CY`、`BALL_KEEP`、`loadCfg / saveCfg` 位置换算、`positionMainNearBall` 与拖拽边界）、版本号 `0.5.2`（`package.json`、`index.html`、`app.js` `APP_VERSION` 与 `WHATS_NEW`）。
+- **自检与回归**：新增 `tools/test-v052.js`（11 项：版本同步 / 窗口 92×86 / 球体 48 / 外环 54 / 星标 21 / 角标 15 / 球体与提示均在窗口内 / 无滚动条 / 旧位置换算 / 主界面按新球心贴球弹出），11/11 通过；回归 `test-quit.js` 3/3、`test-sync.js` 47/47、`test-sync-ui.js` 20/20（首轮偶发被启动 8 秒自动收取抢跑，复跑通过）、`test-v0410.js` 19/19、`test-v045.js` 42/42、`test-v046.js` 25/25 通过。
+- **截图**：`preview/v0.5.2-01-ball.png`（缩小后的悬浮球 92×86 窗口截图）。
+- **打包交付**：`dist/PromptVault-0.5.2-portable.exe`（136,093,096 B；SHA-256 `9FA8181489D0E7927E0A1A00A79E5FD99A4E79BACB7C0FE5B56B8FD4D506EE25`），已解包核对 `package.json` 0.5.2、品牌 v0.5.2、`APP_VERSION '0.5.2'`、球体 48px 与主进程新窗口尺寸均在包内；`dist/win-unpacked` 与 `builder-debug.yml` 已清理。
+
+## v0.5.1 关闭主窗口彻底退出
+- **关闭窗口不再退到后台**：点击右上角 ✕、按 Alt+F4、从任务栏关闭窗口，都会走完整退出流程：主窗口、桌面悬浮球、系统托盘图标、定时同步任务、剪贴板盒子池监听全部停止，进程真正结束。
+- **「收起到悬浮球」保持不变**：标题栏「—」按钮、Esc、托盘/悬浮球切换仍然只隐藏主界面，后台常驻（同步、托盘、悬浮球继续工作）。
+- **退出清理补强**：`before-quit` 里主动销毁托盘图标，避免退出瞬间托盘残影；修复地址 `src/main.js` 的 `mainWin.on('close')` 与 `before-quit`。
+- **自检**：新增 `tools/test-quit.js`（3 项：系统关闭主窗口彻底退出 / 标题栏 ✕ 彻底退出 / 「—」收起仍保留后台），3/3 通过；相关回归 `test-sync.js` 47/47、`test-sync-ui.js` 20/20、`test-v050.js` 34/34、`test-v0410.js` 19/19（去掉写死的旧版本号断言）、`test-v045.js` 42/42、`test-v046.js` 25/25、`test-org.js` 66/66、`test-extra.js` 31/31、`test-cap-extra.js` 18/18（首轮偶发失败，单独复跑通过）、`test-review-ui.js` 3/3、`test-settings-ui.js` 18/18 均通过。
+- **打包交付**：`dist/PromptVault-0.5.1-portable.exe`（136,093,876 B；SHA-256 `741EF848E1F99B16E3FB72990EF91E228FAE175D6B2ADE37B6C15C2627E694BA`），已解包核对 `package.json` 0.5.1、品牌 v0.5.1、`APP_VERSION '0.5.1'`、新关闭逻辑与托盘销毁代码均在包内；`dist/win-unpacked` 与 `builder-debug.yml` 已清理。
+
+## v0.5.0 数据安全与稳定性（代码审查整改）
+- **写盘失败不再报喜**：`persist()` 现在返回真实的 `{ ok, error, failedPacks }`，写入素材包正文失败时**不再继续改写索引**，也**不再清理**刚写的素材包或移走原文件；内存里的改动保留，界面明确提示「没存上」，稍后可重试。
+- **坏包只读、不再用摘要重建空壳**：启动自愈时发现素材包正文损坏或缺失，会把它标记为只读并弹出数据提示（主线 / 回收站各几个），不会再根据索引里的摘要生成一个空包覆盖原文件；该包的编辑、定稿、删除、回收站等写操作会被拒绝，其它包照常可改可存。
+- **每日备份更完整、恢复先校验**：`backup/data-YYYYMMDD.json` 之外，快照里还包含当天各素材包的完整 `pack.json`（轮次、变量等正文，不再只有索引摘要）；恢复前逐份校验 JSON，恢复成功后会报告从快照恢复了几个包正文、还有几个仍损坏；当天已有快照不会被后续写盘覆盖。
+- **全链路真实反馈**：主进程 IPC 统一把失败变成带 `[PV:persist]` / `[PV:damaged]` 的错误信封，预加载脚本 `window.pv` 统一还原并抛出；界面统一兜底提示未处理的保存失败。变量自动保存失败会真正重试（只保留一个定时器），损坏包不再徒劳重试；关闭窗口前用同步 IPC 把还没落盘的变量一次写完，写成功才清待存队列。
+- **画廊渲染缓存（性能）**：`renderAll()` 在数据与筛选条件不变时不再重建整面卡片 DOM，只同步「当前选中」高亮，避免切换选中卡片 / 详情页签时整面重画；数据、筛选、显示数量或多选模式变化时缓存自动失效。
+- **测试**：新增 `tools/test-v050.js`（34 项，存储层故障注入：备份含包正文、写包失败、写索引失败、启动恢复校验、缺失包只读保护等，在独立数据目录跑通 34/34）；更新 `tools/test-review.js` 的 A1 段与 `tools/test-v0410.js` 的版本同步断言；更新 `tools/test-tagpool.js` G 段夹具（旧库用例现在把索引和对应正文包一起迁移——v0.5.0 起缺包的索引会进入只读保护、不再自动写回，旧夹具有意制造「缺包」场景才失败）。**回归结果：全量 `node tools/run-all.js` 40/41 项通过（699 秒），唯一失败为 `test-tagpool.js` 的 `LEGACY_POOL_WRITTEN_BACK`（旧夹具只拷贝索引、不带正文包，触发了 v0.5.0 新增的缺包只读保护，属预期冲突）；按上面说明把夹具改为「索引 + 正文包一起迁移」后复跑 `node tools/run-all.js tagpool`，`test-tagpool.js` 26/26、`test-tagpool-ui.js` 11/11 通过，其余 40 项此前均已通过，因此最终等价于 41/41 全部通过。**
+- **文档**：README 瘦身为使用与开发说明，历史发布记录迁到本文件；版本号统一为 0.5.0（`package.json`、`APP_VERSION`、标题栏品牌、更新说明）。
+- **打包交付（2026-12-24）**：已重新打出 v0.5.0 便携版 `dist/PromptVault-0.5.0-portable.exe`（136,091,205 B；SHA-256 `0326F914CB95580DCB8F2A1CA2A7DF1CDAEF5F4D56D4FF2CDCC51257C2E61C60`）。EXE 的 FileVersion / ProductVersion 均为 `0.5.0`；解包 `dist/win-unpacked/resources/app.asar` 核对：打包版本 0.5.0，`src` + `assets` 共 48 个文件与当前源码/资源逐文件 SHA-256 一致（含 `APP_VERSION '0.5.0'`、品牌 v0.5.0、主进程失败信封、存储层数据保护等标记），不含 test / tools / node_modules。旧版 `dist/PromptVault-0.4.10-portable.exe`（136,088,161 B，SHA-256 `E76F8850BFF2AB08989E1254E4BB7A263528C5C7EA1B5F27588423586C815952`）等历史产物原样保留。
+- **打包方式说明**：打包时本环境没有 npm，直接使用项目内 `electron-builder` 26.18.0 CLI。因本项目没有 production dependencies，其 node-module 收集器把 traversal 得到的空依赖集合当作失败并重抛 npm 错误；仅在打包时临时修改 `node_modules/app-builder-lib/out/util/appFileCopier.js` 的 `resolveFirstMatchingCollection()`（`deps.nodeModules.length === 0` 时由 `continue` 改为 `return deps`），成功后已从备份还原，未改 `package.json` 的 `build` 配置或任何版本库源码。打包产生的临时 `dist/win-unpacked`、`dist/builder-debug.yml` 已清理。产物未签名（electron-builder 已跳过签名）。
+- **未完成 / 后续仍建议做**（本次未改，避免大范围重构风险）：素材包正文与索引的写盘仍是同步写；写 IPC 仍回传整库而不是只回受影响的数据；`app.js` 单个文件 4900+ 行、`store.js` 1200+ 行尚未拆分；共享转义 / 模板、变量预览增量更新等性能优化只做了画廊缓存一项。详见根目录审查报告 `CODE_REVIEW.md` 的后续建议。
+
+## v0.4.10 「移到文件夹」弹窗：点输入框列出现有文件夹下拉
+- **点输入框即出下拉**：在「把所选素材包移到文件夹」弹窗里，点「目标文件夹名称」输入框，下方立即列出库里全部已有文件夹 + 「未分类」 + 最后一项「+ 新建分类…」，不用再照着提示文字手打。下拉固定定位在输入框正下方（太靠底部时自动翻到上方），宽度与输入框一致，层级高于弹窗遮罩，超出可滚动，绝不跑出窗口。
+- **点哪项填哪项**：点某个文件夹即填入输入框并收起下拉；再点输入框可重新列出全部，当前值用浅灰底标出；边打字边按包含关系筛选（只留下含当前输入字的文件夹，筛不到时只剩「+ 新建分类…」）。
+- **「+ 新建分类…」**：点它收起下拉并聚焦输入框，保留已打好的新名字；如果输入框里是已有文件夹名（或为空），自动清空后直接打新名字即可。提交后自动新建分类，再次打开下拉就能看到它。
+- **键盘与收起**：`↑` `↓` 移动高亮、`Enter` 选中当前高亮项、`Tab` / 点弹窗其它位置 / 弹窗滚动 / 窗口缩放自动收起；`Esc` 先收下拉，再按一次才关弹窗。
+- **改动位置**：`src/renderer/index.html`（新增遮罩外的 `#dlgSuggest` 下拉容器）、`src/renderer/app.css`（`.dlg-suggest` / `.dlg-sug-item` 样式）、`src/renderer/app.js`（通用弹窗 `openDialog` 新增可选 `suggest / suggestNew` 配置，`dlgSugRender / dlgSugMove / dlgSugPick / dlgSugClose` 与输入框点击、输入筛选、方向键 / 回车 / Esc / 外部点击收起；`#multiFolderBtn` 传 `suggest: folders.concat([UNCLASSIFIED]), suggestNew: '+ 新建分类…'`；其它弹窗不传 `suggest` 行为不变）、`package.json`、`tools/test-v0410.js`。
+- **截图**：`preview/v0.4.10-01-folder-dropdown.png`（点输入框后下拉列出 5 个已有文件夹 + 未分类 + 「+ 新建分类…」）。
+- **自检**：新增 `tools/test-v0410.js` **19/19**（版本同步；点输入框弹出下拉且顺序为全部文件夹 + 未分类 + 新建分类；定位在输入框下方 6px、左右对齐、不超窗口、层级高于遮罩；点项填入并收起且保持焦点；再点重新列出并高亮当前值；打字筛选 3 种情况；「+ 新建分类…」保留新名字 / 清空已有名；↑↓ 移动 + 回车选中；Esc 两级关闭；真实提交移动全部所选并关下拉；输入新名字提交自动新建分类且新分类出现在下拉里；点别处只收下拉不关弹窗；新建文件夹弹窗不弹候选；无控制台报错）。回归：`test-v040.js` 41/41、`test-v045.js` 42/42、`test-v046.js` 25/25、`test-org.js` 66/66、`test-extra.js` 31/31、`test-cap-extra.js` 18/18 全部通过。
+- **打包**：`dist/PromptVault-0.4.10-portable.exe`（136,088,161 B）；`app.asar` 核对通过（package 0.4.10、`APP_VERSION '0.4.10'`、品牌 v0.4.10、含 `dlgSugRender / suggestNew / suggest: folders.concat`、HTML 含 `#dlgSuggest`、CSS 含 `.dlg-suggest` 与 `.dlg-sug-item`）。`dist/PromptVault-0.4.10-便携版/`（EXE + 使用说明〔v0.4.10，UTF-8 BOM〕+ `PromptVault-data` 191 业务文件，整套 193 文件 / 286,492,435 B；`sync-config.json` 全新 `installId pv_52b9da49be`、`upload:false`、`lastSyncAt:0`、无 BOM；`data.json` inbox 22 / lines 11 / assets 44，7 个文件夹与各素材包归属保持原样）。`dist/PromptVault-0.4.10-portable-with-data.zip`（286,086,595 B），解压校验通过：顶层 `PromptVault-0.4.10-便携版`、193 文件 / 286,492,435 B、EXE SHA256 一致（`E76F8850BFF2AB08989E1254E4BB7A263528C5C7EA1B5F27588423586C815952`，136,088,161 B）；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.9 大图预览关闭规则收紧（仅右上角 ✕ / Esc 可关）
+- **只能两种方式关闭**：点预览窗口右上角 `✕` 关闭按钮，或按键盘 `Esc` 键；点击遮罩空白、图片上方 / 下方的留白、底部说明文字、图片本身都不会再关闭浮层。
+- **其余交互不变**：左右两侧热区 / 圆形箭头仍用于循环翻看最终图，键盘 `←` `→` 切换、右侧详情同步选中、底栏「最终图 N / 9」计数全部照旧；关闭后仍清空图片地址、收回热区并取消未执行的热区测量。
+- **指针反馈纠正**：`.img-lightbox` 的鼠标指针由 `zoom-out` 改为 `default`，不再暗示“点空白可关闭”；热区与按钮仍为手型，悬停高亮不变。
+- **改动位置**：`src/renderer/app.js`（大图点击委托监听：删除 `if (!e.target.closest('img')) closeLightbox();`，只保留上一张 / 下一张 / 关闭按钮三个分支；`Esc` 分支保持不变）、`src/renderer/app.css`（`.img-lightbox` 的 `cursor: zoom-out` → `cursor: default`）。
+- **自检**：`test-v046.js` **25/25**（新增 `LIGHTBOX_BACKDROP_CLICK_DOES_NOT_CLOSE`：点顶部遮罩与底部说明文字后浮层仍开着、图片与标题不变；编辑图页签场景改为点 `✕` 关闭并断言浮层隐藏与图片地址已清除）；`test-v045.js` 42/42、`test-extra.js` 31/31、`test-cap-extra.js` 18/18、`unit-core.mjs` 34/34 全部通过。
+- **打包**：`dist/PromptVault-0.4.9-portable.exe`（136,085,756 B）；`app.asar` 核对通过（package 0.4.9、`APP_VERSION '0.4.9'`、品牌 v0.4.9、旧的「点空白关闭」代码已移除、关闭按钮与 Esc 分支保留、CSS `cursor: default` 且无 `zoom-out`、左右热区代码仍在）。`dist/PromptVault-0.4.9-便携版/`（EXE + 使用说明〔v0.4.9，UTF-8 BOM〕+ `PromptVault-data` 193 文件 / 286,489,251 B；`sync-config.json` 全新 `installId pv_cdba3935f6`、`upload:false`、`lastSyncAt:0`、无 BOM；`data.json` inbox 22 / lines 11 / assets 44）。`dist/PromptVault-0.4.9-portable-with-data.zip`（286,083,579 B），解压校验通过：顶层 `PromptVault-0.4.9-便携版`、193 文件 / 286,489,251 B、EXE SHA256 一致（`9586FD604A2DD02D182E3AD6A740D69B51187BB90A17983FDDDA9625307D3587`，136,085,756 B）；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.8 大图预览切换热区（图片两侧空白区域可点击翻页）
+- **扩大触发区域**：打开大图预览后，图片左右两侧的空白区域自动成为切换热区——点左侧空白回到上一张，点右侧空白切到下一张；顶部右上角关闭按钮、底部说明文字和图片本身不参与热区。
+- **按图片实际尺寸动态适配**：每次打开 / 切图 / 图片加载完成 / 窗口缩放后，用 `getBoundingClientRect()` 重新量图片实际显示位置：热区从浮层左右边缘一直铺到图片边缘外 10px 处，另一侧同理。图片较窄时左右热区自然变宽；图片很宽时热区自动收窄且绝不超出可视范围；单侧空白不足 12px 时不启用，避免误触。
+- **不挡图片、不误触**：热区与图片边缘始终保留 10px 安全间距，图片显示区域本身不响应翻页；只有 1 张最终图时热区与箭头一起隐藏。（v0.4.9 起点遮罩空白不再关闭浮层，只能点右上角 ✕ 或按 Esc 关闭。）
+- **悬停反馈**：鼠标移入热区时，对应的圆形箭头按钮高亮（放大 + 提亮描边 + 阴影），热区边缘出现淡淡的渐变提示；鼠标指针变为手型。
+- **涉及文件**：`src/renderer/index.html`（新增 `#imgLightboxHotPrev` / `#imgLightboxHotNext`）、`src/renderer/app.css`（`.lb-hot`、`.lb-nav.is-hot`、`.lb-x` / `.lb-cap` 层级）、`src/renderer/app.js`（`layoutLightboxHot / scheduleLightboxHot / hideLightboxHot`、点击与悬停绑定、`resize` / `load` 重算）、`package.json`、`tools/test-v046.js`。
+- **截图**：`preview/v0.4.8-01-lightbox-hotzone.png`（第 2 / 9 张，鼠标悬停右侧空白热区：右箭头高亮，右侧出现淡淡渐变提示）。
+- **自检**：`test-v046.js` **24/24**（新增 3 项：热区紧贴图片两侧但不压图片且指针为手型；点左 / 右热区触发循环翻页 1→9→1→2→1；悬停热区高亮对应箭头）。相关自检 `test-v045.js` 42/42、`test-extra.js` 31/31、`test-cap-extra.js` 18/18、`unit-core.mjs` 34/34 全部通过。
+- **打包**：`dist/PromptVault-0.4.8-portable.exe`（136,086,943 B）；`app.asar` 核对通过（package 0.4.8、`APP_VERSION '0.4.8'`、HTML 含 `imgLightboxHotPrev/Next`、`layoutLightboxHot`、`LB_HOT_GAP = 10`、CSS `.lb-hot` 与 `.lb-nav.is-hot`）。`dist/PromptVault-0.4.8-便携版/`（EXE + 使用说明〔v0.4.8，含 0.4.8 更新内容，UTF-8 BOM〕+ `PromptVault-data` 193 文件 / 286,490,678 B；`sync-config.json` 全新 `installId pv_50829f496a`、`upload:false`、`lastSyncAt:0`、无 BOM；`data.json` inbox 22 / lines 11 / assets 44）。`dist/PromptVault-0.4.8-portable-with-data.zip`（286,084,839 B），解压校验通过：顶层 `PromptVault-0.4.8-便携版`、193 文件 / 286,490,678 B、EXE SHA256 一致（`30D1EADDCA71B11F445B7835FC077CC4903DF93CC61DAB962848932CB0CD0714`，136,086,943 B）；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.7 大图预览左右循环切换（本轮最终图）
+- **入口**：右侧详情点「预览大图」弹出浮层后，图片左右两侧各有一个圆形箭头按钮（上一张 / 下一张），也支持键盘 `←` `→`。
+- **循环规则**：按这一轮「最终图」顺序切换，首尾相接——第 1 张按左箭头回到最后一张，最后一张按右箭头回到第 1 张；底部仍显示「最终图 2 / 9 · 主图」样式说明。只有 1 张最终图时不显示箭头。
+- **与详情联动**：切图时浮层背后的右侧详情同步切到「最终图」页签并选中对应小图；关闭浮层后详情停在最后看的那张。在「编辑图」页签打开大图时箭头仍可用，点一下直接切到最终图第 1 张（或最后一张）。
+- **顺手修复的稳定性问题**：悬浮球拖拽补 `lostpointercapture` / 窗口失焦兜底（避免松手后仍跟着鼠标跑）；分组收集超限图片不再把附带文字误收进文字池，超限文字改为轻量指纹并在界面提示「太大没收」；只读快照页复制按钮失败有提示、页面加载异常不再白屏无说明。
+- **涉及文件**：`src/renderer/index.html`、`src/renderer/app.css`、`src/renderer/app.js`、`src/main.js`、`src/renderer/ball.js`、`src/renderer/share.js`、`package.json`、`tools/test-v046.js`、`tools/test-extra.js`。
+- **截图**：`preview/v0.4.7-01-lightbox-nav.png`（9 张最终图，当前第 2 张；左右箭头在图片两侧，底部「最终图 2 / 9 · 分组收集-2.png · 181×248」）。
+- **自检**：`test-v046.js` **21/21**（新增 7 项大图切换断言：箭头可见且位于图片左右、点下一张同步右侧详情、左箭头首尾回绕、键盘 ← → 回绕、Esc 关闭保留选中、编辑图页签切入最终图）；`test-extra.js` **31/31**（单张最终图隐藏箭头）；`test-v045.js` **42/42**；全量回归 **39/39** 通过（700s）；`unit-core.mjs` **34/34**。
+- **打包**：`dist/PromptVault-0.4.7-portable.exe`（136,085,627 B）；`app.asar` 核对通过（package 0.4.7、`APP_VERSION '0.4.7'`、`WHATS_NEW['0.4.7']`、`lightboxStep`、HTML 的 `imgLightboxPrev/Next`、CSS 悬停 `scale(1.06)`）。`dist/PromptVault-0.4.7-便携版/`（EXE + 使用说明〔v0.4.7，含 0.4.7 更新内容，UTF-8 BOM〕+ `PromptVault-data` 193 文件 / 286,489,344 B；`sync-config.json` 全新 `installId pv_dbf92c4627`、`upload:false`、`lastSyncAt:0`、无 BOM；`data.json` inbox 22 / lines 11 / assets 44）。`dist/PromptVault-0.4.7-portable-with-data.zip`（286,083,590 B），解压校验通过：顶层 `PromptVault-0.4.7-便携版`、193 文件 / 286,489,344 B、EXE SHA256 一致（`799014A536E147123F0F379C203D207F5C72DC1920A0B31CACF247A8077F56F2`，136,085,627 B）、配置/数据可解析、使用说明含 v0.4.7；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.6 分组收集图片池自动加行（每 8 张自动多开一行 8 格）
+- **规则**：成品图池 / 附图片池均为每行 8 格。收到第 8 张时自动多开第 2 行 8 格（编号 9–16），第 16 张时多开第 3 行（17–24），依此类推直到 8 行 64 格（与快速捕获图片池、Inbox 上限对齐）。第 9 张起依次填进续行；每行右侧小字标注「第 N 行 · 起止格号」，新加行会自动滚进视野。
+- **删图收行**：清掉缩略图后，后面的图往前补位，多余空行自动收回（例如 9→8 张仍显示 2 行，8→7 张收回第 2 行）；再复制到第 8、16… 张时又自动展开。
+- **计数**：成品图池 / 附图片池的胶囊标签与底部汇总改为「N 张」（如「收集中 · 9 张」「成品图 9 张 · 附图片 9 张」）。
+- **录入词库**：超过 8 张也能完整带入快速捕获（9 成品 + 9 附图 → 成品图池 9 张 / 附图片池 9 张），存入 Inbox 后盒子池清空并自动收回 1 行空池；`importImageDataUrls` 批量上限由 16 放宽到 128 张，主进程 `collect:saveImages` 同步限 128。
+- **涉及文件**：`src/renderer/collect-core.js`（新增 `ROW_SIZE=8`、`MAX_ROWS=8`、`MAX_OUT/MAX_REF=64`、`poolRows(n, max)`、`poolSlots(n, max)`；`MAX_OUT/MAX_REF` 语义由 8 改为 64）、`src/renderer/app.js`（`collectRenderOut / collectRenderRef` 按 `poolRows` 渲染多行，单格容器仍是 9 列网格，第 2 行起行尾用 `.collect-rowcue` 标注行号与格号；`collectAddImage` 去掉 8 张封口，改为 64 张封顶并按 8 的倍数提示自动加行）、`src/store.js`、`src/main.js`、`src/renderer/index.html`、`src/renderer/app.css`（仅补续行提示字号）、`package.json` 版本号。
+- **自检**：新增 `tools/test-v046.js` **14/14**（纯函数行数/格数边界 0/7/8/15/16/24/56/63/64/80；成品图池 8 张 → 2 行 16 格 + 行尾「第 2 行 9–16 格」+ 完成按钮仍在第 1 行末列；第 9 张编号 9；删图 9→8 保留 2 行、8→7 收回第 2 行、再补到 9 张又展开；点完成后附图片池同样 8 张加行、9 张进续行；录入词库 9+9 带入快速捕获并保存 Inbox，`outputIds/assetIds` 各 9 张且名称 `分组收集-1..18.png` 顺序正确、落盘一致；保存后盒子池清空收回 1 行；无控制台报错）。`tools/test-v045.js` 同步适配新计数与新行为（原「8 格满后拒绝」改为「第 8 张加行、第 9 张进续行」）**42/42**。
+- **截图**：`preview/v0.4.6-01-collect-rows.png`（成品图池 9 张已自动加第 2 行，9 号格已填、10–16 为空格；附图片池 9 张同样展开第 2 行；两处行尾均标注「第 2 行 / 9–16 格」）。
+- **回归**：全量 39 项首轮 38 项通过，仅 `test-v041.js` 出现一次剪贴板偶发（「剪贴板里没有图片」），单独重跑 **28/28** 通过；其余含 `test-v045.js 42/42`、`test-v046.js 14/14`、`unit-core.mjs 34/34` 均通过。
+- **打包**：`dist/PromptVault-0.4.6-portable.exe`（136,083,802 B）；`app.asar` 核对通过（package 0.4.6、`collect-core.js` 的 `poolRows` / `MAX_ROWS=8` / `ROW_SIZE*MAX_ROWS`、app 的 `APP_VERSION '0.4.6'` + `WHATS_NEW['0.4.6']` + `collect.poolRows` + `.collect-rowcue`、main 的 `collect:saveImages` 128 上限、store 的 `MAX_INBOX_OUT + MAX_INBOX_POOL`、HTML 品牌 v0.4.6 + 行说明、CSS `.collect-rowcue`）。`dist/PromptVault-0.4.6-便携版/`（EXE + 使用说明〔仅 v0.4.6，含 0.4.6 更新内容，UTF-8 BOM〕+ `PromptVault-data` 193 文件 / 286,487,389 B；`sync-config.json` 全新 `installId pv_59a84053d1`、`upload:false`、`lastSyncAt:0`、无 BOM；`data.json` inbox 22 / lines 11 / assets 44）。`dist/PromptVault-0.4.6-portable-with-data.zip`（286,082,270 B），解压校验通过：顶层 `PromptVault-0.4.6-便携版`、193 文件 / 286,487,389 B、EXE SHA256 一致（`A2C8D3E86D3CE4023F02FC236084FFE65226BA88B8AC02EFC82FDC5B3BD4EB8F`，136,083,802 B）、配置/数据可解析、使用说明仅 0.4.6；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.5 标题栏「分组收集」+ 剪贴板盒子池（自动收图 / 文字 / 链接 → 一键录入快速捕获）
+
+> 新功能插件（数据结构不变，旧数据直接打开可用）：在页面里正常复制，盒子池自动按「图片 / 链接 / 文字」分流占格；点「录入词库」把这一批内容一次性带进快速捕获。
+
+- **入口**：顶栏右侧、`Ctrl N` 提示左边新增黑底白字「分组收集」按钮（`#btnCollect`），点开「剪贴板盒子池」弹窗（`#collectMask`）。弹窗可点右上角 ✕、按 Esc 或点遮罩关闭。
+- **四行盒子池**：
+  1. **成品图池**：8 个图片占位框 + 末尾「完成」按钮（`#collectDone`，点后变「✓ 已完成」，可再点撤回）；对应快速捕获的成品图池。
+  2. **附图片池**：8 个图片占位框；点过「完成」之后才开启，对应快速捕获的附图片池。
+  3. **文字池**：3 个文字框，依次对应快速捕获的「正向提示词 / 负向提示词 / 文字补充」（`#capPos / #capNeg / #capMExtraText`）。
+  4. **链接池**：1 个链接输入框（`#collectLink`），对应快速捕获补充模块的「来源」链接框（`#capMSource`）。
+  - 最底部显示当前计数汇总（成品图 / 附图片 / 文字 / 链接）和「录入词库 →」按钮（`#collectSubmit`）。
+- **复制自动分流**（弹窗打开时主进程用 Electron 45 异步剪贴板接口 `clipboard.read()/readText()` 每 380ms 轮询，MD5 指纹去重；打开时先记录剪贴板基线，旧内容不误收；只有检测到新的一次复制才发给渲染进程）：
+  - **图片优先**：剪贴板里有图片（网页复制图片常同时带文字）→ 以 PNG 缩略图占「成品图池」下一格；点过「完成」后 → 占「附图片池」下一格。
+  - **链接**：复制的是单个网址（`http(s)://`、`www.` 或裸域名；`collect-core.js · isUrlText` 校验：单行无空格、域名 / TLD / 端口合法，排除邮箱、版本号、含文字的句子、IPv4 非法段）→ 自动填进第四行链接输入框，**不占文字格**；只有 1 格，新链接覆盖旧链接并 toast 提示。
+  - **文字**：其余文字 → 按顺序占文字池第一个空位：第 1 段→正向提示词、第 2 段→负向提示词、第 3 段→文字补充。
+- **上限与清理**：成品图池 / 附图片池各 8 格、文字池 3 格满后新内容**不覆盖**，只 toast 提示（成品图池满且未点「完成」不会自动切去附图片池）；链接池恒为最新 1 条。每个已占的图片格 / 文字框 / 链接框都有 ✕ 可移除（图片移除后后面的缩略图往前补位；文字清空后下一段文字优先补进这个空格 `firstEmptyTextSlot`；链接手动改输入框也会同步状态）。「完成」按钮可反复切换：撤回「已完成」后继续往成品图池收图，已进附图片池的图保留。
+- **关窗即暂停、内容保留**：盒子池只存在渲染进程内存（不写盘、不直接入库）。关闭弹窗（✕ / Esc / 遮罩）即 `collect:watch-stop` 暂停监听；关窗期间复制的内容不进入；再次打开盒子池，之前收的内容和「已完成」状态都还在。
+- **录入词库**：点「录入词库 →」先把已收图片按顺序存入素材库（`collect:saveImages` → `store.importImageDataUrls`，命名 `分组收集-1.png …`，经 `storeBuffer` 内容哈希去重、最多 16 张，写入后刷新 DB），再自动关闭盒子池并打开「快速捕获」：成品图池 / 附图片池 / 正向 / 负向 / 文字补充 / 来源链接分别回填，标题、标签、文件夹保持空白或默认由用户核对；任意图片入库失败则中止、不打开快速捕获且保留盒子池；未保存就关闭快速捕获，盒子池内容保留可重试；「存入 Inbox」成功后盒子池才清空。落盘 Inbox 记录的 `outputIds` / `assetIds` 与池子归属一一对应（成品图前 N 张、附图片后 M 张），`sourceUrl` 一并保存。
+- **代码位置**：新增纯函数模块 `src/renderer/collect-core.js`（`window.PVCollect`，网址识别 / 分流分类 / 文字空位 / 上限常量）；`src/store.js` 新增 `dataUrlToImage / importImageDataUrls`；`src/main.js` 新增剪贴板轮询监听、基线比对与 `collect:watch-start / collect:watch-stop / collect:saveImages`、`collect:clipboard` 推送；`src/preload.js` 暴露 `collectWatchStart / collectWatchStop / collectSaveImages / onCollectClipboard`；`src/renderer/index.html / app.css / app.js` 为入口按钮、盒子池弹窗、样式与交互；`package.json / APP_VERSION / WHATS_NEW` 升到 0.4.5。
+- **自检**：新增 `tools/test-v045.js` **41/41（29.2s）**：纯逻辑覆盖网址接受 / 拒绝 / 双空格修剪 / 图片·链接·文字分类优先级 / 文字池首个空位 / 上限常量；界面与交互覆盖 0.4.5 版本与更新说明、标题栏入口位置与尺寸、盒子池四行结构与角色文案、打开即监听、基线内容不误收、第 1/2/3 段文字依次进正向·负向·文字补充、满 3 格拒收且不覆盖、链接进第 4 行不占文字格、新链接覆盖旧的、图片 1/2 进成品图池并按序、完成按钮封口 / 撤回、关窗暂停且内容保留、✕ 清空文字格后下一段文字优先补空位、成品图池 8 格满拒收不切换、完成后图片进附图片池、附图片池 8 格满拒收、清空图片格顺位补位与链接清空、弹窗适配与页面顺序；录入词库覆盖仅文字带入、打开快速捕获并回填文本与来源、回填图片池 3 + 2、保存 Inbox 落盘（文本 / 标签为空 / 来源 / 顺序 / 素材名 `分组收集-1…5.png` / 归属 3 成品图 + 2 附图片）、保存后清空盒子池、Esc 关闭并停止监听、无控制台报错。旧自检 `test-v044.js` 版本断言改为动态读取 `package.json` 版本。
+- **截图**：`preview/v0.4.5-01-collect-box.png`（盒子池：成品图 3 已完成 · 附图片 2 · 文字 3 · 链接 1）、`preview/v0.4.5-02-collect-capture.png`（点录入词库后快速捕获已回填成品图 3 / 附图片 2 / 正向 / 负向 / 文字补充 / 来源），另保留确认前的界面原型 `preview/group-collect-mockup.png`。
+- **回归**：`node tools/run-all.js` 全量 **38 项**（含 `test-v045.js`）：首场 33/38（`test-detail` / `test-multi` / `test-trash` 的截图 `UnknownVizError`、`test-prompt-fold` / `test-settings-ui` 时机类），第二场 36/38（`test-detail` / `test-v040` 剪贴板读到旧内容），第三场 37/38（`test-org` 删除文件夹时机）；所有失败项单独重跑均通过，`test-v045.js` 三场全为 **41/41**。顺手稳定自检：`test-detail / test-multi / test-trash` 的截图函数对 `capturePage` 的 `UnknownVizError` 最多重试 6 次（仍失败只记 `shot-skip`，不拖垮断言）；`test-settings-ui` 重载后摘掉 `.app.enter`（窗口被挡时 scale .985 动画可能停帧，导致行距实测 39/99 而非 40/100）。
+- **打包**：`dist/PromptVault-0.4.5-portable.exe`（136,080,469 B）；`app.asar` 核对全部通过（package 0.4.5、`collect-core.js`、main 的 `collect:watch-start / collect:watch-stop / collect:saveImages / collect:clipboard / COLLECT_POLL_MS`、preload 四个方法、store 的 `importImageDataUrls / dataUrlToImage`、app 的 `APP_VERSION '0.4.5'` + `WHATS_NEW['0.4.5']` 三条 + `openCollectPool / collectHandoffToCapture / handleCollectClipboard`、HTML 品牌 v0.4.5 + 入口 / 四行 / 录入词库 + 引入 `collect-core.js`、CSS `.tb-collect / .collect-*`）。`dist/PromptVault-0.4.5-便携版/`（EXE + `使用说明.txt`〔0.4.4→0.4.5 替换 4 处、UTF-8 BOM，并把「不再往 APPDATA 写数据」的起始版本纠正为 v0.3.9〕+ `PromptVault-data` robocopy 自 0.4.4 便携版 191 文件 / 150,400,543 B；`sync-config.json` 重置为全新 `installId pv_89c4e7ed5d`、`upload:false`、`lastSyncAt:0`；共 193 文件 / 286,483,249 B）。`dist/PromptVault-0.4.5-portable-with-data.zip`（286,079,391 B），`Expand-Archive` 解压校验通过：顶层 `PromptVault-0.4.5-便携版`、193 文件 / 286,483,249 B、EXE SHA256 与原 EXE 一致（136,080,469 B）、`data.json` 可解析（inbox 22、lines 11）、installId 一致、使用说明仅 0.4.5 无 0.4.4；临时校验目录、`win-unpacked`、`builder-debug.yml` 已清理。
+
+## v0.4.4 「智能填充」挪到标题栏右侧，改为智能填充标题
+
+> 按截图反馈修正 v0.4.3 智能填充的位置与用途（数据格式不变，旧数据直接打开可用）：
+
+- **按钮位置修正**：删除标签行里的「智能填充」按钮（标签行恢复为 输入框 + 「＋ 添加标签」+ 「分析」）；在**标题输入框右侧**新增黑底白字「智能填充」按钮（标题与按钮同一行，`.title-row`；快速捕获与编辑轮次弹窗各一个，`#capTitleSmart / #edTitleSmart`）。
+- **改为智能填充标题**（纯函数 `src/renderer/keywords.js · smartTitle()`）：从正向提示词按标点拆段（没标点时分隔空白），跳过纯背景 / 出图类型 / 泛泛质量词（白色背景、电商主图、详情页、高清、高级质感…），取最靠前的有效段作主体 + 后面第一个能塞进字数上限的修饰/场景段作补充，用「 · 」拼成标题：
+  - 「复古烤面包机，陶土色，奶油风厨房…」→ `复古烤面包机 · 陶土色`
+  - 「戴森吹风机，白色背景，水花飞溅，电商主图…」→ `戴森吹风机 · 水花飞溅`
+  - 「便携榨汁机，橙子，水花…」→ `便携榨汁机 · 橙子`
+  - 生成标题默认不超过 **20 个字**（超长自动截到 20 字；太长的修饰段会跳过，改取后面较短的一段）；不依赖 16 类词库识别，长产品名也能取前段。
+- **追加而不是覆盖**：标题框为空时点按钮 → 直接填入并提示「智能填充标题：已填入「…」」；标题已有内容时 → 不覆盖，自动用「 · 」把生成结果追加在后面并提示「已追加「…」」；生成结果已在标题里时不再重复追加并提示「标题里已经有「…」了」；编辑弹窗标题上限 60 字，追加超出时截到 60 字并提示。
+- **异常提示**：正向提示词为空 → 提示并聚焦正向提示词框；只有标点等提取不出内容 → 提示手动填写并聚焦标题框；都不改动已有标题。点智能填充只改标题，**不再往标签栏自动加标签**。
+- **自检**：新增 `tools/test-v044.js` **37/37**（纯函数 `smartTitle`：主体+修饰组合 / 跳过白色背景·电商主图·高级质感 / 空格分隔 / 长产品名不依赖词库 / 主体去重 / 20 字上限与超长修饰跳过 / 自定义上限 / 空与无文字；界面：0.4.4 版本与更新说明、两个标签行不再有智能填充按钮、两个标题行的按钮位置与尺寸、快速捕获填入 / 追加 / 不重复 / 空提示词 / 无文字提示 / 不误加标签、保存暂存、转素材包、编辑弹窗追加 / 60 字截断 / 不重复 / 仅保存归属不生成新轮次、落盘、无控制台报错）。`tools/test-v043.js` 按 v0.4.4 调整（保留标题必填校验与 `smartFill` 纯逻辑，去掉已移除按钮的旧步骤）**22/22**。
+- **截图**：`preview/v0.4.4-01-capture-title-smart.png`（快速捕获：标题框右侧智能填充 + 已填入）、`preview/v0.4.4-02-title-appended.png`（已有标题后追加）、`preview/v0.4.4-03-edit-title-smart.png`（编辑弹窗标题智能填充）。
+- **回归**：`node tools/run-all.js` 全量 **37/37 项全部通过**（用时 639 秒，明细见 `tools/_run-all.log`）。首场全量曾有 5 项与本版改动无关的偶发失败（`test-detail` / `test-trash` 的截图 `UnknownVizError`、`test-settings-ui` / `test-sync-ui` / `test-v0214` 的时机类断言），单独重跑 5/5 全部通过，第二场全量 37/37 通过。
+- **打包**：`dist/PromptVault-0.4.4-portable.exe`（136,073,582 B）、`dist/PromptVault-0.4.4-portable-with-data.zip`（286,072,238 B；解压得到 `PromptVault-0.4.4-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`，193 个文件，已重置新同步身份 `pv_a698f8009c`）。
+
+## v0.4.3 标题必填防漏 + 标签「智能填充」
+
+> 说明：v0.4.4 起「智能填充」已从标签栏挪到标题栏右侧并改为填充标题，标签处的按钮已移除；以下为 v0.4.3 当版记录。
+
+> 按截图反馈修正两处交互（数据结构不变，旧数据直接打开可用）：
+
+- **快速捕获标题改为必填**：点「存入 Inbox / 保存修改」时标题为空 → 窗口抖动（复用 `shakeCapModal`）+ 标题输入框底色灰闪 5 次（`#capTitle.flash-empty`，`pvTitleGrayFlash` 0.26s × 5）+ 提示「标题不能为空：请先填写标题」并聚焦标题框；弹窗不关、已填内容全保留、不产生记录；同弹窗复用的「编辑暂存」清空标题保存同样拦截；标题说明由「可选，留空自动取正文前 14 字」改为「必填 · 写清主体与场景…」；动画结束自动清理 class。
+- **标签栏新增「智能填充」**：快速捕获与编辑轮次弹窗的标签输入行最右侧（「分析」右边）新增黑色「智能填充」按钮。点击后分析下面的正向提示词：**品牌 / 品类 / 主体 / 视觉符号 / 整体画面类型**（`src/renderer/keywords.js` 新增纯函数 `smartFill()`，复用 `extract(level:'strong')`）→ 按 `品牌-品类-主体-视觉符号` 顺序组合成标签（画面类型接在尾部或没进组合时单独补上）；因每个标签限 8 个字，完整链路自动拆成多组 ≤8 字组合（如 `戴森-吹风机`、`吹风机-水花`、`水花-电商主图`）。组合前统一清洗与长度过滤：同义词组（水花 / 水珠 / 水滴…）、包含关系（便携榨汁机 ≈ 榨汁机，保留更长更具体的）、跨维度重复只留一个；最多 5 个标签，逐个按 `normTag / tagNameErr` 校验后**追加**到现有标签栏（已有标签保留，已存在的跳过并计数）；正向提示词为空或五类都没识别到时不加任何标签，toast 提示并聚焦正向提示词框 / 标签输入框让手动输入。
+- **自检**：新增 `tools/test-v043.js` **29/29**（纯函数：空词 / 无关键词 / 品牌-品类-主体-视觉符号组合 / 每个 ≤8 字 / 包含去重 / 同义去重 / 重复词 / 单类与超长兜底；界面：版本与更新说明、标题必填提示、智能填充按钮位于标签行最右、标题为空抖动 + 灰底闪 5 次 + 不写入 + 自动清理、正向为空 / 无关键词提示并聚焦、自动组合且保留原标签、再点不重复、保存暂存带组合标签、编辑暂存标题拦截、转素材包、编辑轮次弹窗同样支持智能填充与去重、落盘、无控制台报错）。旧测试适配 1 处：`test-v0310.js` 保存前补填标题（标题改必填）。
+- **截图**：`preview/v0.4.3-01-title-empty-flash.png`（标题为空抖动 + 灰色提示）、`preview/v0.4.3-02-smart-fill.png`（快速捕获智能填充 3 个组合标签）、`preview/v0.4.3-03-edit-smart-fill.png`（编辑轮次智能填充追加 + 去重）。
+- **回归**：`node tools/run-all.js` 全量 **36/36 项全部通过**（用时 639 秒，明细见 `tools/_run-all.log`）。
+- **打包**：`dist/PromptVault-0.4.3-portable.exe`（136,071,972 B）、`dist/PromptVault-0.4.3-portable-with-data.zip`（286,070,850 B；解压得到 `PromptVault-0.4.3-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`，193 文件）。
+
+## v0.4.2 来源链接：快速捕获 / 编辑弹窗新增「来源」· 点最右图标用默认浏览器打开
+
+> 按截图反馈在「文字补充」前面新增来源模块（数据结构只增字段，旧数据直接打开可用）：
+
+- **快速捕获新增「来源」模块**：放在「补充」里「文字补充」**前面**——上面一行标签「来源」，下面是链接输入框（占位 `https://www.xiaohongshu.com/explore/6aa0…`，最多 2048 字符）+ 最右边的圆形链接图标按钮；填好链接点图标（或输入框里按 Enter）用**系统默认浏览器**打开来源页面，同时提示条显示已打开的链接；没写协议（例如只贴 `www.xiaohongshu.com/explore/...`）自动按 `https://` 补全并回写输入框；空链接点图标会提示先填链接；`javascript:` / `file:` / `ftp:` 等非 http(s) 协议一律拒绝并提示。
+- **保存校验**：保存时同样规范化来源链接，非法协议直接拦住并聚焦输入框，不会静默丢失；合法链接随暂存写入 `sourceUrl`，编辑暂存原样回显，转成素材包后成为 R1 的来源。
+- **编辑轮次弹窗同步支持**：`补充` 里同样在「文字补充」前新增来源模块（每个版本独立保存）；改来源「存为新轮次」只影响新轮次、旧轮次保留原来源；「仅保存本轮修改」原地更新；回滚（`↺ 回滚到此版`）把来源一起带进新轮次。
+- **数据层（`src/store.js`）**：新增 `cleanSourceUrl()`（去空白、无协议补 https、只放行 http/https、最长 2048）；`inbox` 与 `rounds` 都保存 `sourceUrl`：`addInbox / updateInbox / promoteInbox / addRound / updateRound / rollbackRound / trashRestore` 全部贯通；旧数据 `normalizeDB` 自动补空串；团队同步 `syncCleanRound` 与 `pack.json / 导出包 line.json` 自动带上来源。
+- **展示与打开**：Inbox 暂存卡片信息行显示「来源 ↗」可直接点开；右侧详情「补充」区块里，来源显示为可点击的链接条 + 最右图标（点任意一处都用默认浏览器打开）；编辑弹窗与详情保持同一套黑白灰样式。
+- **主进程兜底（`src/main.js` / `src/preload.js`）**：新增 `app:openExternal` IPC 与 `window.pv.openExternal()`，主进程二次校验只放行 `http://` / `https://` 后调用 `shell.openExternal()`；自检环境（`SELF_TEST`）只记录链接不真弹浏览器（`getLastExternalUrl()` 供断言）。
+- **自检**：新增 `tools/test-v042.js` **27/27**（来源模块位置 / 占位文案 / 图标；空链接与 `javascript:` 拒绝；不带协议自动补 https 并回写；保存拦截非法协议；存入 Inbox 落盘与卡片「来源 ↗」点击打开；编辑暂存回显 / 修改；转素材包后 R1 带来源；详情链接 / 图标打开；编辑弹窗存新轮次 / 非法拦住 / 仅保存本轮修改；回滚携带来源；store 清洗；主进程拒绝 `file://` / `javascript:` / 空串并规范化 `HTTP://Example.COM/x`；无控制台报错）。旧测试无需改动全部通过。
+- **截图**：`preview/v0.4.2-01-capture-source.png`（快速捕获来源模块）、`preview/v0.4.2-02-detail-source.png`（详情只读来源）、`preview/v0.4.2-03-edit-source.png`（编辑弹窗来源）。
+- **回归**：`node tools/run-all.js` 全量 **35/35 项全部通过**，用时 642 秒（明细见 `tools/_run-all.log`）。
+- **打包**：`dist/PromptVault-0.4.2-portable.exe`、`dist/PromptVault-0.4.2-portable-with-data.zip`（解压得到 `PromptVault-0.4.2-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`）。
+
+## v0.4.1 快速捕获防误关 + 图片池自动加行
+
+> 按截图反馈修正两处交互（数据结构不变，旧版数据直接打开可用）：
+
+- **快速捕获只能点右上角 ✕ 关闭**：去掉底栏「取消」按钮；点窗口外空白区域（遮罩）或按 `Esc` 不再关闭窗口，而是窗口抖动 + 红色描边 + 提示条「快速捕获窗口不会因点空白关闭：请点右上角 ✕ 关闭（内容还在）」，已填写的标题 / 提示词 / 图片池都不会丢。编辑暂存复用同一弹窗，规则相同；其它弹窗（编辑轮次、参数设置、删除确认等）保持原来的点遮罩可关闭；保存成功仍正常收起。
+- **成品图 / 附图图片池自动加行**：每行 8 格，放进当前行最后一格（第 8 / 16 / 24… 张）时自动追加下一行 8 格空位，可依次出第三行、第四行……上限 8 行（64 张）；删除图片后多余空行自动收掉。快速捕获 / 编辑暂存 / 编辑轮次弹窗共用同一逻辑（`poolSlotCount()`）；标题说明改为「每行 8 格，填满自动加一行」，放满一行时提示条会写明「已满 N 行，自动新增一行 8 格」。`store.js` 的图片池上限同步放宽（Inbox 图片池 64、成品图 64、参考图 63），仍做去重 / 存在性校验。
+- **自检**：新增 `tools/test-v041.js` 28/28（底栏只剩「存入 Inbox」且 ✕ 是唯一关闭按钮；点遮罩不关闭 + 抖动动画 + 提示 + 内容保留；Esc 不关闭；点 ✕ 关闭；其它弹窗点遮罩仍关闭；两个池从 8 格开始，填满 8 / 16 张分别出现第 2 / 3 行、第 9 / 17 张保持行数；17 张成品图 + 17 张附图存入 Inbox、编辑暂存回显 24 格 / 17 张、转素材包后 17 成品图 + 16 参考图 + 1 编辑图完整落盘）；`tools/test-v040.js` 的 `HOTKEY_N_OPENS_CAPTURE` 适配新规（Esc 不再关闭、改点 ✕）。
+- **截图**：`preview/v0.4.1-01-capture-shake.png`（抖动 + 提示）、`preview/v0.4.1-02-pool-out-2rows.png`（成品图 2 行）、`preview/v0.4.1-03-pool-ref-3rows.png`（附图 3 行 / 17 张）。
+- **回归**：`node tools/run-all.js` 全量 34 项全部通过（明细见 `tools/_run-all.log`）。
+- **打包**：`dist/PromptVault-0.4.1-portable.exe`、`dist/PromptVault-0.4.1-portable-with-data.zip`（解压得到 `PromptVault-0.4.1-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`）。
+
+## v0.4.0 检索与效率：模糊搜索 · 工具/比例/时间筛选 · 本周统计 · 单键快捷键与速查 · 多选批量操作 · 卡片「⋯」菜单 · 相似素材包
+
+> 路线图第二步「检索效率」：库越大越好找、重复活越省事（数据结构不变，0.3.x 的数据直接打开可用；不再需要改数据结构）。
+
+- **模糊搜索**：搜索模式新增「模糊」（`search-core.js` 的 `scoreTokens(..., 'fz')` 在 v0.3.11 已铺好纯函数，本版接到界面）：每个词的字按先后顺序出现就算命中（漏字 / 跳字也能搜，如「不锈电水壶」能搜到「不锈钢电水壶」），首尾跨度有上限防乱命中，多词仍为「且」；有精确命中的按字段权重（标题 > 标签 > 正文 > 变量 > 文件夹）排前，其余按模糊命中排序。关键词 / 语义两种旧模式的结果与排序不变。
+- **筛选条**：搜索栏下新增三只下拉——**出图工具**（看每条素材包最新一轮的模型，选项按库里实际有的生成）、**成图比例**（最新一轮的 `ar`，老数据现场从参数 `--ar 3:4` / `比例 3:4` 解析）、**最近更新时间**（近 7 天 / 近 30 天）；三条可叠加，有条件时出现「清除筛选」按钮与「筛选后剩 N 条」；筛选变化会回到第一页并清空多选勾选。
+- **侧栏「本周」统计**：导航下方新增一张小卡：本周（从本周一 00:00 起，本机时间）新增素材包 / 新增轮次 / 新增图片三格数字，随每次渲染刷新（`store.publicDB()` 的素材补上 `created_at` 字段，只增不改）。
+- **单键快捷键 + 速查面板**：列表页直接按键——`N` 快速捕获、`/` 聚焦搜索并全选、`1/2/3/4` 切 全部素材包 / 定稿 / Inbox 暂存 / 回收站、`F` 把当前选中素材包的最新一轮设为定稿、`M` 进入 / 退出多选、`?` 打开「快捷键速查」弹窗（标题栏也新增键盘图标按钮）。只在「没开弹窗、没在输入框 / 下拉框打字、没在拆解台或依次粘贴中」时生效；原有 `Ctrl+K / Ctrl+N / Ctrl+Enter / Ctrl+Shift+V` 不变；`Esc` 新增先收「⋯」菜单 / 速查弹窗。
+- **多选批量操作**（原多选条只支持批量删除）：新增「打标签」（空格或逗号分隔多个标签，逐个校验后**追加**到各自原有标签上，已有的不重复加）、「移文件夹」（可写已有文件夹或新名字自动新建，填「未分类」移出；移动后清空勾选）、「设定稿」（把每条的最新一轮设为定稿，已是定稿 / 没有轮次的自动跳过并分项汇报）、「复制提示词」（把所选各自最新一轮正向词按「【标题】R1 + 正文」合并复制，变量按已填值替换）；未勾选时按钮置灰。
+- **卡片次要操作收进「⋯」菜单**：卡片右上角只留「定」+「⋯」两个小按钮；点「⋯」弹出浮层菜单：编辑 / 收藏（或取消收藏）/ 复制正向提示词 / 复制整包 / 删除（自动贴边防出屏，点外面、滚动、Esc、再点一次「⋯」都会收起）。原「编 / ★ / 删」按钮仍留在卡片 DOM 里但隐藏（老脚本与旧习惯仍能点到对应动作），新增的 `more-btn` 沿用 28px 透明命中区。
+- **详情「相似素材包」**：右侧详情最底部新增区块（分享 / 导出按钮下方）：按「共同标签占 0.6 + 文本用词 2-gram 重合占 0.4」算 0~1 相似分，列出最相似的 5 条（缩略图 + 标题 + 文件夹·轮数·定稿 + 百分比），点一条直接切过去；`search-core.js` 新增 `prepare() / similarityPrepared()`（先算特征再比、特征按 DB 版本缓存，千条库也不卡），`similarity()` 结果与旧版完全一致。
+- **自检**：新增 `tools/test-v040.js` 40/40（造 3 条不同工具 / 比例 / 文件夹 / 标签的数据 + 1 条改老时间：模糊搜索命中而关键词模式搜不到、多词仍需全部命中；工具 / 比例 / 时间筛选与清除；周统计递增；`?` 速查与 Esc、`/` 聚焦、`N` 捕获、`1-4` 切视图、`M` 多选、`F` 设定稿；批量打标签 / 移文件夹 / 设定稿 / 复制；卡片「⋯」菜单 5 项 / 老按钮隐藏 / 收藏生效 / Esc 收起 / 打开编辑；相似素材包列出并点击跳转；无控制台报错）；`tools/unit-core.mjs` 新增 3 项（预计算相似度与逐对计算一致、空数据为 0 等）→ 34/34。旧测试同步放宽三处：`test-detail.js` / `test-extra.js` 的详情模块顺序断言忽略末尾新增的 `#similarBlock`；`test-v0311.js` 的版本断言不再写死 `0.3.11`，更新说明改验「当前版本第一条要点」。
+- **回归**：`npm run test:all`（`node tools/run-all.js`）全量 33 项全部通过，用时约 9 分半（明细见 `tools/_run-all.log`）。
+- **打包**：`dist/PromptVault-0.4.1-portable.exe`、`dist/PromptVault-0.4.0-portable-with-data.zip`（解压得到 `PromptVault-0.4.0-便携版\`：EXE + `PromptVault-data\`（含本次 0.3.11 便携版数据与全新同步配置）+ `使用说明.txt`）。
+
+## v0.3.11 稳固版：Electron 45 升级 · 数据每日备份与损坏自愈 · 一条命令回归 · 更新说明提示 · 卡片按钮 28px 命中区
+
+> 路线图第一步「稳固」：不加新功能，只把底层风险清干净（功能与数据结构保持兼容）。
+
+- **升级运行时到 Electron 45.8.2**（原 33.4.11 已停止安全维护）：零业务依赖、升级只动 Electron 本体；处理了 4 处破坏性变更——① `clipboard.readText() / writeText()` 改为异步（返回 Promise）；② `clipboard.readImage() / writeImage()` 移除，改走 `clipboard.read() / write() + ClipboardItem`（主进程 `store.importClipboardImage` 改为 async 并从 PNG Blob 读取，旧版 API 保留兼容分支）；③ `webContents` 的 `console-message` 事件改事件对象签名（`level` 由数字变 `'info'|'warning'|'error'|'debug'`），主进程与 11 个自检脚本同步适配；④ 渲染层通过主进程 `additionalArguments: ['--pv-selftest']` 识别自检环境（`window.pv.selfTest`）。
+- **数据保险（`src/store.js`）**：新增 `backup/` 目录；每次写盘后调用 `dailyBackup()` —— 当天第一次落盘生成 `backup/data-YYYYMMDD.json` 快照，只保留最近 7 份（永不删当天）；启动时 `data.json` 解析失败或结构不合法 → 自动用最近一份能解析的备份恢复（索引走 `loadIndexDoc`，旧版整库走 v4 迁移流程），损坏文件另存 `data.json.corrupt-<时间戳>`，`publicDB().notice = { type:'restored', file }` 供界面显示明确提示；连备份都没有才退回种子数据。`data.json` 被误删但备份还在时同样自动恢复。
+- **更新说明提示**：`app.js` 新增 `WHATS_NEW`（按版本）与 `showWhatsNew()`：每个版本第一次启动用一条 9 秒提示条说明本次更新要点，并把已读版本记进 `localStorage`（`pv_ui_prefs_v1.lastSeenVersion`）；自检环境自动跳过（只记录不弹窗），调试接口 `window.__pvDebug.showWhatsNew(true/false)` 可手动触发。
+- **卡片小按钮命中区 28px**：卡片右上角「定 / 编 / ★ / 删」视觉仍为 22px，用 `::after { inset: -3px }` 透明伪元素把可点击 / 悬停区域外扩到 28px，不再为塞下模型徽标牺牲手感。
+- **工程化**：新增 `tools/run-all.js`（`npm run test:all` / `npm test`）一条命令串行跑全部自检：自动区分 Electron 窗口自检（`tools/test-*.js`）与 Node 纯函数单测（`tools/*.mjs`），去掉 `ELECTRON_RUN_AS_NODE`、每项单独超时（默认 240 秒，`PV_TEST_TIMEOUT` 可调）、汇总表 + 失败项末尾自动回显关键行、完整日志写入 `tools/_run-all.log`、失败退出码 1。新增 `tools/unit-core.mjs`（`npm run test:unit`，不启窗口、0.2 秒跑完）：直接单测 `search-core.js`（搜索打分 / 模糊命中 / 相似度 / 比例解析）、`keywords.js`、`templates.js`、`diff.js` 共 31 项。
+- **为 v0.4 铺路**：同义词表与搜索打分从 `app.js` 抽到纯函数模块 `src/renderer/search-core.js`（`window.PVSearch`，也可 `require`），`app.js` 的 `hay() / getList()` 改为调用它，关键词 / 语义两种旧模式结果与排序完全不变。
+- **自检**：新增 `tools/test-v0311.js` 13/13（自检标记与版本、更新说明只提示一次 / 可强制显示、卡片按钮 22px + 3px 外扩伪元素、当日备份生成、10 份旧备份触发清理后保留 7 份、`data.json` 损坏自动恢复并留档且回写、界面提示恢复来源、无备份才退回种子）；`tools/unit-core.mjs` 31/31；`npm run test:all` 全量 32 项通过（见 `tools/_run-all.log`）。
+- **打包**：`dist/PromptVault-0.3.11-portable.exe`、`dist/PromptVault-0.3.11-portable-with-data.zip`（解压得到 `PromptVault-0.3.11-便携版\`：EXE + `PromptVault-data\`（含本次数据与全新同步配置）+ `使用说明.txt`）。
+
+## v0.3.10 定稿入口 / 蓝底定稿按钮 · 快速捕获标签栏 · 关键词点选切换 · 剪贴板粘贴 · 文本框缩放
+
+> 按 6 张截图需求逐项实现（原有功能与数据结构保持兼容）：
+
+- **素材包卡片定稿入口**：卡片封面右上角新增「定」标记 ICON（已定稿时蓝底白字高亮；点一下把最新一轮设为定稿，已是最新定稿则只提示不重复计数）；卡片信息行「当前 R2 · 改 N 处」后面新增「定稿 / 已定稿」按钮；**多选列表里同样可见可点**（多选模式下点它只设定稿，不会切换勾选）。
+- **「已是定稿」蓝底白字**：右侧详情的「设为定稿」按钮、编辑轮次弹窗的定稿按钮、对比弹窗的「选为定稿」按钮在已定稿状态下统一改为蓝底白字（`#3b5bdb`）突出显示。
+- **快速捕获新增标签栏整体模块**：放在「标题」下方、「成品图」上方，包含标签输入行（添加 / 删除标签）+「分析」展开的 16 类关键词提取面板（与编辑弹窗同一套逻辑，共用一份代码）；提取主体固定为快速捕获里的正向提示词。
+- **关键词字段点击切换**：点蓝底关键词 → 加到上方标签栏并显示 ✓；已在标签栏时再点一次 → 从标签栏移除并取消 ✓（编辑弹窗与快速捕获一致）。
+- **标签随暂存一起保存**：快速捕获 / 编辑暂存都会保存标签（`inbox.tags`，清洗去重、每个 ≤8 字），编辑暂存时原样回显；「转为素材包」时把暂存标签写入主线标签并并入左侧标签池（没选标签时仍按原来的自动打标规则）。
+- **正 / 负向提示词「剪贴板」按钮**：在【折叠】按钮前插入【剪贴板】（编辑弹窗顺序：送去拆解 → 剪贴板 → 折叠；折叠始终在最右）；点击读取系统剪贴板文字贴进对应提示词框——框内已有选区则替换选区，否则接在末尾（末尾追加自动补换行），空剪贴板给出提示；主进程新增 `clipboard:read` IPC（异常回空串）。
+- **正 / 负向提示词框右下角缩放把手**：框内右下角新增缩放 ICON；按住上下拖动改变文本框高度（64–1200px，折叠时自动隐藏把手）；单击（未拖动）按文字实际高度自动贴合（先临时撤掉 350px 最小高度再量 `scrollHeight`，避免量出假高度）；打开弹窗 / 切换版本时恢复默认 350px。
+- **顺手加固**：新增标签 / 关键词渲染统一走 `esc()` 转义；`cleanTags` 在存储层清洗非法 / 重复标签；`normalizeDB` 为旧 `inbox` 补齐 `tags: []`。
+- **改动文件**：`src/renderer/index.html`（捕获标签模块、4 处剪贴板按钮与缩放把手）、`src/renderer/app.js`（定稿入口、标签双作用域共用实现 `TAG_SCOPES`、剪贴板粘贴、缩放拖动 / 自适应）、`src/renderer/app.css`（v0.3.10 样式）、`src/store.js`（inbox 标签存储与转素材包合并）、`src/main.js` + `src/preload.js`（`clipboard:read`）、`package.json`（0.3.10）、新增 `tools/test-v0310.js`（30 项自检）、`tools/test-kw-ui.js`（切换式断言更新）。
+- **自检**：`node tools/test-keywords.js` 33/33；`node tools/test-datadir.js` 26/26；`node tools/test-person-cats.mjs` 16/16；`test-v0310` 30/30；回归 `test-kw-ui`（25/25）、`test-prompt-fold` 16、`test-multi` 29、`test-detail` 14、`test-pools` 26、`test-org` 66、`test-tagpool-ui` 11、`test-tagpool` 26、`test-cap-extra` 18、`test-extra` 31、`test-storage` 30、`test-storage-migrate` 12、`test-review` 14、`test-review-ui` 3、`test-settings-ui` 18、`test-v0214` 12、`test-person-ui` 7、`test-splitter` 25、`test-sync` 47、`test-sync-ui` 20、`test-scale` 14 全部通过；`test-edit` / `test-trash` / `test-pool` / `test-vars` / `test-cappool` 均 DONE 无 ERR。
+- **打包**：`dist/PromptVault-0.3.11-portable.exe`、`dist/PromptVault-0.3.11-portable-with-data.zip`（解压得到 `PromptVault-0.3.11-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`）。
+
+## v0.3.9 数据统一进软件目录：开发模式也进项目文件夹 · 去掉 `%APPDATA%` 固定存储与静默回退
+
+> 按需求「数据不再固定存放在软件外部，所有数据都存放在软件所在工作目录下」：把 v0.3.8 只在打包版生效的便携数据目录，扩成**所有运行方式统一规则**，并去掉「不可写就退回 `%APPDATA%`」。
+
+- **新增 `src/datadir.js`（纯逻辑、可单测）**：`planDataDir()` / `prepareDataDir()` 统一决定并准备数据目录，所有方式都叫 `PromptVault-data\`（与 v0.3.8 已解压的便携包兼容）：
+  - 打包版（单文件便携 EXE / 免安装目录版）→ **EXE 所在文件夹**（单文件便携 EXE 取启动器注入的 `PORTABLE_EXECUTABLE_DIR`，不受临时解压目录影响）；
+  - 开发运行（`启动PromptVault.bat` / `npm start`）→ **项目根目录** `prompt-vault\PromptVault-data\`（不再写 `%APPDATA%`）；
+  - 自检脚本（`tools/test-*.js`，启动参数是 `.js` 文件）→ `main.js` 传入 `selfTest`，不接管，保持脚本自己的临时 userData。这里特意**不调用** `app.getPath('userData')` 来判断：Electron 一旦调用它，就会顺手把默认的 `%APPDATA%\PromptVault 提示词库` 空目录建出来，等于在软件目录外又留了个文件夹。
+- **旧数据迁移更稳**：目标目录没有 `data.json` 而 `%APPDATA%\PromptVault 提示词库` 有旧库时，先把 `data.json / library / assets / files / exports / sync-config.json / ball-pos.json`（外加可选的内嵌拆解台草稿 `Local Storage`，失败不影响主数据）复制到同级暂存目录，校验 `data.json` 大小一致后整目录改名就位（失败不留半截数据、不覆盖已有内容）；成功后旧目录改名为 `PromptVault 提示词库.已迁移备份-<时间>`；若旧目录被占用改不了名，就在旧目录写 `.pv-migrated` 标记，下次不再重复复制。Electron 运行缓存（`Cache` / `Session Storage` / `lockfile` / 旧 v4 备份）不搬。
+- **不再偷偷退回 `%APPDATA%`**：软件目录不可写（例如放到 `C:\Program Files`、只读盘）时，`main.js` 弹出明确提示（写明哪条路径写不了，请把整个软件文件夹复制到可写位置）后退出；这样数据永远只跟着软件目录走，拷走文件夹不会出现「数据没跟来」。
+- **改动文件**：新增 `src/datadir.js`、新增 `tools/test-datadir.js`（26 项纯 Node 单测）；修改 `src/main.js`（启动段改用 `datadir`，删除 v0.3.8 的内联便携目录逻辑，不可写时弹窗退出）；`package.json`（0.3.9）、`README.md`、`.gitignore`（忽略开发数据目录 `PromptVault-data/`）。
+- **自检**：`node tools/test-datadir.js` 26/26；`node --check` 全部源码通过；`test-keywords` 33/33；Electron 回归 `test-storage` 30、`test-storage-migrate` 12、`test-review` 14、`test-review-ui` 3、`test-tagpool` 26、`test-tagpool-ui` 11、`test-sync` 47、`test-sync-ui` 20、`test-org` 66、`test-kw-ui` 24、`test-pools` 26、`test-multi` 29、`test-detail` 14、`test-settings-ui` 18（首轮 2 项时序失败，单独复跑 18/18）、`test-extra` 31、`test-cap-extra` 18、`test-prompt-fold` 16、`test-v0214` 12、`test-person-ui` 7、`test-person-cats` 16、`test-splitter` 25、`test-scale` 14（桌面窗口被其它程序遮挡时 Chromium 后台节流会让分页/搜索的延时断言偶发失败，加 `--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows` 复跑 14/14），以及 `test-edit` / `test-trash` / `test-pool` / `test-vars` / `test-cappool` 全部 DONE 无 ERR；测试运行后项目目录没有被写入 `PromptVault-data`（隔离有效）。另用打包产物实测：全新目录首次运行只在 EXE 旁生成 `PromptVault-data`（种子数据、素材路径都在里面），`%APPDATA%` 不再新建 `PromptVault 提示词库` 目录；把旧版 `%APPDATA%` 数据放回原位置时迁移成功（旧目录改名为 `…已迁移备份-<时间>`、缓存与锁文件未搬）；开发模式（`electron.exe .`）启动后数据写入项目根目录 `PromptVault-data`，`%APPDATA%` 同样保持干净；含数据 zip 解压后启动，11 条旧素材路径全部重定位到解压目录、0 个素材文件缺失，同步配置 `upload:false` 保持有效。
+- **打包**：`dist/PromptVault-0.3.9-portable.exe`、`dist/PromptVault-0.3.9-portable-with-data.zip`（解压得到 `PromptVault-0.3.9-便携版\`：EXE + `PromptVault-data\` + `使用说明.txt`）。
+
+## v0.3.8 绿色便携版：数据跟着程序文件夹走（含数据压缩包）
+
+> 按需求「将整个软件打包成压缩包，含数据，做成便携版」：打包后的 EXE 不再把数据固定放在 `%APPDATA%`，而是优先放在 EXE 同级的 `PromptVault-data` 文件夹，整个文件夹拷走即可在别的电脑继续用（含已有素材包、图片、Inbox、标签）。
+
+- **便携数据目录（`src/main.js` 启动最前面）**：打包运行（`app.isPackaged`，单文件便携 EXE 与免安装目录版都算）时，优先用「EXE 所在目录\PromptVault-data」作为 `userData`：数据文件、素材图片、补充文件、窗口悬浮球位置全部落在里面；单实例锁也在该目录里，不同文件夹的两份便携版互不干扰。放在只读位置（如 Program Files、光盘）时自动退回 `%APPDATA%\PromptVault 提示词库`，保证仍能启动；开发运行与全部自检脚本仍用各自指定目录。
+- **旧数据自动迁移**：便携目录里还没有 `data.json`、而原 `%APPDATA%` 里有旧库时，首次启动自动把 `data.json`、`library`、`assets`、`files`、`sync-config.json`、`ball-pos.json` 复制一份到 `PromptVault-data`（缓存、锁文件不搬；原目录不动，仍可回退）。
+- **跨电脑素材路径自动重定位**：素材记录里的绝对路径换目录后会失效，启动时 `migrateAssetLayout()` 会按当前数据目录的 `assets\images\<桶>\`、`assets\thumbs\<桶>\` 重新对上号并写回索引，图片、缩略图、分享快照都能正常显示。
+- **含数据压缩包**：`dist/PromptVault-0.3.8-portable-with-data.zip`，解压后得到 `PromptVault-0.3.8-便携版\` 文件夹：`PromptVault-0.3.8-portable.exe` + `PromptVault-data\`（已放入本机现有的素材包 / 图片 / 补充文件 / Inbox / 标签等业务数据）+ `使用说明.txt`。为防误上传，包内附带一份全新的 `sync-config.json`：`upload:false`（自动上传关闭）+ 独立 `installId`，不会把同事的便携版当成你的同步身份；能连公司共享盘时仍按原有团队同步逻辑自动收取同事新素材包。必须整包解压后再运行，不要只把 EXE 拖出来。
+- **改动文件**：`src/main.js`、`package.json`、`README.md`。
+- **自检**：`node --check src/main.js` 通过；回归 `test-storage` 30、`test-storage-migrate` 12、`test-tagpool` 26、`test-review-ui` 3、`test-settings-ui` 18、`test-sync-ui` 20 全部通过；另用打包产物实测：空目录启动自动生成便携 `PromptVault-data` 并从 `%APPDATA%` 迁移成功，含数据目录启动后索引里的素材路径全部重定位到便携目录且能正常读写。
+- **打包**：`dist/PromptVault-0.3.8-portable.exe`、`dist/PromptVault-0.3.8-portable-with-data.zip`。
+
+## v0.3.7 代码审查：性能优化、稳定性加固与细节修复（功能不变）
+
+> 按「全面审查代码 → 通俗讲解 → 重构优化 → 修复隐患与 BUG」要求做的一轮底层整理：界面、入口、数据结构、存储格式、同步协议全部不变。
+
+- **性能：落盘 O(n²) → O(n log n)**：`persist()` 原来对每条素材包都调用 `lineRounds()`（每次全表 filter + sort 全部轮次），素材包和轮次一多就明显变慢；现改为先按 `line_id` 分组一次并按轮次号排序，再逐包写入，结果完全一致。
+- **性能：标签池批量合并 O(n²) → O(n)**：`poolAddTags()` 改用 `Set` 判重；`autoTagsFor()` 结果去重也改用 `Set`。
+- **性能/整洁：无用小参数与重复词清理**：`keywords.js` 去掉 `dictHits` / `resolveHits` 里用不到的参数，去掉 `MODIFIERS` 中重复的「不锈钢」与 `STOP_ATTR` 中重复的「方式」（匹配结果不变）。
+- **稳定性**：`main.js` 启动后的两个一次性延时任务（8 秒后收件、3 秒后检查上传点）原来没保存句柄、退出时不会取消，现保存并在 `before-quit` 统一清理；`asset:drag` 先确认源文件存在再发起拖拽；`exportPackTo()` / `comfyExport()` 加异常兜底，写盘失败只回失败结果不再把异常抛到界面；`syncSend()` 清理空图片目录改用 `rmSync`（带 `force`）。
+- **健壮性/边界**：`shareGet()` 对非字符串 token 直接返回 `null`；渲染层全局 `keydown` 对 `e.key` 为空的事件不再抛错。
+- **BUG 修复**：① 多选「全选 / 取消全选」按钮原来重新调用 `getList()` 计算，与画面已渲染的 `currentList`（如刚同步更新或搜索防抖期间）可能不一致，现统一用 `currentList`，与按钮文案口径一致；② 左侧栏渲染里未使用的 `folders` 临时数组删除（无效代码）；③ 其余同上。
+- **改动文件**：`src/store.js`、`src/main.js`、`src/renderer/app.js`、`src/renderer/keywords.js`、`package.json`、`README.md`。
+- **自检**：`test-keywords` 33/33；Electron 回归 `test-storage` 30、`test-storage-migrate` 12、`test-review` 14、`test-review-ui` 3、`test-tagpool` 26、`test-tagpool-ui` 11、`test-sync` 47、`test-sync-ui` 20、`test-org` 66、`test-kw-ui` 24、`test-pools` 26、`test-multi` 29、`test-detail` 14、`test-settings-ui` 18、`test-extra` 31、`test-cap-extra` 18、`test-prompt-fold` 16、`test-scale` 14、`test-v0214` 12、`test-person-ui` 7、`test-person-cats` 16、`test-splitter` 25、`test-edit` / `test-trash` / `test-pool` / `test-vars` / `test-cappool` 全部通过（其中 `test-scale` / `test-v0214` 首轮受系统负载影响各失败 1–5 项，单独复跑与再次串行复跑均 100% 通过）。
+- **打包**：`dist/PromptVault-0.3.7-portable.exe`；并另存一份 `dist/PromptVault-0.3.7-portable.zip` 供直接发同事。
+
+## v0.3.6 标签索引区去重合并 + 自动标签词库扩为 16 类
+
+> 按两张截图需求：① 保存前检查编辑弹窗选好的标签与软件左侧「标签」索引区有无重复——重复的去重合并，没有的全部添加到左侧标签索引区；② 「标签生成规则」里的自动标签词库由 4 类改为 16 类（与关键词提取同一套 16 类）。
+
+- **左侧标签索引区 = 持久化标签池（`db.tagIndex`）**：池随 `data.json` 保存/读取；左侧「标签」区以池为准（池里没有的老标签再从素材包兜底，保证不漏、不重复）。旧库首次升级自动从各素材包已有标签补齐池并写回。
+- **保存时去重合并（updateLineMeta）**：保存标签前把选好的标签逐个与池比对——池里已有同名标签只保留一个（不重复添加、直接复用），池里没有的全部追加进池；同一条素材包保存别的标签也一样合并。同步收件（syncMergeEntry）与 Inbox 转素材包自动标签（promoteInbox）也会把标签并入池。
+- **池标签独立保留**：素材包移除某标签或素材包进回收站后，标签仍留在左侧索引区（计数可为 0），方便复用；对 0 使用的池标签也可以点左侧 ✎ 改名 / ✕ 删除（改名遇到池里已有同名则合并成一个，删除时提示「目前没有素材包在使用」）；撤销删除标签会把标签补回池。
+- **自动标签词库 4 类 → 16 类**：`TAG_RULES` 换成与关键词提取同名的 16 类（主体 / 产品 / 功能 / 颜色 / 色调 / 风格 / 属性 / 人群 / 形容词 / 分类 / 用途 / 品牌 / 品类 / 氛围 / 情感 / 视觉符号），共 247 个标签、每个配一组关键词；规则弹窗「自动标签词库（16 类）」可看全套词库。
+- **自动打标签规则更新**：每类仍最多取 1 个、合计最多 3 个，但改为按关键词在「标题 + 正向提示词」里出现的先后顺序取（越靠前越先变成标签），不再固定按类别顺序；新素材包默认「待整理」不变。例：标题「不锈钢电水壶 · 暖光厨房」自动标签为 待整理 + 不锈钢 + 电水壶 + 暖光。
+- **改动文件**：`src/store.js`（TAG_RULES 16 类、autoTagsFor 位置优先、tagIndex 池与持久化/合并/改名/删除/恢复/收件/转素材包）、`src/renderer/app.js`（侧栏标签区与规则弹窗读池、0 使用标签的改名/删除文案）、`src/renderer/index.html` 无改动；新增 `tools/test-tagpool.js`（26 项）/ `tools/test-tagpool-ui.js`（11 项），`tools/test-org.js` 断言按 16 类更新（66 项）。
+- **自检**：`test-tagpool` 26/26（池初始化/保存去重合并/跨素材包去重/0 使用保留/删除与撤销/改名与合并/16 类规则/位置优先/每类 1 个/转素材包入池/重启保留/旧库补齐）；`test-tagpool-ui` 11/11（保存后左侧立即出现新标签且无重复、二次保存去重并补新标签、规则弹窗 16 类与文案；截图 `preview/v0.3.6-tagpool-side.png`、`preview/v0.3.6-tagpool-rules.png`）；回归 `test-org` 66、`test-kw-ui` 24、`test-keywords` 33、`test-storage` 30、`test-storage-migrate` 12、`test-sync` 47、`test-review` 14、`test-review-ui` 3、`test-pools` 26、`test-multi` 29、`test-detail` 14、`test-settings-ui` 18、`test-extra` 31、`test-cap-extra` 18、`test-prompt-fold` 16、`test-scale` 14、`test-v0214` 12、`test-person-ui` 7、`test-person-cats` 16、`test-splitter` 25 及 `test-trash` / `test-pool` / `test-vars` / `test-cappool` / `test-edit` 全部通过。
+- **打包**：`dist/PromptVault-0.3.6-portable.exe`。
+
+## v0.3.5 去除标签数量限制（数量不限，每个仍 ≤ 8 字）
+
+> 按截图需求去掉「标签 最多 6 个」的上限：一条素材包可以加任意多个标签，单个标签仍保持 1–8 字、自动去重、首尾去空格。
+
+- **界面**：编辑弹窗标签提示改为「标签 数量不限 · 每个不超过 8 个字 · 自动标签规则点左侧「标签 · 规则」查看」；手动输入标签（「＋ 添加标签」/ 回车）不再在第 7 个拦截；关键词面板点蓝底词加标签同样不设上限；移除标签后仍可继续加。
+- **存储层**：`store.js` 删除 `MAX_TAGS` 常量与全部数量校验——`updateLineMeta` 保存任意数量的标签；`restoreTag`（撤销删除标签）不再因「已满 6 个」跳过；`syncCleanLine` 收到同事同步来的包不再截断到 6 个；自动打标签（`Inbox → 转为素材包`）仍按原规则「每类 1 个、合计最多 3 个」不受影响。`TAG_RULES.maxTags` 字段移除，标签规则弹窗文案改为「手动标签：数量不限，每个标签 1–8 个字」。
+- **改动文件**：`src/store.js`、`src/main.js`、`src/renderer/app.js`、`src/renderer/index.html`、`src/renderer/keywords.js`、`tools/test-org.js`、`tools/test-kw-ui.js`、`package.json`、`README.md`。
+- **自检**：`test-org` 66/66（`TAG_NO_COUNT_LIMIT` 连加 7 个共 9 个不被拦、`TAG_MANY_SAVED` 9 个标签落盘成功且不新增轮次）；`test-kw-ui` 24/24（`NO_TAG_COUNT_LIMIT` 关键词点 8 个标签全部加入、保存 8 个标签落盘）；相关回归 `test-sync` 47、`test-storage` 30、`test-storage-migrate` 12、`test-multi` 29、`test-pools` 26、`test-detail` 14、`test-settings-ui` 18、`test-review-ui` 3 及 `test-edit` / `test-trash` 全部通过。
+- **打包**：`dist/PromptVault-0.3.5-portable.exe`。
+
+## v0.3.4 标签关键词提取补充：以正面提示词为提取主体 · 按钮改名「重新分析」
+
+> 按补充要求对 v0.3.3 做两处调整：① 提取主体固定为弹窗下方「正向提示词」文本框（`#edMPos`）里的内容，不再用素材包标题兜底；② 面板蓝色按钮文案由「开始分析」改为「重新分析」。
+
+- **提取主体 = 正向提示词**：`runKwAnalyze()` 只读取 `#edMPos`；正向提示词为空时结果为「正向提示词是空的：先在下面的「正向提示词」里写点内容，再点「重新分析」」，不抽任何词，也不显示结构/缺失等附加说明；标题不再参与提取，改标题不会触发过期提示。
+- **按钮改名**：`#edKwRun` 文案「重新分析 Ctrl+↵」；未分析时的占位提示改为「点『重新分析』按下面的正面提示词提取关键词」；改动提示改为「正面提示词有改动，点『重新分析』重新提取（下面是上次结果）」。
+- **改动文件**：`src/renderer/app.js`、`src/renderer/index.html`、`tools/test-kw-ui.js`（新增 2 项：正向提示词为空不兜底标题 / 改标题不算过期，共 24 项）、`package.json`、`README.md`。
+- **自检**：`test-kw-ui` 24/24（含 `POSITIVE_ONLY_NO_TITLE_FALLBACK`、`TITLE_EDIT_NOT_STALE` 及原 22 项回归）；`test-keywords` 33/33。
+- **打包**：`dist/PromptVault-0.3.4-portable.exe`。
+
+## v0.3.3 标签关键词提取：编辑轮次弹窗 · 标签区「分析」展开 16 类提取面板
+
+> 按截图需求：在编辑轮次弹窗的标签输入行右侧加「分析」按钮；点击后在标签行**下方**展开「关键词提取」面板——16 类关键词按三列展示（有内容的显示蓝底词，没提到的显示虚线「未提及」），**点蓝底关键词自动加到上方标签栏**；底部可选提取程度（轻度 只提核心 / 标准 推荐 / 强力 尽量全提）、四个分析项和「重新分析 Ctrl+↵」。
+
+- **入口与布局**：`编辑轮次 · Rn` 弹窗 →「归属」区 → 标签输入框右侧 `＋ 添加标签` 后新增「分析」按钮（`#edTagAnalyze`）；点一下展开 `#edKwPanel`（按钮变「收起」），再点收起；换版本 / 重新打开 / 关闭弹窗自动收起并复位。
+- **16 类（顺序同截图三列）**：主体、产品、功能 / 颜色、色调、风格 / 属性、人群、形容词 / 分类、用途、品牌 / 品类、氛围、情感 / 视觉符号。表头显示「N 类有 · M 类未提及」，右侧提示「对精炼后的标签提取，没提到的标『未提及』」。
+- **点击即加标签**：蓝底关键词点击后直接加到上方标签栏（沿用标签规则：每个 ≤ 8 字、自动去重，数量不限【v0.3.5 起取消最多 6 个】、标题/归属改动仍要点保存才落盘）；已在标签栏里的词变深蓝并带 ✓；再点提示「已经在标签栏里了」；满 6 个提示先移除一个；点上方标签的 ✕ 移除后关键词自动恢复可点。
+- **本地提取（不联网、不调 AI）**：新增 `src/renderer/keywords.js`（`window.PVKeywords`，Node 也可直接 require）：约 1000 个词的 16 类词库 + 产品名词/修饰词组合（`便携`+`榨汁机`→「便携榨汁机」，并自动推断品类「榨汁机 / 小家电」）+ `{{变量}}` 与 `--参数` 清洗 + 同类重叠时长者优先（`写实摄影` 不再拆出 `写实`、`电商主图` 不再拆出 `主图`）。
+- **提取程度三档**：轻度 只提核心（只在 主体/产品/功能/颜色/风格/品类 6 类里提，每类最多 2 个）；标准 推荐（16 类全提，每类最多 5 个）；强力 尽量全提（16 类全提 + 每类最多 9 个 + 规则兜底 `X色 / X风 / X式`，如「雾粉色」「水墨风」「卡扣式」）。切换即时重算。
+- **分析项四个开关**（结果行会列出对应说明）：结构识别（识别「主体：…，场景：…」这类显式标签并按标签归类，同时给出「结构：主体 → 场景 → 色调…」）；重复与废话（合并重复词、统计「非常/特别/超级…」程度词）；前后矛盾（如同时写暖色调与冷色调时橙色提醒确认）；缺失信息（列出未提及的类别）；全部关掉时只显示分类网格。
+- **时效与快捷键**：提取主体为下方「正向提示词」文本框（v0.3.4 起不再用标题兜底）；改正向提示词后结果行提示「正面提示词有改动，点『重新分析』重新提取」；点「重新分析」或按 `Ctrl+Enter` 重新提取；`Esc` 仍先关编辑弹窗。
+- **改动文件**：`src/renderer/keywords.js`（新增，16 类词库与提取逻辑）、`src/renderer/index.html`（标签区「分析」按钮 + `#edKwPanel` 面板骨架 + 引入 keywords.js）、`src/renderer/app.js`（面板展开/收起、自动分析、点词加标签、三档强度、四个分析项、Ctrl+Enter、过期提示、复位）、`src/renderer/app.css`（v0.3.3 段面板/蓝底词/分段按钮样式）、新增 `tools/test-keywords.js`（33 项）/ `tools/test-kw-ui.js`（22 项，v0.3.4 补到 24 项）。
+- **自检**：`test-keywords` 33/33、`test-kw-ui` 24/24（真实界面：打开编辑弹窗 → 点分析 → 自动分析→ 点词加标签 → 去重 → 满 6 个拦截 → 移除后再加 → 轻度/强力切换 → 四个分析项开关 → 改词过期提示 → Ctrl+Enter 重算 → 保存标签不新增轮次 → 关闭/重开复位；截图 `preview/v0.3.3-kw-extract.png`）；相关回归 `test-org` 65、`test-pools` 26、`test-edit`、`test-review-ui` 3、`test-multi` 29、`test-cap-extra` 18、`test-extra` 31、`test-prompt-fold` 16 全部通过。
+- **打包**：`dist/PromptVault-0.3.3-portable.exe`。
+
+## v0.3.2 全面代码审查：质量 / 效率 / 安全 / BUG 修复（功能不变）
+
+> 按「以专业角度全面分析代码并通俗讲解」的需求，对主进程、存储层、渲染层与三个 HTML 入口逐文件审查；在**不改变任何现有功能与界面**的前提下修复 1 处功能 BUG、若干稳定性隐患与低效点，并补齐回归自检。
+
+- **功能 BUG**：① 团队同步「自动上传」通知把结果多包了一层（`{type:'send', res}`），渲染层读不到 `sent/images`，上传成功被误判成「收到素材」并弹出错误提示 → 主进程改为平铺 `{type:'send', ...res}`，渲染层只对收件分支刷新并提示「收到」；② 启动时若发现某个素材包目录缺失/损坏，只在内存按索引摘要补了空壳、没有标脏落盘，要等下次写操作才重建 → `store.init()` 自愈条件加入 `dirtyPacks/dirtyTrash` 并在恢复后立即重建；③ 编辑浮层保存图片时在 `await` 之前就清了 `capEditId`，保存失败再点确定会走新增分支重复建暂存 → 改为成功后再清空。
+- **稳定性 / 边界**：`syncPackImages` 清理空图片目录改用递归删除（残留旧图时 `rmdirSync` 删不掉）；`storeBuffer` 补空/超限校验；`importExtraFiles` 失败时删除半截副本；`syncScan` 导入图片校验必须是文件且 `0 < size ≤ 50MB`，并清理 `done` 里共享目录已不存在的包名；`trashLineIdSet` / `syncEntryIsFresh` 抽出来供「待收件预判」与「扫描收件」共用（避免重复新鲜度判断漂移）；`queueNext` 复制期间用户已结束队列则停止后续步骤。
+- **效率**：`updateLineMeta` 只有标题/标签/文件夹/登记表真有变化才写盘（无改动不产生磁盘写）；多选「全选 / 取消全选」不再每次重算 `getList()`，改用渲染时缓存列表 `currentList`。
+- **安全**：主进程 `session.defaultSession` 显式拒绝所有权限请求（摄像头/麦克风/定位/通知等）与权限检查；三个页面 CSP 追加 `connect-src 'none'; media-src 'none'`；`share.js` 徽章数字统一转义；分享快照素材引用正则改为兼容 `/assets/images/<桶>/...` 实际路径（彻底删除回收站后不再漏删旧分享图）。
+- **改动文件**：`src/main.js`、`src/store.js`、`src/renderer/app.js`、`src/renderer/share.js`、`src/renderer/index.html`、`src/renderer/share.html`、`src/renderer/ball.html`、`package.json`、`README.md`；新增 `tools/test-review.js`（14 项）/ `tools/test-review-ui.js`（3 项）。
+- **自检**：`test-review` 14/14、`test-review-ui` 3/3；全量回归 `test-storage` 30、`test-storage-migrate` 12、`test-sync` 47、`test-sync-ui` 20、`test-multi` 29、`test-org` 65、`test-settings-ui` 18、`test-extra` 31、`test-cap-extra` 18、`test-scale` 14、`test-splitter` 25、`test-pools` 26、`test-prompt-fold` 16、`test-v0214` 12、`test-detail` 14、`test-person-ui` 7、`test-person-cats` 16、`test-trash` / `test-pool` / `test-vars` / `test-cappool` / `test-edit` 全部通过。
+- **打包**：`dist/PromptVault-0.3.2-portable.exe`。
+
+## v0.3.1 多选：同时勾选多条素材包 → 一起移入回收站
+
+> 按截图需求：画廊右上角（「最近更新 / 评分」旁）增加「多选」按钮；进入后点卡片即可勾选多条提示词项目，再点「删除所选」一起移入回收站（可恢复）。「团队同步」文件夹与全部素材包 / 定稿 / 文件夹 / 标签 / 搜索结果通用。
+
+- **入口**：窗口主区右上角「多选」按钮（`#btnMulti`）；点一下进入多选（按钮变「完成」），再点或按 `Esc` 退出；切换文件夹 / 标签 / 侧栏视图会退出多选，搜索条件变化会清空已勾选项。
+- **勾选**：进入多选后每张卡片左上角出现复选框，点卡片任意位置勾选 / 取消（不打开详情、不触发编 / 收藏 / 删）；选中的卡片深色描边 + 黑底白勾；卡片上的「编 / ★ / 删」与「复制提示词 / 复制整包」在多选时隐藏，避免误触。
+- **操作条**（搜索区下方 `#multiBar`）：实时显示「已选 N 条」；「全选 / 取消全选」选中当前筛选结果的全部素材包（含未加载分页）；「清空」取消全部；「删除所选（N）」打开批量删除确认弹窗；「完成」退出多选。
+- **批量删除**：沿用防误删确认（必须手动输入「删除」两个字，按钮才亮；默认焦点在「取消」）；确认后把所选多条素材包**一次写盘**移入回收站（`line:delete-many` → `store.trashLines`），每条各自带 `deleted_at` 已删标记、包目录搬到 `library/trash/<包ID>/`，可逐条或批量恢复；库里图片副本暂留到彻底删除，原处文件不动。
+- **改动文件**：`src/renderer/index.html`（`#btnMulti`、`#multiBar`）、`src/renderer/app.js`（多选状态 / 卡片复选框 / 全选·清空·删除 / 批量确认弹窗 / Esc 退出）、`src/renderer/app.css`（新增 v0.3.1 段多选样式）、`src/store.js`（`trashLine` 拆出 `trashLineCore`，新增 `trashLines` 批量并一次落盘）、`src/main.js`（`line:delete-many`）、`src/preload.js`（`linesDelete`）、新增 `tools/test-multi.js`（29 项）。
+- **自检**：`test-multi` 29/29（真实界面操作：团队同步 3 条 → 多选勾选 2 条 → 输入「删除」→ 一起进回收站 → 磁盘索引 / 回收站包 `deleted_at` / manifest 核对 → 重载 → 恢复一条搬回 packs；截图 `preview/v0.3.1-multi-select.png`）；全量回归见下。
+- **打包**：`dist/PromptVault-0.3.1-portable.exe`。
+
+## v0.3.0 存储结构升级（一个素材包一个文件夹 + 索引瘦身 + 文件夹按 ID 引用）
+
+> 借鉴 EAGLE 的本地存储做法：每个素材包自成一体（`pack.json` + 本包图片），顶层只留索引和轻量清单；改文件夹名零成本；回收站与同步包也各带轻量清单。对外界面与操作完全不变，旧数据启动自动备份迁移。
+
+- **三步走**：① 每个素材包独立目录 `library\packs\<包ID>`（`pack.json` + 用到的原图 / 缩略图硬链接，种子图不入包）；② `data.json` 瘦身成 v5 索引（`folders` 登记表 + `lines[]` 摘要 + `assets` / `inbox` / `shares` / `trash` 指针）+ `library\manifest.json` 轻量清单；③ 文件夹改为 `folderId` 引用（改名只改登记表，包目录和 `pack.json` 不重写；合并改名才把涉及包的 `folderId` 改到目标并只重写这些包），回收站包放 `library\trash\<包ID>` 并写 `deleted_at`，同步包写 `manifest.json` 预判（全是旧内容 / 已在回收站则静默跳过，不解析整包）。
+- **写入策略**：每次操作仍立即原子落盘；只重写内容有变化的包与有变化的 `manifest.json`，`data.json` 只写索引；启动遇到损坏文件仍自动备份 `.corrupt-<时间>` 并自愈。
+- **改动文件**：`src/store.js`（库结构 v5 全部实现，对外 store API 不变）、`tools/_disk.js`（测试读盘助手：按索引 + 各包还原整库）、新增 `tools/test-storage.js`（30 项）/ `tools/test-storage-migrate.js`（12 项）、各既有测试脚本改读新结构并隔离同步目录。
+- **自检**：`test-storage` 30/30、`test-storage-migrate` 12/12；全量回归 `test-sync` 47、`test-sync-ui` 20、`test-org` 65、`test-settings-ui` 18、`test-scale` 14、`test-splitter` 25、`test-cap-extra` 18、`test-extra` 31、`test-pools` 26、`test-prompt-fold` 16、`test-v0214` 12、`test-detail` 14、`test-person-ui` 7、`test-person-cats` 16 等全部通过。
+- **打包**：`dist/PromptVault-0.3.0-portable.exe`。
+
+## v0.2.31 同步开关移到窗口底部状态栏
+
+> 按截图标注：把原来在左侧栏顶部的「同步开 / 同步关」按钮移到窗口底部状态栏，紧挨着同步状态文字显示（绿方块=开 / 红方块=关）；侧栏顶部不再有它，打开软件直接是「提示词拆解」「快速捕获」。
+
+- **位置**：状态栏右侧依次为「打开数据目录（备份 / 迁移）」｜「■ 同步开」｜「● 已更新 时间」（/ 红「数据更新 时间」/ 红「共享地址连不上 · 点此重试」）。
+- **交互不变**：点方块切换自动上传开关（开=每天 12:00、19:30 上传共享；关=只存本机），悬停提示同原来；点状态文字仍为立刻检测收取。
+- **样式**：状态栏内为紧凑胶囊（高约 20px、11px 字号、9px 方块、圆角 10px，浅底细边），不撑高 30px 状态栏。
+- **改动文件**：`src/renderer/index.html`（删侧栏 `#syncToggle`，在 `#statusBar .sb-right` 内加回，元素 id/类名不变）、`src/renderer/app.css`（新增 v0.2.31 段 `.statusbar .sync-toggle/.sync-sq/.sync-toggle-text` 紧凑样式）、`tools/test-sync-ui.js`（新增断言：开关在状态栏内、位于状态文字前、在状态栏可视范围内、侧栏内已无开关，共 20 项）。
+- **自检**：`test-sync-ui` 20/20（截图 `preview/v0.2.31-statusbar.png`）；回归 `test-sync` 47/47、`test-org` 65/65、`test-settings-ui` 18/18。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.30 标题栏新增「参数设置」按钮：素材包 / 定稿 / Inbox 暂存 行间距可调
+
+> 顶部标题栏右侧（最小化按钮左边）新增一个「滑杆」样式设置按钮，点击弹出「参数设置」面板：把 **素材包、定稿、Inbox 暂存** 三个显示区域的行间距分别做成可调参数（滑块 + 数字输入，单位 px，范围 0–300，默认素材包 100 / 定稿 100 / Inbox 暂存 10）。
+
+- **三项参数**：素材包行间距（「全部素材包」及文件夹、标签视图里的卡片行距）、定稿行间距（「定稿」视图里的卡片行距，独立于素材包）、Inbox 暂存行间距（「Inbox 暂存」列表里两条之间的距离）。
+- **调节方式**：拖动滑块或直接输入数字，改完立即生效（背景列表实时跟着变）；输入超出 0–300 自动夹回边界；底部「恢复默认」一键回 100 / 100 / 10，「完成」或 Esc / 点遮罩关闭。
+- **保存范围**：只存在这台电脑的 localStorage（`pv_ui_prefs_v1`），重启软件仍生效；不写进 data.json、不随团队同步发给同事。
+- **实现**：三项数值写到 `:root` 的 CSS 变量 `--gap-pack / --gap-final / --gap-inbox`，`.gallery` 用 `--gap-pack`、`.gallery.view-final` 用 `--gap-final`、`.inbox-list` 用 `--gap-inbox`；`renderAll` 按 `state.view === 'final'` 给画廊切 `view-final` 类。原来写死的 100px / 10px 均改成默认值，不改参数时与之前完全一致。
+- **改动文件**：`src/renderer/index.html`（`#btnSettings` + `#settingsMask` 弹窗）、`src/renderer/app.css`（v0.2.30 段：CSS 变量、`.gallery.view-final`、面板样式）、`src/renderer/app.js`（参数读取/保存/实时应用/恢复默认、Esc 关闭、启动时先铺参数再渲染）、新增测试 `tools/test-settings-ui.js`。
+- **自检**：`test-settings-ui` 18/18（按钮在标题栏、弹窗默认值、素材包滑块 40 / 数字框 55 / 超界夹 300 且实测行距一致、定稿独立 36、Inbox 24、刷新后仍记住、恢复默认、Esc 关闭、无控制台报错；截图 `preview/v0.2.30-settings.png`）；回归 `test-sync-ui` 19/19、`test-sync` 47/47、`test-org` 65/65。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.30 标题栏新增「参数设置」按钮：素材包 / 定稿 / Inbox 暂存 行间距可调
+
+> 顶部标题栏右侧（最小化按钮左边）新增一个「滑杆」样式设置按钮，点击弹出「参数设置」面板：把 **素材包、定稿、Inbox 暂存** 三个显示区域的行间距分别做成可调参数（滑块 + 数字输入，单位 px，范围 0–300，默认素材包 100 / 定稿 100 / Inbox 暂存 10）。
+
+- **三项参数**：素材包行间距（「全部素材包」及文件夹、标签视图里的卡片行距）、定稿行间距（「定稿」视图里的卡片行距，独立于素材包）、Inbox 暂存行间距（「Inbox 暂存」列表里两条之间的距离）。
+- **调节方式**：拖动滑块或直接输入数字，改完立即生效（背景列表实时跟着变）；输入超出 0–300 自动夹回边界；底部「恢复默认」一键回 100 / 100 / 10，「完成」或 Esc / 点遮罩关闭。
+- **保存范围**：只存在这台电脑的 localStorage（`pv_ui_prefs_v1`），重启软件仍生效；不写进 data.json、不随团队同步发给同事。
+- **实现**：三项数值写到 `:root` 的 CSS 变量 `--gap-pack / --gap-final / --gap-inbox`，`.gallery` 用 `--gap-pack`、`.gallery.view-final` 用 `--gap-final`、`.inbox-list` 用 `--gap-inbox`；`renderAll` 按 `state.view === 'final'` 给画廊切 `view-final` 类。原来写死的 100px / 10px 均改成默认值，不改参数时与之前完全一致。
+- **改动文件**：`src/renderer/index.html`（`#btnSettings` + `#settingsMask` 弹窗）、`src/renderer/app.css`（v0.2.30 段：CSS 变量、`.gallery.view-final`、面板样式）、`src/renderer/app.js`（参数读取/保存/实时应用/恢复默认、Esc 关闭、启动时先铺参数再渲染）、新增测试 `tools/test-settings-ui.js`。
+- **自检**：`test-settings-ui` 18/18（按钮在标题栏、弹窗默认值、素材包滑块 40 / 数字框 55 / 超界夹 300 且实测行距一致、定稿独立 36、Inbox 24、刷新后仍记住、恢复默认、Esc 关闭、无控制台报错；截图 `preview/v0.2.30-settings.png`）；回归 `test-sync-ui` 19/19、`test-sync` 47/47、`test-org` 65/65。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.29 底部新增通栏状态栏：原侧栏底部「本地保存 / 团队同步」两项移到底部显示
+
+> 按截图标注：在窗口最底部新增一条横贯全宽的白色状态栏（高 30px），把原来放在侧栏底部卡片里的两项状态——**本地保存信息** 与 **团队同步状态**——移到底部状态栏显示；侧栏不再保留那张底部卡片，标签列表直接到底。
+
+- **状态栏左侧**：绿点「已保存到本地 data.json」·「N 条主线 · N 轮 · N 张图已入库 · 回滚 N 次」（窗口窄时统计文字自动省略，不换行）。
+- **状态栏右侧**：「打开数据目录（备份 / 迁移）」链接 + 同步状态（绿点「已更新 时间」/ 红点「数据更新 时间」/ 红点「共享地址连不上 · 点此重试」；点一下立刻检测收取，交互与原来一致）。
+- **其他**：底部出现状态栏后，「依次粘贴」浮条与 toast 各上移让位，不再压住状态栏；数据格式与同步逻辑未改，仅界面挪位。
+- **改动文件**：`src/renderer/index.html`（删侧栏 `.side-foot`，`<footer class="statusbar" id="statusBar">` 放到 `.body` 之后）、`src/renderer/app.css`（删旧 `.side-foot/.foot-card/.foot-links`，新增 `.statusbar` 与内部行内样式，调整 `.queuebar/.toast` 底部距离）、`tools/test-sync-ui.js`（改为校验状态栏贴底通栏且旧卡片已移除，并加一条断言）。
+- **自检**：`test-sync-ui` 19/19 通过（截图 `preview/v0.2.29-statusbar.png`）；回归 `test-sync` 47/47、`test-org` 65/65，无控制台报错。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.28 修卡片换行叠在一起：行高按卡片实际高度算，每行间距正好 100px
+
+> v0.2.27 把每行间距设成 100px 后，卡片反而上下叠在一起了。原因是素材包卡片网格的行高用了 `auto`，而卡片封面是 `aspect-ratio: 3/4` 的自适应高度，Chromium 在算这行该多高时**没把封面高度算进去**（只按底部文字算成约 103px 高），卡片本体却有 329px 高，所以每一行都比自己的位置高出一截，压到了下一行上（实测行间净空变成 -126px）。
+
+- **修法**：`.gallery` 增加 `grid-auto-rows: max-content;`——行高按卡片完整内容（封面 + 标题信息）的真实高度算。改完后实测：行顶 211 / 640 / 1070 / 1499，行底 540 / 969 / 1399 / 1828，**行间净空 100 / 101 / 100px**，不再重叠；行间距仍为 100px，列间距仍为 12px/14px，其他功能与样式未动。
+- **改动文件**：`src/renderer/app.css`（`.gallery` 基础规则加 `grid-auto-rows: max-content;`）；`tools/test-org.js`（自检把团队同步目录指到临时目录，避免启动后自动收件把真实共享里的同事素材导入测试库，导致 2 项断言误报）。
+- **自检**：15 张卡片实测行间净空 100px（截图 `preview/v0.2.28-card-gap.png`）；`test-sync-ui` 18/18、`test-org` 65/65 通过，无控制台报错。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.27 卡片列表行距调整：素材包每行间隔 100px
+
+> 只动了一处样式：主界面素材包卡片网格的行间距由 12/14px 改为 **100px**（列间距不变，仍为 12/14px），其余功能、数据格式、界面结构均未改。
+
+- **改动文件**：`src/renderer/app.css`（`.gallery` 基础规则与黑白灰主题规则里的 `gap` 拆成 `row-gap: 100px; column-gap: 12px/14px;`）。
+- **自检**：`tools` 同步界面回归 `test-sync-ui` 18/18 通过、无控制台报错；截图 `preview/v0.2.27-card-gap.png` 复核两行卡片之间确有约 100px 间隔。
+- **打包**：`dist/PromptVault-0.2.31-portable.exe`。
+
+## v0.2.26 团队同步改版：固定共享位置 + 左上角同步开关 + 侧栏状态行
+
+> 共享位置固定为 `\\Sj1\软件共享\TEMP\DC`，不再手动选文件夹；v0.2.25 的「团队同步（回收同事素材）」弹窗入口已去掉，改成「左上角同步开关 + 侧栏底部状态行」两处。
+
+- **启动检测**：启动时异步检测共享地址（1.5 秒超时）；能访问继续启动；连不上只写日志、忽略错误，软件照常本地使用，状态行显示红色「共享地址连不上 · 点此重试」。
+- **左上角同步开关**：绿色 = 开（默认），每天 **12:00**、**19:30** 自动把有改动的素材包上传到共享（当天错过时间点后打开软件会补发一次；到点连不上共享不标记，下个周期自动重试）；红色 = 关，不上传，数据只保存在本地电脑。
+- **侧栏底部状态行**（「打开数据目录（备份 / 迁移）」下方，贴底常显）：红色「数据更新 年-月-日 时:分:秒」= 共享里有同事新包；点文字立刻检测：有更新先显示红字，收取导入本地「团队同步」文件夹，完成后切绿色「已更新 时间戳」；没有更新直接切绿「已更新 时间戳」；绿色时点文字也可再检测一次。
+- **自动收件**：每 **60 分钟**自动检测一次，有更新就自动收（启动 8 秒后先跑一次）；不再是每 5 分钟。
+- **合并规则不变**（沿用 v0.2.25）：新增素材包放进「团队同步」文件夹、同一条记录保留更新时间较新的一侧（不覆盖本地归类/星标/统计）、删除不传播、重复收发不翻倍、坏包/未写完包跳过、自己不收自己。
+- **改动文件**：`src/store.js`（固定 `SYNC_SHARED_DIR` + `syncShareDir / syncState / syncSetUpload / syncUploadTick / syncUploadDone / syncPendingInfo`，旧 `syncConfig / syncSetConfig` 移除）、`src/main.js`（启动检测 + 60 分钟收件 + 12:00/19:30 上传调度 + IPC `sync:state / sync:setUpload / sync:scan`）、`src/preload.js`、`src/renderer/index.html`（左上角 `#syncToggle` + 底部 `#syncState`，删旧弹窗）、`src/renderer/app.js`、`src/renderer/app.css`；测试更新 `tools/test-sync.js`、`tools/test-sync-ui.js`。
+- **自检**：`test-sync` 47/47、`test-sync-ui` 18/18（启动检测、开关红绿切换、红色「数据更新」→ 点击收取 → 绿色「已更新」、二次点击不重复、文件夹与列表刷新、无控制台报错；截图 `preview/v0.2.26-sync-ui.png`）；离线启动验证通过（共享连不上仍正常启动并显示离线提示）；回归 `test-org` 65/65、`test-pools` 26/26、`test-extra` 31/31、`test-prompt-fold` 16/16、`test-trash / test-edit / test-vars` 通过。
+
+## v0.2.25 团队同步：共享文件夹回收同事素材（不联网 · 不开端口）
+
+> 给团队用：把软件发给同事后，他们各自在自己的库里攒素材；你这边想「定时收回来」。做法不建服务器、不联网，只借一个大家都能访问的**共享文件夹**（网盘同步目录 / 局域网共享盘 / NAS 都行）当「快递中转站」。同事还是各自独立的库，互不干扰；收进来的素材统一放在「团队同步」文件夹，不和你自己的素材混在一起。
+
+- **入口**：侧栏底部新增「团队同步（回收同事素材）」链接，点开是同步弹窗（黑白灰风格）：共享文件夹（选择…）、我的名字（发出去的包署这个名）、每 5 分钟自动收一次（勾选，默认开）、收发状态文字；底部三个按钮「打开文件夹 / 发送我的素材 / 现在收一次」。
+- **发送（同事端）**：把自己库里除「团队同步」外的素材包写成共享目录下的 `pv_<署名>_<时间>_<随机>/`，里面 `bundle.json` 是完整记录、`images/` 是按素材 id 命名的引用图片（内置示例图不打包，双方软件自带）。默认只发有改动的（上次发送后 updated_at 变了的），「发送我的素材」连点不会重复发；`bundle.json` 最后原子落下，别人扫到它就代表包写完。
+- **收取（你的电脑）**：启动 8 秒后自动扫一次，之后每 5 分钟扫一次（软件开着、藏托盘也会跑）；弹窗里也可手动「现在收一次」。新包自动合并，弹窗和 toast 显示新增 / 更新 / 收图数量，主界面列表自动刷新。
+- **合并规则（按你确认的）**：新素材包 → 放进「团队同步」文件夹；同一条记录（按 id）→ 比较 `updated_at`，**保留更新时间较新的一侧**（对方更新才覆盖内容，但保留你本地的文件夹归类、收藏星标、使用统计）；轮次按 id 合并，同 id 覆盖、你本地多出来的轮次保留，合并后重算「与上一轮的变化」摘要；图片按内容哈希入库（素材 id 与对方一致，轮次引用不用改）；**删除不传播**（你删进回收站的不会被旧包再塞回来，对方删的也不会删你本地的）；同一个包、同一个库重复扫描 / 发送都不会翻倍（本机 `sync-config.json` 记住已处理的包与每条已发送版本）；自己的包按 `installId` 跳过，不自己收自己；坏包只跳过并计数一次；未写完的包（没 `bundle.json`）等下次再收。
+- **安全与边界**：纯本机文件读写，不联网、不开端口、不加账号；配置与状态在 `%APPDATA%\PromptVault 提示词库\sync-config.json`（目录、署名、已发送版本、已处理的包）；分享 token 仍然只在本机有效；共享目录打不开 / 没选目录时只提示不崩溃；关闭软件时清掉定时器。
+- **改动文件**：`src/store.js`（`syncConfig / syncSetConfig / syncSend / syncScan` 与合并清洗逻辑）、`src/main.js`（5 个 IPC + 5 分钟自动扫描循环 + 收件后推送 `sync:state`）、`src/preload.js`（`pv.sync*` 与 `onSyncState`）、`src/renderer/index.html`（侧栏入口 + `#syncMask` 弹窗）、`src/renderer/app.js`（弹窗交互 / 收发按钮 / 自动收件刷新与提示）、`src/renderer/app.css`（同步弹窗样式）；新增测试 `tools/test-sync.js` 与 `tools/test-sync-ui.js`。
+- **自检**：`test-sync` 33/33（发送 / 增量 / 图片随包 / 自发包跳过 / 新增放团队同步 / 对方更新保留本地归类与收藏 / 旧包不覆盖 / 新图入库 / diff 重算 / 幂等 / 坏包 / 未写完包 / 回收站不回塞 / 未选目录报错）、`test-sync-ui` 13/13（入口、弹窗、配置回显、界面发送、界面收件后列表与文件夹数刷新、重复收取不翻倍、Esc 关闭、无控制台报错），截图 `preview/v0.2.25-sync-ui.png`；回归 `test-org` 65/65、`test-pools` 26、`test-prompt-fold` 16、`test-extra` 31、`test-trash / test-edit / test-vars / test-cappool` 全部通过。
+- **用法（发给团队后）**：① 把新的 `PromptVault-0.2.31-portable.exe` 发给大家，各自替换旧 exe（数据在 %APPDATA%，替换 exe 不丢数据）；② 约定一个共享文件夹（例如网盘里的「PromptVault团队同步」）；③ 每个人打开「团队同步」→ 选同一个文件夹 → 填自己的名字 → 勾上自动收；④ 同事点「发送我的素材」或新改动自动发出；你这边 5 分钟内自动收进「团队同步」文件夹（想立刻看就点「现在收一次」）。
+
+## v0.2.24 代码审计与重构：修 BUG / 提性能 / 补稳定性兜底（功能与界面不变）
+
+> 全量通读 `src/`（主进程 / 数据层 / 主界面 / 分享页 / 内嵌拆解台）后做的一次低风险重构与修复；不改数据格式（仍为 DB_VERSION 4）、不改交互与界面、不改 IPC 名称，老数据目录直接沿用。
+
+- **修掉的真 BUG**：变量名含 HTML 特殊字符（`& < > " '`）时导出 HTML / 只读分享页永远填不上的问题（改为按原文切段再逐段转义）；ComfyUI 工作流里 `seed: 0` 被当成“没填”而回退成上一轮 seed（改判空方式）；编辑弹窗“存为新轮次”时若父轮次 id 失效会静默不生成轮次（改为回退最新一轮并校验属于本主线）；导入数据里 title / folder 不是字符串时 normalizeDB 不修正导致后续渲染 / 搜索报错（补字符串化自愈）；分享 token 查重循环写死后仍可能撞车（改为抽到不重复为止，最多 8 次）；初始 DB 占位对象缺 `folders`；主界面删除确认 / 选图粘贴连点会重复提交（加异步互斥锁，异常也有提示）；删除确认弹窗用 setTimeout 抢焦点在后台窗口会被节流（改同步聚焦，回车不误触）；主界面多处卡片 / Inbox / 回收站 / 图片池的 data-id 与缩略图 src 未转义（补 esc，防导入数据带引号破坏 DOM）；`share:open` 对已失效 token 会打开空白窗（先校验快照存在）；启动 whenReady 链路异常静默（补 catch 日志）；窗口 ready-to-show 回调补 `isDestroyed` 守卫；分享页缩略图缺 alt（补空 alt）。
+- **性能与开销优化**：`persist()` 改为紧凑 JSON 写盘（不再 2 空格缩进，文件约小 35%，大库保存更快）；素材 id 集合加缓存（DB 不变时 8 处清理 / 校验分支不再每次重建 Set）；拆解台英文词匹配正则按词缓存、风景槽位词表只做一次 Object.entries、DOM 子节点递归追加不再 flat(Infinity)；主进程 pvsplitter 白名单静态文件读一次后缓存；主界面 renderAll 去掉冗余的第二次 getList()。
+- **稳定性兜底**：删除确认 / 选图 / 粘贴失败不再抛未处理异常；confirmDel 用 try / finally 保证锁释放；窗口生命周期与启动链路补齐异常兜底。
+- **改动文件**：`src/store.js`、`src/templates.js`、`src/main.js`、`src/renderer/app.js`、`src/renderer/share.js`、`src/renderer/splitter/src/core/text.js`、`src/renderer/splitter/src/core/parser.js`、`src/renderer/splitter/src/app.js`。
+- **回归自检**：tools/test-org.js 65/65、test-prompt-fold 16、test-cap-extra 18、test-person-ui 7、test-splitter 25、test-v0214 12、test-scale 14、test-detail 14、test-pools 26、test-extra 31、test-pool / test-edit / test-vars / test-trash / test-cappool、test-person-cats 16 全部通过；无控制台报错。
+
+## v0.2.23 删除确认加「防误删」：分级拦一道 + 提示条可「撤销」
+
+> 给 v0.2.22 新增的「删除文件夹 / 删除标签」确认弹窗补上防误删设计；实际删除结果不变（仍只删分类 / 只摘标签，不删素材包），只是前面多一道刹车、后面多一颗后悔药。沿用黑白灰主题。
+
+- **通用安全带（所有删除确认弹窗）**：弹窗打开时焦点默认落在「取消」（深灰焦点环）；带守护的确认按钮默认是灰的、点不动；手打框里按回车不会触发删除；Esc / 点遮罩 / ✕ 都是取消。
+- **按误删代价分两档**：
+  - **空文件夹（0 条素材包、0 条 Inbox 暂存）→ 勾选确认**：弹窗里多一行「我已知晓：只删这个分类，需要时可在「＋ 新建」重新建回来」，勾上后「删除空文件夹」按钮才由灰变黑。
+  - **会动到素材包归属的（非空文件夹、删除标签）→ 手打确认**：和删除整条素材包 / 清空回收站同一套——必须在输入框里手打「删除」两个字，按钮才亮；只打一个字或别的字都还是灰的。按钮文案写清后果：「删除并移到未分类」/「删除标签」；提示里列明影响条数。
+- **后悔药「撤销」**：删除后底部深色提示条右侧多一个白色「撤销」按钮（约 6.5 秒内有效）。
+  - 删文件夹：点一下文件夹名恢复登记，当时被移到「未分类」的素材包 / Inbox 暂存回到该文件夹（之后已被手动挪走的保持现状，不强行拉回）。
+  - 删标签：点一下标签加回当时被摘掉的那些素材包（已满 6 个标签的跳过并提示数量）。
+  - 只有「撤销」按钮可点，提示条其余位置点击不会触发。
+- **改动文件**：`src/store.js`（deleteFolder / deleteTag 额外返回受影响的 `lineIds` / `inboxIds`；新增 `restoreFolder` / `restoreTag`）、`src/main.js`（新 IPC `folder:restore` / `tag:restore`）、`src/preload.js`（同名方法暴露）、`src/renderer/index.html`（`#dlgMask` 增加 `#dlgCheckRow` 勾选行、`#dlgTypeRow` 手打行、取消按钮 `id="dlgCancel"`）、`src/renderer/app.js`（`toast(msg, { action, onClick, ms })` 支持撤销按钮；`openDialog` 支持 `guard: 'check' | 'type'`、按钮默认禁用、同步把焦点放到「取消」；`submitDialog` 与失败后按勾选 / 手打状态还原按钮；`openFolderDeleteDialog` / `openTagDeleteDialog` 接守卫与撤销）、`src/renderer/app.css`（v0.2.23 勾选行、提示条按钮样式）。
+- **自检**：`tools/test-org.js` 扩到 65 项全过——新增 22 项：删除弹窗默认焦点在「取消」；未勾选 / 未打「删除」/ 只打「删」按钮灰且点不动；勾选 / 打对「删除」按钮亮起；手打框回车不触发删除；删除后提示条带「撤销」按钮、点了恢复文件夹 / 标签与素材包归属；空文件夹与标签删除分别命中勾选 / 手打两档；无控制台报错。截图：`preview/59-删除文件夹确认.png`（非空文件夹手打守卫）、`63-删除文件夹确认-手打删除后按钮亮起.png`、`64-删除空文件夹确认-勾选防误删.png`、`65-删除后提示条-撤销.png`。回归：其余 `tools/test-*` 与 `test-person-cats.mjs` 全部通过。
+- **截图方式**：`tools/test-org.js` 的截图改走 CDP `Page.captureScreenshot` 从渲染进程直接取当前画面（后台窗口 `capturePage` 会拿到滞后帧）。
+
+## v0.2.22 归属管理：文件夹可新建 / 重命名 / 删除，标签有规则可自动打 + 可改可删，素材包标题可改
+
+> 解决三件事：左侧文件夹改不了名、归属文件夹下拉不能新建分类、标签不知道按什么规则来的。全部沿用黑白灰主题。
+
+- **文件夹（分类）可新建**：侧栏「文件夹」标题右侧新增「＋ 新建」；「归属文件夹」下拉（快速捕获 + 编辑轮次两处）改为按库里已有分类动态生成，末尾固定一项「＋ 新建分类…」，点一下弹小输入框，建完自动选中。新建的空分类也会立刻出现在侧栏（计数 0）。
+- **文件夹命名规则**：1–16 个字（建议 2–12 个）；必填、自动去首尾空格并合并连续空格；至少要有一个文字或数字（不能纯符号）；「未分类」是系统兜底名，不能新建、不能改名、不能删除；不允许重名（新建重名直接提示换名）。
+- **重命名 / 删除文件夹**：侧栏文件夹悬停（或键盘聚焦）露出小铅笔 ✎ 和小叉 ✕，需点中才会出现。
+  - 重命名只改名称：底下所有素材包 + 待处理 Inbox 暂存自动跟着变；提示词、轮次、图片、标签一概不动；正在按该文件夹筛选时筛选跟着新名字走。
+  - 改成已存在的名字：第一次点「重命名」会提示“已存在同名文件夹”，按钮变「确认合并」，再点一次把两边素材包并到一起。
+  - 删除文件夹：只删分类，里面的素材包和待处理暂存全部移到「未分类」，绝不删除素材包本身；删空文件夹目前库里就不再有它。
+- **素材包标题 / 归属可改（编辑轮次弹窗新增「归属」区，放在最上方）**：可改素材包标题（必填，≤60 字）、归属文件夹（下拉同上，可在下拉里新建分类）、标签（胶囊 + 输入框回车添加 / 点 ✕ 移除）。
+  - 只改归属不算改词：点「仅保存本轮修改 / 存为新轮次」时若提示词、参数、图片都没变，只保存标题 / 文件夹 / 标签，**不生成新轮次**，并提示“已保存归属信息…不生成新轮次”。
+  - 同时改了归属和轮次内容：先保存归属，再按原逻辑存轮次 / 存新轮次。
+- **标签规则（本地词库匹配，不联网、不调 AI）**：点击侧栏「标签」右侧「规则」可随时查看完整规则、词库和当前全部标签计数（数字是带该标签的素材包条数）。
+  1. 新素材包（Inbox 转素材包）默认带「待整理」，同时按「标题 + 正向提示词」匹配词库自动加标签。
+  2. 每类最多取 1 个，自动标签合计最多 3 个；按关键词在「标题 + 正向提示词」里出现的先后顺序取（越靠前越先变成标签）。
+  3. 词库（v0.3.6 起 16 类，与关键词提取同一套）：主体 / 产品 / 功能 / 颜色 / 色调 / 风格 / 属性 / 人群 / 形容词 / 分类 / 用途 / 品牌 / 品类 / 氛围 / 情感 / 视觉符号，共 247 个标签、每个配一组关键词，命中任意一个即得该标签；左侧「标签 · 规则」弹窗可查看完整 16 类词库。
+  4. 自动标签只在转成素材包那一刻打一次；之后以手动为准，手动删掉的自动标签不会再被加回。
+  5. 手动标签：数量不限（v0.3.5 起取消最多 6 个），每个 1–8 个字（自动去掉开头的 # 和首尾空格），重复添加自动去重；**保存时与左侧标签索引区比对——已有同名标签只留一个（去重合并），没有的全部添加进左侧标签索引区**（v0.3.6 起索引区持久保存，0 条使用的标签也会保留，可手动改名 / 删除）。
+- **重命名 / 删除标签**：侧栏标签悬停出现 ✎ / ✕。重命名作用于所有带该标签的素材包，改成已有标签名时同样二次确认合并（同一条里重复的自动去重）；删除标签只从所有素材包上摘掉并把标签移出左侧索引区，不影响素材包本身。v0.3.6 起 0 条素材包使用的索引区标签也可以直接改名 / 删除。
+- **改动文件**：`src/store.js`（TAG_RULES 规则常量 + autoTagsFor；db.folders 登记表与老数据迁移；createFolder / renameFolder / deleteFolder / renameTag / deleteTag / updateLineMeta；promoteInbox 自动打标签；publicDB 带 folders）、`src/main.js`（新 IPC：line:meta / tag:rules / folder:* / tag:*；safeDB 补 folders）、`src/preload.js`（同名方法暴露）、`src/renderer/index.html`（侧栏「＋ 新建」「规则」、归属文件夹下拉清空由 JS 填充、编辑弹窗「归属」区块、通用小弹窗 #dlgMask、标签规则弹窗 #tagRuleMask）、`src/renderer/app.js`（侧栏文件夹 / 标签行渲染与悬停操作、通用输入 / 确认弹窗、标签规则弹窗、编辑弹窗归属读写与保存、两处归属文件夹下拉动态生成与「＋ 新建分类…」）、`src/renderer/app.css`（v0.2.22 归属管理样式，沿用黑白灰令牌）。
+- **自检**：新增 `tools/test-org.js` 43 项全部通过（侧栏入口与操作按钮；新建文件夹 + 空 / 保留名 / 超 16 字 / 纯符号 / 重名五类校验；新分类出现在侧栏计数 0；编辑弹窗归属区标题 / 文件夹 / 标签保存且不生成新轮次、副标题与列表同步；标签 8 字上限 / 最多 6 个 / 去重 / 移除后落盘；标签规则弹窗含四类词库、当前标签计数；标签改名合并、删除作用于全部素材包；文件夹重命名带动素材包、改成已有名字二次确认合并、删除后素材包移到未分类；快速捕获下拉动态选项与「＋ 新建分类…」新建后自动选中；Inbox 转素材包自动打标签两条样例；重载后状态落盘；无控制台报错）。截图：`preview/57-归属编辑-标题文件夹标签.png`、`58-标签生成规则弹窗.png`、`59-删除文件夹确认.png`、`60-快速捕获-归属文件夹新建分类.png`、`61-主界面-侧栏文件夹操作与标签.png`、`62-编辑弹窗-归属区.png`。回归：其余 `tools/test-*` 与 `test-person-cats.mjs` 全部通过。
+
+## v0.2.21 整体界面改为「简约黑白灰」风格（只改风格，不改功能）
+
+> 参考 Brainwave 后台设计稿的「干净、克制、留白」气质，把整套界面从暖纸色 + 橙棕强调色改为**黑白灰 + 细描边 + 大留白**；功能、交互、数据、布局逻辑一律未动。先出静态预览 `preview/51-黑白灰风格预览.html` 由你确认配色与圆角后，再落到源码。成品截图：`preview/52-黑白灰主题-主界面.png`、`53-黑白灰主题-快速捕获.png`、`54-黑白灰主题-拆解台.png`、`55-黑白灰主题-轮次对比.png`、`56-黑白灰主题-回收站.png`。
+
+- **色彩令牌**：页面底 `#F4F4F2`、面板 `#FFFFFF`、内嵌填充 `#F5F5F3`、分段底 `#EFEFED`、描边 `#E7E7E5` / `#F0F0EE`、主文字 `#111111`、次文字 `#3E3E40` / `#7A7A7D`、弱文字 `#A5A5A8`、反色深卡 `#141414`（右栏合并预览、toast、悬浮球核心、主按钮）。**唯一保留的彩色**是「已保存 / 运行中」的绿点 `#2F9E62`（`#EDF7F1` / `#23784C`），用于状态语义；其余全部灰阶。
+- **圆角令牌** `--r1`~`--r14`（按预览确认的那一套，不改数值）：`24` 窗口外框 · `22` 弹窗 · `18` 卡片 / 大面板 · `14` 侧栏块 / 预览底 · `13` 主按钮 / 详情块 · `12` 输入框 / 文本块 / 封面 · `11` 中按钮 / 行项 / 补充格 · `10` 分段底 / 图标按钮 · `9` 普通按钮 / 品牌标 · `8` 分段内按钮 / 胶囊 · `7` 小按钮 / 标签 / 折叠 · `6` 微小标签 / kbd · `5` 极小徽标 · `999` 全圆 / 胶囊。变量定义在 `src/renderer/app.css` 与 `src/renderer/splitter/css/app.css` 的 `:root`，改圆角只需改这一处。
+- **覆盖到哪些界面**：主界面（顶栏 / 侧栏 / 搜索与分段 / 素材卡 / Inbox / 右侧只读详情 / 调用条 / 编辑弹窗 / 变量区 / 差异汇总 / 灯箱 / 队列条 / 删除确认弹窗 / 回收站 / 对比弹窗 / toast）、内嵌「提示词拆解」拆解台（顶栏 / 三栏面板 / 左栏输入与选项 / 中栏片段行与子级 / 右栏深色合并预览与平台规则 / 弹窗）、悬浮球 `ball.html`、只读分享页 `share.html` 及分享窗口底色（`src/main.js` `openShareWindow` `backgroundColor` → `#F4F4F2`）。
+- **实现方式**：原 CSS 的 hex / rgb 先按 HLS 明度统一灰度化（保留明度层次，低饱和灰阶原样保留），再在各样式文件末尾追加「v0.2.21 黑白灰主题」覆盖区块，用同一套 `:root` 令牌重定义面板 / 深卡 / 分段 / 弹窗等表面色；不改选择器结构与 JS 逻辑。`src/renderer/splitter/src/core/templates.js` 的 `accent/soft` 与 `text.js` 的颜色词表属于数据（颜色色块显示、颜色词识别），保持原样未动。
+- **键盘焦点环**：主界面 / 拆解台 / 分享页统一为 `:focus-visible { outline: 2px solid rgba(17,17,17,.55); outline-offset: 2px }`，替换 Chromium 默认橙色焦点环（此前删除确认弹窗的「取消」按钮聚焦时会露橙边）。
+- **改动文件**：`src/renderer/app.css`（灰度化 + `:root` 黑白灰令牌 + `--r1..--r14` + 末尾覆盖块 + 焦点环）、`src/renderer/index.html`（`.brand-mark` 图标改为白 / 浅灰）、`src/renderer/splitter/index.html`（品牌图标方块改为 `#141414`）、`src/renderer/splitter/css/app.css`（灰度化 + 末尾黑白灰主题覆盖块 + 焦点环）、`src/renderer/ball.html`（黑白灰光晕 / 能量环 / 核心渐变 / 角标）、`src/renderer/share.html`（灰度化 + 末尾覆盖块 + 焦点环）、`src/main.js`（分享窗口底色 1 处）。
+- **自检**：本轮为纯样式改造，跑既有全部自检回归（`tools/test-*.js` + `test-person-cats.mjs`）确认功能与断言不受主题影响；另用临时脚本截取主界面 / 快速捕获 / 编辑弹窗 / 拆解台（空态与拆解后）/ Inbox / 轮次对比 / 删除确认弹窗 / 回收站 / 悬浮球逐张目检，并核对残留彩色 token 只剩绿色已保存点。临时脚本与测试数据已删除。
+
+## v0.2.20 正 / 负向提示词框添加「折叠」按钮（四处：快速捕获 + 编辑轮次）
+
+- **位置**：快速捕获弹窗（正向 `#capPos` / 负向 `#capNeg`）与编辑轮次弹窗（正向 `#edMPos` / 负向 `#edMNeg`）的标签行最右侧，各加一个「折叠」小按钮（编辑弹窗正向为「✂ 送去拆解 + 折叠」并排，互不遮挡）。
+- **行为**：点「折叠」只收起该提示词文本框（显示「展开」高亮，`textarea` 隐藏），文字内容原样保留；标签、负向 / 正向另一个框、下方「变量」快捷条都保持不动，仍可点变量插入。再点「展开」恢复原高度（≥ 350px）、内容不变。
+- **状态记忆**：本次会话内每个框的折叠 / 展开状态独立记住，取消关闭弹窗再打开（或存为新轮次后重开）仍保持上次状态；重启软件默认全部展开。
+- **保存不受影响**：折叠状态下点「存为新轮次 / 仅保存本轮修改 / 存入 Inbox」，提示词按完整内容写盘（折叠只影响显示）。
+- **改动文件**：`src/renderer/index.html`（四处标签行改为 `.fld-line`：折叠按钮 `.fold-btn[data-fold]`，字段加 `data-prompt-fld`；编辑正向按钮包 `.fld-ops`）、`src/renderer/app.css`（`.fold-btn`、`.fold-btn.is-collapsed`、`.fld.prompt-folded > textarea { display:none }`、`.fld-ops`）、`src/renderer/app.js`（`applyPromptFold / syncPromptFolds` + 全局点击委托切换折叠）。
+- **自检**：新增 `tools/test-prompt-fold.js` 16 项全部通过（四处按钮存在且在标签行右侧贴近右缘、位于文本框上方；快速捕获正向折叠只隐藏文本框、值 / 变量条 / 标签 / 负向框保留，展开恢复 350px；负向折叠 / 展开同理；折叠状态会话内记住；编辑弹窗「送去拆解」保留且与折叠不重叠同排；编辑正负同时折叠后值完整；折叠状态下「存为新轮次」写盘正向词与输入完全一致；重开编辑弹窗仍折叠、展开恢复 350px；无控制台报错）。回归：`test-cap-extra` 18 项、`test-extra` 31 项、`test-splitter` 25 项、`test-detail` 14 项、`test-v0214` 12 项全部通过。截图：`preview/49-提示词框折叠-快速捕获正向折叠负向展开.png`、`preview/50-提示词框折叠-编辑弹窗正负均折叠.png`。
+
+## v0.2.19 优化人物 / 模特提示词拆解：人物子级统一归为「五官表情 / 发型 / 服装 / 姿态」四类
+
+> 拆解台（内嵌的「提示词拆解」）的人物主体子级原来的「五官 / 头发 / 配饰 / 上衣 / 裤子 / 裙装 / 鞋子 / 帽子 / 围巾 / 包 / 项链」11 个细分槽位，统一归纳为用户指定的四类；旧草稿、旧备份里的细分槽位自动按新分类显示与兼容，不会丢数据。
+
+- **四类规则（`src/renderer/splitter/src/core/templates.js` + `parser.js`）**
+  - **五官表情** `p.face`：表情、面容、笑容 / 微笑 / 浅笑 / 大笑、眼神 / 目光、眼睛 / 眼眸 / 瞳孔、眉毛 / 睫毛 / 鼻梁 / 嘴唇 / 红唇、妆容 / 淡妆 / 浓妆 / 素颜、雀斑 / 酒窝 / 梨涡 / 眼袋 / 下颌线 / 胡子等脸部与表情形容词。
+  - **发型** `p.hair`：头发、长发 / 短发 / 卷发 / 直发 / 黑发 / 金发 / 棕发、刘海、马尾 / 辫子 / 丸子头 / 盘发 / 发髻、大波浪 / 公主切 / 黑长直 / 波波头 / 锁骨发 / 微卷 / 高颅顶 / 发色等头部与头发形容词（发饰 / 发卡 / 发带归服装，不再误判为发型）。
+  - **服装** `p.outfit`：鞋子 / 高跟 / 靴 / 拖鞋 / 帆布鞋、上衣 / 衬衫 / 外套 / 开衫 / 卫衣 / 毛衣 / 西装 / 风衣 / 羽绒服、裤子 / 牛仔裤 / 短裤、裙子 / 连衣裙 / 长裙 / 短裙 / 半身裙、礼服 / 婚纱 / 旗袍 / 汉服、休闲装 / 时装 / 正装 / 职业装 / 内衣 / 睡衣 / 袜子、帽子 / 围巾 / 丝巾 / 眼镜 / 墨镜 / 项链 / 耳环 / 手链 / 手表 / 戒指 / 背包 / 包 / 行李箱等着装、服装与穿戴配饰。
+  - **姿态** `p.pose`：手 / 手指 / 手势 / 手臂 / 双手、脚 / 双脚 / 赤脚 / 踮脚、坐 / 站 / 躺 / 靠 / 倚 / 趴 / 蹲 / 跪、走 / 跑 / 跳 / 侧身 / 转身 / 回眸 / 抬头 / 低头 / 回望、叉腰 / 抱臂 / 托腮 / 插兜 / 比耶 / 双手合十、身材 / 高挑 / 长腿 / 锁骨 / 马甲线、捧着 / 端着 / 拿着 / 举着 / 扶着 / 指着等动作姿态形容词。
+  - **归类优先级**：同句同时出现多类词时按「发型 > 服装 > 姿态 > 五官表情」取分高者；表情 + 动作同时出现（如「微笑着看向镜头」「回眸一笑」）归 **姿态**，因为动作更具体；「长发披肩」归发型。
+- **提取范围扩大**
+  - 除原有「动词 + 单品」（穿着… / 戴着… / 留着…）和内联修饰（「一位穿着红色长裙的女孩」→ 主体「一位女孩」+ 服装「红色长裙）外，新增**独立短句整句归类**：`坐在窗边`、`双手托腮`、`侧身站立`、`一条腿微微弯曲`、`回眸`、`赤脚`、`一只手托着下巴` 等直接作为「姿态」子项；`面带微笑`、`眼神温柔`、`皮肤白皙`、`唇红齿白`、`五官精致` 等归「五官表情」；`长发及腰`、`黑色长直发`、`齐刘海`、`高马尾` 等归「发型」；`白色衬衫`、`休闲装`、`贝雷帽`、`丝巾`、`红色高跟鞋`、`手提包` 等归「服装」。
+  - 内联修饰支持姿态动词（`坐在 / 站在 / 靠在 / 倚在 / 躺在 / 趴在 / 蹲在 / 跪在 / 手捧 / 手托 / 双手叉腰 / 双手托腮 / 双手插兜 / 张开双臂` 等）：「一位坐在窗边的女孩」→ 主体「一位女孩」+ 姿态「坐在窗边」。
+  - 属性拆分：服装 / 发型仍自动拆「颜色 / 材质 / 款式（发型）/ 版型」；姿态与五官表情使用整段「姿态 / 描述」属性（五官仍保留 眼睛 / 妆容 / 表情 / 特征 细分属性），不会再出现「坐在窗边 → 款式」这类误标。
+  - 防误抢：以背景 / 光线 / 镜头 / 风格 / 氛围 / 细节等开头的场景句不会被人物四类规则抢走（「背景是车站」「绿色的树林」「柔和的晨光」「胶片摄影风格」仍归原字段）；「车站」「包装」「面包」等词不会因单字「站 / 包」被误判。
+- **旧草稿兼容**：`LEGACY_SLOT_ALIASES` 把旧槽位（`p.accessory / p.top / p.bottom / p.dress / p.shoes / p.hat / p.scarf / p.bag / p.necklace`）全部映射到 `p.outfit`；界面标签改为读取槽位当前名称，打开旧草稿时自动显示「服装」等新分类，槽位去重也按映射后的新分类计算。
+- **改动文件**：`src/renderer/splitter/src/core/templates.js`（四类 `CHILD_SLOTS`、人物 `slotOrder`、旧槽位别名、关键词补充）、`src/renderer/splitter/src/core/parser.js`（四类词表与打分、`classifyPersonClause`、`classifyPersonItem` 重写、`extractPersonSimple`、`extractWearableAttrs` 适配、内联姿态动词、五官规则扩充）、`src/renderer/splitter/src/app.js`（子级标签与去重按新槽位显示）。
+- **自检**：`tools/test-person-cats.mjs` 16 项全部通过（四类槽位名与顺序、旧槽位兼容、五官表情 6 词合并、发型 5 句与属性、服装 9 件与颜色/款式属性、姿态 7 句与属性、四类同句混排且编译内容词一个不少、原稿文档结构校验、发带 vs 短发区分、场景句不被抢、微笑+看向镜头归姿态）；`tools/test-person-ui.js` 真实界面 7 项全部通过（内嵌拆解台载入人物样例后出现 8 个子项标签：五官表情 1 / 发型 1 / 服装 4 / 姿态 2、四类槽位齐全无「未命中」、合并结果与原文一致、属性正确渲染、把发型颜色由「栗色」改为「乌黑」后合并结果实时变为「乌黑长卷发」且其它内容不动、无控制台报错）。回归：`tools/test-splitter.js` 25 项全部通过。截图：`preview/47-人物四类规则-拆解结果.png`、`preview/48-人物四类规则-改发型颜色回填.png`。
+
+## v0.2.18 正 / 负向提示词框加高（高度不低于 350px）
+
+- 快速捕获弹窗、编辑轮次弹窗里的「正向提示词」「负向提示词」输入框统一加高：`min-height: 350px`（仍可用右下角手动拖高），查看多行长提示词不再局促。
+- 弹窗本身保持 `max-height: 92vh` 可滚动，加高后不影响「取消 / 存入 Inbox」等底部按钮操作；「补充」模块与「还没附图」提示的相对位置不变。
+- **改动文件**：`src/renderer/app.css`（`#capPos, #capNeg, #edMPos, #edMNeg { min-height: 350px; }`）。
+- **自检**：`tools/test-cap-extra.js` 扩到 18 项全部通过（新增：快速捕获正 / 负向提示词框渲染高度 ≥ 350px；编辑弹窗正 / 负向框渲染高度 ≥ 350px 且 `min-height` 为 350px；其余 16 项覆盖补充模块放置、暂存保存、转素材包与清理）。截图：`preview/46-快速捕获-提示词框加高350px.png`。
+
+## v0.2.17 快速捕获弹窗加上「补充（文字补充 + 补充文件）」模块
+
+- **位置**：在快速捕获弹窗里，「附图片池」及其下方的「还没附图：……」提示之后、「取消 / 存入 Inbox」按钮之前，新增与编辑弹窗同款的「补充」模块（文字补充多行输入 + 4 格补充文件，支持点格子选文件 / 拖入 / 更换 / ✕ 移除），不再只在编辑弹窗里才有。
+- **保存与流转**：补充跟着这条暂存一起写入 `Inbox`（`data.json` 的 `inbox[].extraText / extraFiles`）；「编辑暂存」时自动回填、可修改后保存修改（仍是同一条）；点「转为素材包」后，补充成为新素材包 R1 的补充，右侧只读详情「补充」区直接可见。补充文件同样复制进库里 `files/` 文件夹，原处文件不动。
+- **清理与边界**：丢弃暂存时，它带过、但不再被任何轮次/暂存引用的补充文件副本会立即清理；关闭捕获弹窗时也会做一次孤儿清理（仍被待处理暂存或轮次引用的文件不会误删）；`normalizeDB` 打开旧库时会把 `inbox` 的 `extraText / extraFiles` 清洗成合法值。
+- **改动文件**：`src/renderer/index.html`（`#capExtra` / `#capMExtraText` / `#capExtraPool` / `#capExtraTip`）、`src/renderer/app.js`（补充文件池抽成 `extraSlotsHTML / extraTipHTML / renderExtraPool` + `bindExtraPool(el, which)` 共用；`openCapture / openCaptureEdit / capSave` 接入补充；关闭捕获也触发 `extraGc`）、`src/renderer/app.css`（`.cap-extra`）、`src/store.js`（`addInbox / updateInbox / promoteInbox / inboxRemove / normalizeDB / findExtraFile / cleanupOrphanFiles`）。
+- **自检**：新增 `tools/test-cap-extra.js` 16 项全部通过（模块在「还没附图」提示下方且坐标顺序正确、4 格空槽、选文件复制入库、保存进 Inbox 带 `extraText/extraFiles`、编辑暂存回填、移除并更换文件后保存仍同一条、关闭清理被移除副本、转素材包后 R1 与详情只读区显示补充、丢弃暂存清理其副本、重载后数据仍在、无控制台报错）。回归：`test-extra.js` 31 项、`test-splitter.js` 25 项、`test-detail.js` 14 项、`test-v0214.js` 12 项、`test-pools.js` 26 项、`test-scale.js` 14 项全部通过；`test-edit / test-vars / test-cappool / test-trash / test-pool` 全部 `DONE`。截图：`preview/45-快速捕获-补充模块在还没附图下方.png`。
+
+## v0.2.16 修复：在拆解台里点「快速捕获」没退回素材库
+
+- **现象**：先进「提示词拆解」，再点左侧「快速捕获」（或按 `Ctrl+N`），捕获弹窗是弹出来了，但背后仍是拆解台界面，没有回到素材包列表。
+- **原因**：`openCapture()` 只负责打开弹窗，没有退出 `state.view = 'splitter'`；另外快速捕获弹窗和编辑弹窗同层级、DOM 在前，编辑弹窗开着时按 `Ctrl+N` 会被编辑弹窗盖住。
+- **修复**：打开快速捕获前先退出拆解台视图（退回进入拆解台之前的素材库视图，工具窗格隐藏，拆解台草稿仍保留在隐藏的页签里，下次进入还在）；如果编辑弹窗正开着（包括被拆解台临时藏起的），捕获期间先把它藏起，取消 / 保存关闭捕获后自动放回，未保存的改动仍在。
+- **自检**：`tools/test-splitter.js` 扩到 25 项全部通过（新增：拆解台点快速捕获退回素材库且草稿保留、取消捕获留在素材库、送去拆解→快速捕获时编辑弹窗不叠上来、关捕获后未保存编辑内容还在）；回归 `test-edit / test-vars / test-cappool / test-pool` 全部 `DONE`，`test-pools` 26/26 通过。截图：`preview/44-修复-拆解台点快速捕获回到素材库.png`。
+
+## v0.2.15 融合「提示词拆解」工具（左侧栏入口 + 同窗口内嵌 + 双向联动）
+
+> 把独立的「提示词拆解」桌面工具融进 PromptVault：不改变原有素材包功能，旧版 `PromptSplitter-win32-x64` 独立目录原样保留作备份，日常只用融合版。
+
+- **左侧栏最上方新增入口「提示词拆解 · 拆段编辑 · 合并回填」**
+  - 点一下在同窗口切到拆解台（左侧栏始终保留，点任意素材库导航即可切回，不新开窗口）。
+  - 拆解台是纯前端页面，源码（约 289 KB，`index.html / css / src` 共 12 个文件）已随主程序打包进 `src/renderer/splitter/`；不复制旧版 325 MB 的 Electron 目录，包体积基本不增。
+  - 拆解台草稿存在本机（`localStorage`，键 `prompt-splitter.draft.v1`），切回素材库再进、或重载页面，草稿都在。
+- **同窗口嵌入的安全做法**
+  - 新增自定义协议 `pvsplitter://app/...`（标准、安全上下文），只按 **12 个文件白名单** 从 asar 内读文件返回；其它路径 / 越界路径 / 未知域名一律 404，不暴露本机目录。
+  - 响应带独立 CSP（`script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'` 等）与 `nosniff`、`no-store`；主界面 CSP 增加 `frame-src pvsplitter:` 才允许被 iframe 嵌入。拆解台无外链、无网络请求、无 Node 权限。
+  - 双向通信只走 `postMessage`：父窗口校验 `source` 与 `origin` 都必须是内嵌拆解台；回填文本按纯字符串写入编辑框（不拼 HTML）。
+- **双向联动**
+  - **送去拆解**：右侧只读详情的「正向提示词」旁新增 `✂ 送去拆解`（取当前版本原文，含 `{{变量}}`）；编辑轮次弹窗里也有同款按钮（取尚未保存的编辑内容）。拆解台自动载入并拆成片段，改完片段右侧实时合并。
+  - **回填到编辑框**：拆解台右上角新增「回填到编辑框」——只把合并后的正向词填入 PromptVault 编辑弹窗的「正向提示词」框并聚焦，**不自动保存、不写盘**（要点「存为新轮次」或「仅保存本轮修改」才生效）。
+  - 从侧栏直接进拆解台时，如果编辑弹窗正开着，它会被临时隐藏并记住为回填目标：离开拆解台（不点回填）会自动放回弹窗，未保存改动仍在；从素材库点进去则没有回填目标，此时点回填自动退化为「复制到剪贴板」并给出提示，不会误填到别的素材包。
+- **同步完成的代码审计与修复（功能、界面不变）**
+  - `src/store.js`：图片池 `applyPools` 用严格相等避免 `null/undefined` 误判改动；`storeBuffer` 遇到已存在素材补缩略图成功后立即落盘且仍返回 `isNew:false`；`cleanExtraFiles` 对文件大小做有限正数校验；`addInbox / updateInbox / inboxRemove / promoteInbox` 补类型守卫与 `safeModel` 清洗（非法模型回退 `jimeng`）；`normalizeDB` 清洗旧 `inbox` 字段；回滚成员的 `seed` 走 `toSeed` 统一转为数字或 `null`。
+  - `src/renderer/app.js`：「依次粘贴」队列加并发锁 `queueBusy` 并过滤空项（连点「下一条」不会重复复制 / 跳项）；退回窗口时清掉搜索 / 提示 / 收起 / 变量保存的全部挂起定时器；「存为新轮次」「仅保存本轮修改」失败时明确提示不再静默；轮次对比弹窗封面改取多成品图的第一张；离开拆解台恢复编辑弹窗时校验回填目标仍有效。
+  - `src/main.js`：协议注册放在 `app.whenReady` 建窗之前；窗口导航守卫放行主界面文件与 `pvsplitter://app` 白名单。
+- **自检**：新增 `tools/test-splitter.js` 20 项全部通过（入口在左侧栏最上方、详情 / 编辑弹窗「送去拆解」按钮、同窗口切换与侧栏保留、内嵌页加载、回填只填 `#edMPos` 不增加轮次、未保存内容随送去拆解带过去、离开自动恢复编辑弹窗、重进拆解台草稿保留、iframe 重载后草稿恢复、无编辑框回填退化为复制、回填后保存新轮次正常、`pvsplitter://app` 白名单 200 与越权 404、CSP 含 `script-src 'self'` 且无 `frame-ancestors`、全程无控制台报错）。回归：`test-v0214.js` 12 项、`test-scale.js` 14 项、`test-detail.js` 14 项、`test-extra.js` 31 项、`test-pools.js` 26 项全部通过；`test-edit / test-vars / test-cappool / test-trash / test-pool` 全部 `DONE` 无报错。截图：`preview/41-融合-拆解台已载入正向词.png`、`preview/42-融合-回填到编辑框未保存.png`、`preview/43-融合-切回素材库再进拆解台.png`。
+
+## v0.2.14 分享与详情精简：导出只读 HTML / 变量填充折叠 / 去掉底部 ComfyUI 按钮
+
+> 界面结构、数据结构与旧数据完全兼容；只是把底部按钮做得更实用、右侧面板更短。
+
+- **导出只读 HTML（可发给别人）**
+  - 底部「只读分享快照」改为 **「导出只读 HTML（锁定 Rn）」**：选保存位置后导出一个**单文件 `.html`**，标题、正负向词（变量已按填充值替换）、参数 / seed、补充、改动清单、成品图 / 编辑图 / 参考图全部包含在内，图片以 data URL 内嵌（最大宽度压到 1600px 再转 JPEG，控制体积），**不依赖原电脑、不引用任何本地路径或外链**，微信 / QQ / 邮件发给别人，对方双击用浏览器就能看，也能直接打印成 PDF。
+  - 旧版 `promptvault://share/...` 链接只能在本人电脑弹出只读窗口，新版本不再生成；旧 `data.json` 里已有的 `shares` 快照仍保留、不影响读取与清理保护。
+  - 导出时所有文字都做 HTML 转义，变量未填的保留 `{{变量}}` 样式；取消保存静默返回，写入失败会提示检查保存位置。
+- **变量填充默认折叠**
+  - 右侧「变量填充」默认收起成一行：`变量填充 已填 3/3  复制 / 导出时自动替换，改完自动保存 ▸`；点击标题展开 / 收起，本次运行期间记住展开状态（切版本、刷新详情不会自动收回）。
+  - 输入时标题计数实时更新；未填的变量复制 / 导出时仍原样保留 `{{变量}}`，不影响使用。
+- **底部去掉「ComfyUI 工作流」按钮**
+  - 底部只保留「导出只读 HTML（锁定 Rn）」「导出素材包」两个按钮；需要 ComfyUI 时在「调用到」下拉框选 ComfyUI，调用区仍会出现「导出工作流」（复制 JSON 并保存到 `exports` 目录），功能没有丢。
+- **自检**：新增 `tools/test-v0214.js` 12 项全部通过（变量填充默认折叠且显示已填计数、点开可填、切版本保持展开、输入计数实时更新并落盘；底部只剩两个按钮且调用区选 ComfyUI 时仍有导出工作流；保存对话框默认名与筛选；导出 HTML 单文件自包含：`data:image` 内嵌、无 `file://`、无外链、无脚本、变量已替换且 HTML 转义；浏览器内核加载导出文件后图片正常显示；取消保存返回 canceled）。回归：`test-scale.js`、`test-pools.js` 26 项、`test-detail.js` 14 项、`test-extra.js` 31 项全部通过；`test-edit / test-vars / test-cappool / test-trash / test-pool` 全部 `DONE` 无报错。截图：`preview/38-详情-变量折叠展开.png`、`preview/39-详情-变量折叠收起.png`、`preview/40-只读分享HTML-浏览器预览.png`。
+
+## v0.2.13 大库优化：画廊分页 + 图片分桶目录（功能与界面不变，旧数据自动迁移）
+
+> 针对「记录上万条 / 图片几万张」做的性能与目录整理；界面、操作、数据结构不变，旧 `data.json` 与旧图片文件夹启动时自动迁移。
+
+- **画廊分页 + 懒加载（解决记录多时卡顿）**
+  - 画廊每次只渲染 **60 张卡片**，滚到接近底部自动加载下一批，也可以点底部「加载更多（已显示 x / N）」，直到全部显示。
+  - 封面图 / Inbox 缩略图 / 回收站封面加 `loading="lazy"`：屏幕外的图片不提前加载，占用更低。
+  - 搜索、切文件夹 / 标签 / 排序后自动回到第一页；只是点选某张卡片时保留已加载页数与滚动位置。
+  - 顶部总数仍显示全部条数（如 `130 条`），不会因分页少算。
+- **变量保存不再搬运整份数据**
+  - 变量输入防抖落盘时，主进程只回 `{ ok: true }`，不再把整库 `publicDB()` 回传给界面；上万条记录时在变量框里打字更跟手。
+- **素材目录分桶（解决人打开文件夹乱）**
+  - 新布局：`assets\images\<哈希前2位>\<编号><扩展名>` 放用户图（最多 256 个桶，每个桶几十张），`assets\seed` 单独放 6 张内置示例图，`assets\thumbs\<哈希前2位>\<编号>.jpg` 放缩略图。
+  - 旧版平铺在 `assets`、`assets\thumbs` 的图片**启动时一次性自动迁移**到新目录，并把 `data.json` 里的 `file / thumb` 路径改写；之后启动不再移动。外部原处文件始终不动。
+  - 新导入 / 剪贴板图片直接写入分桶目录；`另存大图`、`打开位置`、导出、分享快照、清理孤儿素材全部按新路径工作。
+- **自检**：新增 `tools/test-scale.js` 14 项全部通过（旧平铺素材迁移到 `seed/`、`images/xx/`、`thumbs/xx/` 且旧文件清掉、旧根目录只剩 `images/seed/thumbs`、130 条记录首屏只画 60 张 + 滚动加载到 120 + 点按钮加载完 130、封面 `loading="lazy"`、搜索筛选与清空回到第一页、选中保留已加载页数、`pv.lineVars` 只回 `{ ok: true }` 且落盘、新导入图片进分桶目录）；回归：`test-pools.js` 26 项、`test-detail.js` 14 项、`test-extra.js` 31 项全部通过；`test-edit / test-vars / test-cappool / test-trash / test-pool` 全部 `DONE` 无报错。
+
+## v0.2.12 全面代码审计：安全加固 / 稳定性修复 / 等价重构（功能与界面不变）
+
+> 这一版不改任何界面与操作流程，只做「拆隐患、补边界、去冗余」，数据格式与旧数据完全兼容。
+
+- **安全加固**
+  - 三个页面（主界面 / 悬浮球 / 只读快照）加上 `Content-Security-Policy`：脚本只允许本地同目录文件、禁止内嵌对象与表单外发；悬浮球原来的内联脚本抽成 `src/renderer/ball.js`。
+  - 主进程拦截页面跳转：只允许留在 `src/renderer/` 本地页面（`isAppFileUrl` 白名单），外部链接 / 重定向一律拦下，防止误点链接把界面带到网页。
+  - 变量名禁止 `__proto__ / constructor / prototype` 等原型链保留字（`isSafeKey / hasOwn`），模板渲染只读对象自身属性；模型名、工具名、分享 token、导出 / 剪贴板参数都做类型与白名单校验。
+  - 图片导入上限 80 MB（`MAX_ASSET_BYTES`），导入前检查文件真实存在且大小合法；多选图片按图片池剩余格数限制（`limit`），超出的文件不复制进库、不留孤儿素材。
+- **稳定性与并发**
+  - 编辑弹窗「存为新轮次 / 仅保存本轮修改 / 回滚 / 设为定稿」加互斥锁（`editBusy`），快速捕获「存入 Inbox」加 `capBusy`：连点只生效一次，不再生成重复轮次或重复 Inbox。
+  - 变量输入改为「先记快照再落盘」：`pendingVars` 保存未落盘输入，`setDB` 写回数据前自动合并，关窗前强制刷盘；保存失败会自动重试并提示。快速操作（存轮次、定稿、切版本）不会再把刚填的变量冲掉。
+  - 回滚到已是最新一版时直接提示「不需要回滚」，不再误报生成新轮次；「与上一轮对比」在首轮 / 无对比记录时禁用并给明确提示。
+  - `normalizeDB` 重写为容错清洗：丢弃损坏记录、补齐槽位 / 回收站 / 分享快照字段；`init` 遇到损坏的 `data.json` 先备份为 `data.json.corrupt-<时间>` 再自愈，不再直接启动失败。
+  - 素材清理会扫描只读分享快照引用的图片（快照新增 `assetIds` 记录），分享过的图片不会被当成孤儿删掉；磁盘原处文件始终不动。
+  - 悬浮球拖拽定时器在窗口关闭 / 退出时清理；图片悬停预览、导出取消（`canceled`）、打开数据目录等边界情况都有明确兜底。
+- **BUG 修复**
+  - 模板变量 `{{constructor}}` 等会命中 `Object.prototype` 被替换成乱码 → 改为只认自身属性，未定义的变量原样保留。
+  - `seed 0` 被当成「没填」丢失 → 统一用 `!= null` 判断；编辑弹窗清空 seed 可正确存为 `null`。
+  - 参数串采样器含空格（如 `DPM++ 2M Karras`）解析被截断 → 修正正则。
+  - 超长文本（两段几千字）生成改动清单时 LCS 表格占满内存 → 超阈值直接显示整段替换（`diff.js`）。
+  - 图片池「选文件」不限制数量、连点保存生成重复轮次、粘贴已满的池仍把图片复制进库 → 一并修复。
+  - `app.js` 所有写回数据的位置统一走 `setDB()`（自动合并待保存变量），删掉未使用的 `SLOT_LABEL / capPoolArr / capPoolEl` 等死代码；只读分享页所有快照图片地址做转义。
+- 自检：`tools/test-pools.js` 26 项、`tools/test-detail.js` 14 项、`tools/test-extra.js` 31 项全部通过；`test-edit.js`、`test-vars.js`、`test-cappool.js`、`test-trash.js`、`test-pool.js` 回归通过（`DONE` 无报错）；`node --check` 全部源码语法通过。
+
+## v0.2.11 补充模块（文字 + 文件）与右侧详情预览操作
+
+- **编辑弹窗新增「补充」**（在「改动清单」下、「备注」上）：
+  - **文字补充**：多行文字框，每个版本独立保存一份。
+  - **补充文件**：4 个格子；点空格子选文件，或把文件从资源管理器拖进格子；任意格式，单个 ≤ 50 MB，最多 4 个。
+  - 文件会**复制一份进库里**（`%APPDATA%\PromptVault 提示词库\files`，原处文件不动）；重名自动加序号（如 `notes (2).txt`），超大小 / 超数量会提示跳过原因。
+  - 已填格子显示格式角标 + 文件名（过长省略，悬停看全名与大小）；悬停点右上角 `✕` 移除，点格子可换一个文件。
+  - 点「存为新轮次」或「仅保存本轮修改」时跟着这一轮一起保存；回滚生成的新轮次也带走原轮的补充；**改动清单仍只比对提示词 / 参数**，不把补充算成改动；复制整包 / 导出素材包不自动拼补充内容。
+  - 关闭弹窗时清理这次取消 / 移除 / 更换后留在 `files` 里不再被引用的副本；启动与清空回收站时也会顺手清理。
+- **右侧只读详情再调整**：
+  - 预览区右上角新增三个按钮（针对当前页签正在看的那张图；没图时置灰）：**预览大图**（浮层大图，点空白 / `✕` / Esc 关闭）、**另存大图**（另存到电脑任意位置，库里原图不动）、**打开位置**（打开资源管理器并定位库里这张图）。
+  - 「参数 / seed」下面新增只读 **「补充」** 模块：文字补充只读展示；补充文件列出文件名与大小，**点文件名用系统默认程序打开**；没有内容时显示「这一轮没有文字补充」/「没有补充文件」。
+  - **调用区从最底挪到「补充」下面、「对比 / 回滚 / 定稿」上面**：最终顺序 顶部卡片 → 预览区（页签 + 三按钮 + 大图 + 小图条）→ 版本按钮 → 正向提示词 → 负向提示词 → 参数 / seed → 补充 → 调用区 → 对比 / 回滚 / 定稿 → 改动清单 → 变量填充 → 这轮改动有效吗 → 分享 / 导出。
+- 数据与接口：`store.js` 轮次新增 `extraText / extraFiles`（`normalizeDB` 兼容旧数据、回收站恢复补齐）；新增 `importExtraFiles / findExtraFile / cleanupOrphanFiles`；`addRound / updateRound / rollbackRound` 全程带上补充；主进程新增 `extra:pick / extra:import / extra:open / extra:gc / asset:saveAs / asset:reveal` 并透传预加载（用 `webUtils.getPathForFile` 解析拖入文件路径）。
+- 自检：`tools/test-extra.js`（新增，31 项全部通过：详情新顺序 + 三按钮 + 空补充占位、弹窗补充模块顺序与 4 空槽、选文件复制入 `files` 且原处不动 / 重名加序号 / 超 50 MB 跳过、满 4 个限制与跳过提示、移除与更换、存新轮次写盘且改动清单忽略补充、仅保存本轮原地更新且 diff 不变 / 各版本独立、回滚携带补充、只读补充展示与点文件名打开、预览大图浮层与 Esc、另存大图、打开位置、无图置灰、取消弹窗清理未引用副本、拖入导入 IPC 与 GC、复制整包不拼补充）；回归：`test-detail.js` 14 项、`test-pools.js` 26 项、`test-cappool.js`、`test-vars.js`、`test-edit.js`、`test-trash.js` 全部通过。截图：`preview/34-右侧详情-补充与预览按钮.png`、`preview/35-编辑弹窗-补充模块.png`、`preview/36-预览大图浮层.png`、`preview/37-右侧详情-只读补充与调用区.png`。
+
+## v0.2.10 右侧只读详情新结构（预览 + 只读提示词/参数 + 底部调用区）
+
+> v0.2.11 起：预览区右上角新增「预览大图 / 另存大图 / 打开位置」，参数下新增只读「补充」，调用区挪到补充下面（版本操作上面）；以下为当时说明。
+
+- **整栏自上而下**：顶部卡片（标题/备注/编辑按钮）→ **预览区**（「最终图 / 编辑图」页签 + 大图，多张成品图时有小图条切换）→ **版本按钮 R1/R2/R3…** → **正向提示词（只读 + 复制）** → **负向提示词（只读 + 复制）** → **参数 / seed（只读，参数带复制）** → 「与上一轮对比 / 回滚到此版 / 设为定稿」→ 改动清单 → 变量填充 → 「这轮改动有效吗」→ 只读分享 / 导出 / ComfyUI → **调用区（保留，放在最底）**。
+- **预览区**：默认看「最终图」（这一轮的成品图，第 1 张为主图）；这一轮有多张成品图时，大图下方出现小图条，点哪张大图换哪张，右侧标注「成品图 x / N」；切「编辑图」看这一轮的编辑图，没图时显示虚线占位「这一轮还没有成品图 / 编辑图 · 点右上角编辑去补图」。切换版本后小图索引回到第 1 张，页签保持不变。
+- **只读展示 + 复制**：正向词、负向词、参数、seed 都变成只读文字块（不再有输入框 / 变量按钮条），改词改参数统一点右上角「✎ 编辑 R{n}」进弹窗；正向词与负向词右上角各有「复制」按钮，复制时按「变量填充」里已填值替换 `{{变量}}`（没填的保留原样）；参数右上角也有「复制」，只复制参数串、不含 seed；空内容会提示没有可复制的。
+- **调用区保留在最底**：调用到工具、复制整包、依次粘贴、复制正/负词/参数、提示文字都在，仍在整栏最底部，工具切换照常生效。
+- 渲染层：`state.detailTab / detailOutIdx` 记录预览页签与选中的成品图；`detailHTML()` 重排并新增预览区与 `d-ro` 只读块；`pick-round / d-tab / d-out` 委托；`copy-pos / copy-neg / copy-params` 遇到空内容给出提示；切换线条目、版本、回滚、存为新轮次时小图索引归零。
+- 自检：`tools/test-detail.js`（新增，14 项全部通过：整栏顺序与调用区最底、默认最终图页签、只读无 textarea 仅变量输入、复制正/负词按填充替换、参数只复制参数串、多成品图小图条切换、编辑图页签显示编辑图、切 R1 整栏联动且无编辑图显示占位、最终图显示 R1 成品图、R1 对比禁用/回滚定稿可用、调用区复制整包按 R1 内容）；`test-pools.js` 26 项、`test-cappool.js`、`test-vars.js`、`test-edit.js`、`test-trash.js` 回归通过。截图：`preview/30-右侧详情-最终图.png`、`preview/31-右侧详情-成品图小图切换.png`、`preview/32-右侧详情-编辑图.png`、`preview/33-右侧详情-R1与底部调用区.png`。
+
+## v0.2.9 编辑轮次弹窗（统一完整编辑入口）
+
+> v0.2.10 起右侧只读详情重排为「预览 + 只读提示词/参数 + 底部调用区」，以下为当时说明。
+
+- **右侧详情改为只读**：去掉右侧内嵌文字编辑区与顶部 5 格小缩略图，只展示当前轮的图、提示词、参数、调用区、版本操作、改动清单、变量填充与「这轮有效吗」。右上角新增 **「✎ 编辑 R{n}」** 按钮；素材包卡片上的「编」也打开同一个弹窗，编辑入口统一。
+- **完整编辑弹窗**（自上而下）：成品图池（8 格，可加候选/移除/粘贴/预览）→ 版本按钮 R1/R2… → 附图片池（8 格，第 1 张编辑图、第 2 张起参考图）→ 正向提示词 + 变量快捷条 → 负向提示词 + 变量快捷条 → 参数 / seed → 调用区 → （R2 起）对比 / 回滚 / 设为定稿 + 改动清单 → 备注 → 底部固定「取消 / 仅保存本轮修改 / 存为新轮次（自动对比）」。
+- **调用区在弹窗内真实可用**：选工具、复制整包、依次粘贴队列、复制正向词 / 负向词 / 参数，都按**弹窗当前未保存的编辑内容**（并合并主线已填变量）生成，不必先保存。
+- **版本切换**：弹窗内点 R1/R2…，整块素材连同图片池、文字、调用区一起换成该版本；右侧背景详情也同步选中该版本并滚动到对应位置；未保存的改动会直接放弃并 toast 提示「未保存的改动已放弃」。**R1 隐藏**对比 / 回滚 / 定稿与改动清单，只显示「R1 是首版，没有上一轮可对比」；R2 及以后显示与上一版的对比摘要与改动清单按钮。
+- **存为新轮次**：文本与图片池一次写入（`round:add` 的 `pools`），自动跟当前版对比，随后弹窗切到新轮次；**仅保存本轮修改**：原地更新文本、参数、seed、备注与图片池（`round:update` 的 `pools`），不新增记录。
+- **旧图片池小弹窗废弃**：v0.2.8 的点缩略图小窗已移除，统一从编辑弹窗里改图片池。
+- 数据层：`store.applyPools` 抽出复用；`addRound / updateRound` 支持 `pools` 字段一次写盘；新增 `roundWithOverride`，`pkg:build / pkg:queue`（`pv.pkgBuild / pv.pkgQueue`）支持第三参 `override` 按未保存内容拼包。
+- 自检：`tools/test-pools.js`（重写为 v0.2.9 综合自检：详情只读无编辑区/无缩略图槽、卡片「编」与「✎ 编辑」入口、弹窗顺序与回填、R1 隐藏版本操作/改动清单、R2+ 显示对比并同步背景详情、弹窗内加图、存为新轮次 / 仅保存本轮修改写盘、未保存切版本提示并重置、调用区按未保存内容复制与依次粘贴、弹窗内定稿与回滚、旧小窗与提示残留已清除、快速捕获模式不受影响）26 项全通过；`test-cappool.js`、`test-vars.js`、`test-edit.js`、`test-trash.js` 回归通过。截图：`preview/25-编辑弹窗-R1无对比.png`、`preview/26-编辑弹窗-R2与对比.png`、`preview/27-编辑弹窗-存为新轮次.png`、`preview/28-编辑弹窗-打开状态.png`、`preview/29-详情只读.png`。
+
+## v0.2.8 图片池编辑入口（点缩略图改参考图 / 编辑图 / 成品图）
+
+> v0.2.9 起该图片池小弹窗已废弃，图片池统一在「编辑轮次弹窗」里修改，以下为历史说明。
+
+- **详情右上角三张图都能点**：点参考图、编辑图、成品图的缩略图，会弹出「编辑图片池 · R{n}」窗口（复用快速捕获弹窗，但只显示**成品图池**和**附图片池**，文字 / 参数 / 文件夹都隐藏，避免误以为改了提示词）。
+- **窗口里怎么改**：点空格选文件（可多选）、点「剪贴板」贴图、`Ctrl+V` 也能贴到当前目标池、右上角 `✕` 移除，悬停放大预览；附图片池第 1 格是编辑图、第 2 格起是参考图，成品图池第 1 格是主成品图。
+- **保存后立即写回当前轮次**：只更新 `slots`（`outputs/output`、`product`、`refs/ref`），提示词、参数、diff、收藏等都不受影响；点「取消」不保存。原来槽位右上角的「换 / 贴 / ＋」快捷按钮和拖出图片仍然保留。
+- 数据层：新增 `store.setRoundPools(roundId, { outputIds, poolIds })`（去重、校验素材存在、按上限截断、内容无变化不写盘）；新增 IPC `round:setPools` 与 `pv.roundSetPools`。
+- 自检：`tools/test-pools.js`（点成品图槽弹出图片池窗口、文字字段隐藏、附图片池加 2 张 / 成品图池加 1 张、保存后 slots 与磁盘一致、点编辑图槽聚焦附图片池并让原第 1 张参考图顶替编辑图、点参考图槽后取消不改数据、空槽仍走原选图逻辑、新建捕获模式复位）通过；`test-cappool.js`、`test-vars.js`、`test-edit.js`、`test-trash.js` 回归通过。截图：`preview/23-图片池编辑弹窗.png`、`preview/24-图片池保存后详情.png`。
+
+## v0.2.7 删除素材包与防误删（回收站）
+
+- **素材包卡片右上角新增红色「删」按钮**（在「编」和 ★ 旁边）：点击删除**整条素材包**（主线 + 全部轮次 + 变量 + 收藏 + 关联分享快照），不是只删当前轮。
+- **删除前必须输入「删除」两个字**才会点亮确认按钮；弹窗默认焦点在「取消」，Esc / 点空白处都算取消，从源头挡住手滑。弹窗会写清楚要删的标题、轮数、文件夹。
+- **回收站**：侧边栏新增「回收站」入口（带计数）。删除后整条移入回收站，可点「恢复」原样回到列表；也可以「彻底删除」或「清空回收站」（同样要输入「删除」确认）。回收站条目保留 30 天，超期在启动时自动彻底清理。
+- **库内图片处理**：移入回收站时图片副本先跟着保留（保证能完整恢复）；「彻底删除 / 清空回收站」时才清理**库里**不再被任何项目引用的素材副本（`assets` 原图 + `thumbs` 缩略图，仍被别处用到的会保留）。用户电脑里导入前的**原处文件从头到尾不会被动**。
+- 数据层：`trashLine / trashRestore / trashPurge / trashEmpty / trashExpire / cleanupOrphanAssets`（`data.json` 新增 `trash` 字段，兼容旧数据自动补齐）；新增 IPC `line:delete`、`trash:restore`、`trash:purge`、`trash:empty` 与对应 `pv.*` 桥接。
+- 自检：`tools/test-trash.js`（「删」按钮 → 弹窗默认禁用/焦点在取消 → 只输「删」不亮、输「删除」才亮、Esc 取消不删 → 删除后整条进回收站且卡片消失 → 重载持久化 → 回收站视图有封面与恢复/彻底删除 → 恢复后轮次/封面/选中都回来 → 再删后彻底删除但需输入确认 → 库内图片副本被清理、其他与种子原处文件仍在 → 删两条后清空回收站也需确认 → 磁盘校验）通过；`test-cappool.js`、`test-vars.js`、`test-edit.js` 回归通过。截图：`preview/19-删除确认弹窗.png`、`20-回收站视图.png`、`21-恢复后回到列表.png`、`22-彻底删除后回收站.png`。
+
+## v0.2.6 编辑入口
+
+- **Inbox 暂存卡片新增「编辑」按钮**：打开同一个快速捕获弹窗并回填该条暂存（标题、正向/负向词、成品图池、附图片池、出图工具、文件夹），弹窗标题变为「编辑暂存」、保存按钮变为「保存修改」；保存走 `inbox:update` 原地更新同一条记录（不新增、不改 id / 创建时间），图片池照样支持选图 / 剪贴板 / 变量按钮 / 移除；关掉再点「快速捕获」自动回到新建状态。
+- **素材包卡片右上角新增「编」按钮**（橙色圆钮，在 ★ 旁边）：点击直接选中该素材包并把右侧滚动到「编辑 R{n}」编辑区、焦点落在正向词框；没有轮次的卡片会提示先去 Inbox 转为素材包。
+- 数据层：`store.updateInbox(id, patch)`（校验未处理、正文非空、图片池按上限 8 与素材库存在性过滤、写盘原子落盘）；新增 IPC `inbox:update` 与 `pv.inboxUpdate`。
+- 自检：`tools/test-edit.js`（新建捕获 → Inbox 编辑按钮 → 回填校验 → 改标题 / 用变量按钮替换 `{}` 为 `{{编辑图}}` / 换文件夹 / 移除参考图 → 保存后仍是同一条且落盘更新 → 再次打开新建不残留编辑态 → 转素材包 → 卡片「编」→ 焦点进编辑区 → 改词存新轮次后再次进入）通过；`test-cappool.js` / `test-vars.js` 回归通过。
+
+## v0.2.5 提示词框常用变量快捷按钮
+
+- 「正向提示词」输入框（快速捕获弹窗 + 详情编辑区，详情负向词也有）下方新增一排常用变量按钮：**编辑图、参考图、图1 ～ 图8**（`{{编辑图}}` `{{参考图}}` `{{图1}}`…`{{图8}}`，与现有 `{{变量}}` 语法一致）。
+- 用法：**在提示词框里选中要替换的词 → 点变量按钮 → 选中的字被替换成 `{{变量}}`**；没选中时在光标处插入；提示词框未聚焦且无选区时追加到末尾。按下按钮不会丢焦点/选区，替换后自动触发输入事件。
+- 存入 Inbox → 转为素材包后，提示词里出现的变量（`{{编辑图}}` 等）会自动登记到主线「变量填充」面板，可继续填值；复制 / 导出时按填好的值替换。
+- 「仅保存本轮修改」时新增的变量也会同步登记到主线变量（之前只有「存为新轮次」/ Inbox 转正才登记）。
+- 自检：`tools/test-vars.js`（选词替换、选中 `{}` 替换、光标插入、存 Inbox、转素材包后变量面板、详情编辑器替换 + 保存登记、变量填充生效）通过；`tools/test-cappool.js` 回归通过。
+
+## v0.2.4 性能与稳定性优化（功能不变）
+
+- **渲染层索引缓存**：素材 / 主线 / 轮次 / 轮次分组 / 搜索文本 全部懒建 Map，按 DB 引用自动失效；`id` 查找由 O(n) 遍历降为 O(1)，轮次分组与搜索文本每条只算一次。
+- **搜索与变量防抖**：搜索框输入 120ms 防抖（清空立即刷新）；语义搜索同义词每次查询只展开一次；变量输入按主线独立防抖 420ms，不再逐键写盘 / 整页重绘。
+- **减少无效写盘**：轮次 / 槽位 / 收藏 / 定稿 无实际变化时不写 `data.json`；变量、批量导入素材合并为一次落盘。
+- **原子写加固**：`writeFileAtomic` 写入 `.tmp` 后重命名（最多 3 次重试，失败降级直写）；损坏的 `data.json` 自动备份为 `data.json.corrupt-<时间戳>` 并用种子数据自愈；素材入库异常统一收口为容错结果。
+- **主进程加固**：所有 IPC 统一 try/catch 兜底，单次失败不再拖垮窗口；修复悬浮球拖拽 `setInterval` 缺间隔导致的空转与拖拽静止时的无效 `setPosition`；窗口显示 / 隐藏防卡死兜底；托盘图标改用静态资源不再截屏。
+- **安全加固**：新增 `share-preload.js`，只读分享页仅暴露 `shareGet / copy` 两个最小接口；禁止页面打开新窗口、禁止跳转到非本地页面、禁止 webview 注入；渲染层删除未使用的 IPC 通道。
+- **BUG 修复**：封面素材缺失时渲染崩溃；主线无轮次时崩溃；`saveNewRound` 忽略 seed / model 变更导致无法保存；变量防抖丢最后一次输入；隐藏动画定时器竞态；导出 / 模板遇到未知工具名报错；分享快照缺 `images` 字段崩溃。
+- **自检**：`tools/test-cappool.js` 全链路回归通过（8 格图片池、快速捕获、Inbox 转正、持久化、分享、导出）。
+
+## v0.2 本轮做了什么
+
+| 能力 | 状态 | 说明 |
+|---|---|---|
+| 本地 JSON 持久化 | 已落盘 | 每次写操作（捕获、存轮次、回滚、改槽位、变量、收藏、分享）立即原子写入 `data.json`，重启 / 刷新后仍在 |
+| Inbox 快速捕获 | 已落盘 | 标题、成品图池（最多 8 张）、正 / 负向词、出图工具、归属文件夹、附图片池（编辑图 + 参考图，最多 8 张），可 **选文件** 或 **从剪贴板取图**；入库即写入，Inbox 里的每一条都能「转为素材包」成一条主线的 R1 |
+| 轮次（素材包）与自动继承 | 已实现 | 主线 → 多个轮次；新建轮次默认继承上一轮的参考图 / 编辑图 / 成品图槽位，只改要改的 |
+| 轮次对比 + 改动清单 | 已实现 | 保存即与上一轮自动比对：片段级 diff（中英文标点切片段），结果分为 **新增 ＋ / 删除 － / 调整 ～**，并逐条标注优化方向 |
+| 优化方向分类 | 规则词库 | 8 个维度：主体、材质、光线、色彩、构图、背景、风格、规避项（负向）；参数变化（ar / steps / cfg / sampler / seed / stylize）单列为「参数」 |
+| 版本回滚 | 已落盘 | 选中历史轮次点「回滚到此版」→ 复制其词与素材生成新轮次（标注「回滚自 R{n}」），历史不丢 |
+| 定稿 / 有效·无效 | 已落盘 | 每轮可设「定稿」、可标「改动有效 ↑ / 无效 ↓」，轮次标签上有角标 |
+| 多工具调用 | 已实现 | 豆包、GPT/CODEX、即梦、LIBLIB、ComfyUI、SD、MJ 七种一键「复制整包」；「依次粘贴」把正 / 负 / 参数拆成队列连续粘 |
+| 素材槽 | 已实现 | 5 格：正面词、反面词、参考图（可多张，角标 ×N）、编辑图、成品图（可多张候选，角标 ×N）；参考图 / 成品图都支持「换」整体替换、「贴」追加剪贴板图、「＋」多选追加；图片槽可拖出到网页 / PS / ComfyUI（`startDrag`） |
+| 导出只读 HTML | 已实现（单文件） | 底部「导出只读 HTML（锁定 Rn）」把当前轮冻结成单文件 HTML（图片内嵌、变量已替换、无外链无脚本），发给别人用浏览器直接打开；旧版 `shares` 快照数据仍保留可读 |
+| 导出素材包 | 已实现 | 选文件夹 → 生成 `PV_{标题}/R{n}/`（prompt.txt、negative.txt、params.txt、调用包.txt、meta.json、`output` / `output-2`…成品图、`product` 编辑图、`ref` / `ref-2`…参考图）+ `line.json` 全量备份 |
+| ComfyUI 工作流 | 已实现（模板） | 导出最小文生图工作流 JSON（写入正向词、负向词、宽高、seed、步数、CFG、采样器），自动复制到剪贴板；**模型节点是默认 SD1.5 文件名，第一次用请换成你自己的 Checkpoint** |
+| 变量填充 `{{产品}}` | 已实现 | 右侧默认折叠成一行（显示已填 x/N），点开填写；复制 / 导出 / 分享时按主线变量自动替换，输入后自动保存 |
+| 快速捕获 · 成品图池 + 附图片池（v0.2.3） | 已实现 | 弹窗两个 8 格图片池：**正向提示词上方 = 成品图池**（第 1 张为主成品图，其余为候选）；**下方 = 附图片池**（第 1 张编辑图，第 2–8 张参考图，产品图也算参考图）。每池头部都有「选文件（可多选）」「剪贴板」；点空格也能选；右上角 `✕` 移除；悬停放大预览；重复自动跳过。`Ctrl+V` 贴图进「粘贴目标池」（头部有 `Ctrl+V 贴这里` 标记，点哪个池就切到哪个池，开窗默认成品图池；焦点在文字框里时纯文字照常粘贴，剪贴板是图片才会进池）。Inbox 列表显示「已附图片：成品图 N 张 · 编辑图 1 张 + 参考图 M 张」+ 缩略图条（成品图在前，主图橙框）；转素材包后：成品图池 → 成品图槽（`slots.outputs[]`，首张为 `slots.output`），编辑图 → 编辑图槽，其余 → 参考图槽（`slots.refs[]`）；详情、导出、分享快照、继承、回滚全部同步多张成品图 |

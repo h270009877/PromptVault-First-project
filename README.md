@@ -1,0 +1,200 @@
+# PromptVault 提示词库
+
+> 面向电商 / 视觉设计师的 **AIGC 提示词与素材包管理桌面应用**（Electron · Windows · 本地优先）。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Windows](https://img.shields.io/badge/Platform-Windows%20x64-0078D6)
+![Electron](https://img.shields.io/badge/Electron-45-47848F)
+
+PromptVault 把一个「主线」每次出图迭代存成一个**轮次（素材包）**：正向提示词、负向提示词、成品图（可多张候选）、编辑图、参考图、参数与 seed 全部收在一起；改词后自动与上一轮比对生成「改动清单」，并按豆包 / GPT / 即梦 / LIBLIB / Stable Diffusion / Midjourney / ComfyUI 的调用格式拼好，一键复制。
+
+核心形态：**桌面常驻悬浮球 → 点击弹出主界面**；桌面右侧常驻一个 48px 小圆球，随时唤出。
+
+![主界面](preview/01-主界面.png)
+
+> 示例成图是用 AIGC 生成的小家电实拍风样片，仅用于演示；你自己的图片会**复制进库**保存，素材槽支持随时「换 / 贴 / 拖入」。
+
+## 功能特性
+
+- **轮次版本与自动比对**：每次修改产生 R1 → R2 → … 新轮次，自动生成中文改动清单（`改动 2 处（＋2）· 光线 1 · 色彩 1`）；支持与上一轮对比、回滚、定稿、有效 / 无效标记。
+- **快速捕获（Inbox）**：`Ctrl+N` 打开捕获弹窗，成品图池（8 格，主图 + 候选）与附图片池（编辑图 + 参考图）支持剪贴板粘贴、多选文件、拖入；先入 Inbox，再一键「转为素材包」。
+- **大图预览悬浮工具栏（v0.6.0）**：打开大图后图片正上方出现工具栏——旋转（每次顺时针 90°）、裁切（拖框 + 四角手柄）、缩放三件套（缩小 / 百分比 / 放大 / 适合 / 1:1）、另存为、离线 OCR（Optical Character Recognition，光学字符识别）、打开位置、还原。
+- **离线 OCR**：识别图里的中英文文字并自动复制到剪贴板；采用 [RapidOCR](https://github.com/RapidAI/RapidOCR) 的 Node.js 实现 `rapidocr-node` 与 PP-OCRv4 mobile 模型（Apache-2.0，可免费商用），模型约 16 MB **随程序内置，不联网下载**。
+- **素材库管理**：文件夹（多级命名分组）、标签（可重命名 / 删除 / 恢复）、关键词与语义同义词搜索、回收站（恢复 / 彻底删除）、变量模板（`{{编辑图}}` 等快捷填充）。
+- **导出与分享**：导出素材包、导出 ComfyUI 工作流 JSON、生成单文件只读 HTML 快照（图片内嵌，别人用浏览器直接打开）。
+- **可选团队同步**：指向团队共享文件夹（局域网 / 网盘同步盘）读写同步包，纯本机读写、不联网；默认关闭自动上传。
+- **数据安全**：所有数据在程序目录的 `PromptVault-data/` 内；原子写入、每日备份（保留 7 份）、损坏自愈、写入失败明确提示；**运行期不往程序目录外写文件**。
+- **纯本地、零遥测**：没有后端账号、没有统计上报；除「打开来源链接」调用系统浏览器外不发起网络请求。
+
+## 界面速览
+
+| 大图预览悬浮工具栏 | 裁切模式 |
+|---|---|
+| ![悬浮工具栏](preview/v0.6.0-01-toolbar.png) | ![裁切模式](preview/v0.6.0-02-crop.png) |
+
+| 轮次对比 | 快速捕获 |
+|---|---|
+| ![轮次对比](preview/02-轮次对比.png) | ![快速捕获](preview/11-快速捕获-成品图池与预览.png) |
+
+| 依次粘贴 | 只读分享快照 |
+|---|---|
+| ![依次粘贴](preview/03-依次粘贴.png) | ![只读分享快照](preview/06-只读分享快照.png) |
+
+更多截图见 [`preview/`](preview/) 目录（含悬浮球、Inbox、编辑弹窗、回收站等各版本界面）。
+
+## 快速开始
+
+### 直接使用（Windows 免安装目录版）
+
+1. 到 [Releases](../../releases) 下载 `PromptVault-<版本>-免安装目录版.zip` 并完整解压到任意可写文件夹（如 `D:\Apps\` 或桌面）。
+2. 双击文件夹里的 `PromptVault.exe`，桌面右侧出现悬浮球，单击弹出主界面。
+3. 首次运行 Windows 可能提示「已保护你的电脑」——点「更多信息 → 仍要运行」（本项目未购买代码签名证书，属正常提示）。
+4. 数据就在同目录的 `PromptVault-data/` 里；升级或换电脑时整个文件夹一起复制即可。
+
+> 要求：Windows 10 / 11（x64）。请勿只把 `PromptVault.exe` 单独拖走，它依赖同目录的 `resources/`、`locales/` 等文件。
+
+### 从源码运行
+
+需要 Node.js 22 或更高版本（Windows x64）：
+
+```bash
+git clone <你的仓库地址> prompt-vault
+cd prompt-vault
+npm ci
+npm start          # 启动软件；也可双击项目根目录的 启动PromptVault.bat
+```
+
+打包为免安装目录版（输出在 `dist/`）：
+
+```bash
+npm run dist       # electron-builder --win dir --x64
+```
+
+## 大图预览悬浮工具栏
+
+在右侧详情点「预览大图」打开图片后，图片正上方出现一条胶囊形悬浮工具栏（鼠标悬停有文字说明）：
+
+| 按钮 | 作用 | 快捷键 |
+|---|---|---|
+| 旋转 | 每点一次**顺时针旋转 90°**（转满 4 次回到原图方向） | `R` |
+| 裁切 | 进入裁切模式：在图上拖出保留区域，拖四角手柄调大小、框内拖动移动，点「确认裁切」生效 | `C` |
+| − / 百分比 / ＋ | 缩放三件套：缩小、显示当前百分比、放大；滚轮以**鼠标指针位置为锚点**缩放（10%–800%） | `-` / `+` |
+| 适合 | 整张图完整显示（恢复「适合窗口」） | `0` |
+| 1:1 | 按原始像素显示，适合检查细节 | `1` |
+| 另存为 | 弹出系统保存窗口，自己选位置另存（PNG / JPEG；默认落在 `PromptVault-data/exports/`） | — |
+| OCR 识别 | 离线识别图中文字并**复制到剪贴板**（有旋转 / 裁切时识别当前画面） | — |
+| 打开位置 | 打开图片所在文件夹并选中文件 | — |
+| 还原 | 放弃旋转 / 裁切，恢复库里原图（做过编辑才出现） | — |
+
+- **原图永远不动**：旋转、裁切只在预览内存中生效，不写回素材库；要保留结果请用「另存为」。没编辑直接另存，就是把原图原样复制到你选的位置。
+- **缩放与翻页互不打扰**：只有处于「适合」状态时左右才出现上一张 / 下一张热区；放大或 1:1 后热区收起、改为按住拖动平移；双击图片在「适合」与「1:1」间切换。
+- **裁切模式**：周围压暗、只亮出选框，右下角实时显示裁切后的像素尺寸；裁切中 `←` `→` 不翻页，`Esc` 先退出裁切（再按一次才关闭大图），`Enter` 等于确认裁切。
+- 出现过的临时改动在切图或关闭预览后不保留；OCR 结果只写入剪贴板，不写入数据库。
+
+## 使用指南
+
+**三步工作流**：
+
+1. **进**：`Ctrl+N` → 成品图池贴成品图 → 填正向词 / 负向词 → 附图片池贴编辑图 / 参考图 → 存入 Inbox → 「转为素材包」成为 R1 → 需要时再补图片槽（参考图上限 7、成品图上限 8）。
+2. **用**：右侧「调用到」选工具 → 「复制整包」；或「依次粘贴」按进度条 `Ctrl+Shift+V` 逐个粘贴；图片槽按住可直接拖进目标软件。
+3. **改**：编辑弹窗改词 → 「存为新轮次（自动对比）」→ 查看改动清单 → 对比弹窗决定「选为定稿」或「回滚」。
+
+**快捷键**：
+
+| 键 | 作用 |
+|---|---|
+| `Ctrl+N` | 快速捕获 |
+| `Ctrl+K` | 聚焦搜索 |
+| `Ctrl+Shift+V` | 依次粘贴队列的下一项（焦点不在输入框时） |
+| `Ctrl+Alt+Space` | 全局唤起 / 收起主界面 |
+| `Esc` | 关弹窗 → 结束队列 → 收起主界面 |
+| `R` / `C` / `+` `-` / `0` / `1` / `Enter` | 大图预览：旋转 / 裁切 / 缩放 / 适合 / 1:1 / 确认裁切 |
+
+**调用格式**（`src/templates.js`）：
+
+| 工具 | 复制整包的内容 | 依次粘贴队列 |
+|---|---|---|
+| 豆包 | 一段对话式描述：画面 + 不要出现 + 要求 | 整包（1 项） |
+| GPT / CODEX | 指令式：请生成一张电商产品图 + 画面 + 避免 + 参数 | 整包（1 项） |
+| 即梦 | `正向提示词：… 负向提示词：… 参数：比例 3:4 · …` | 正向词 / 负向词 / 参数（3 项） |
+| LIBLIB / SD | `Prompt:` / `Negative prompt:` / `Steps: .., CFG scale: .., Sampler: .., Size: WxH, Seed: ..` | 正向 / 负向 / 参数行（3 项） |
+| Midjourney | `正向词 + 参数串`，负向自动并入 `--no a, b` | 整包（1 项） |
+| ComfyUI | 选 ComfyUI 后点「导出工作流」：导出 JSON 并复制到剪贴板（可粘贴到画布） | 正向词 / 负向词 / 参数 |
+
+## 数据与隐私
+
+- 数据固定保存在**程序所在文件夹**的 `PromptVault-data/`（开发环境为项目根目录下同名目录）：
+  - `data.json`：总账 / 索引（文件夹、主线摘要、素材索引、Inbox、分享快照、回收站指针）；
+  - `library/packs/<素材包ID>/pack.json`：单个素材包的完整档案（轮次、提示词、参数、改动清单）；`library/manifest.json`：轻量清单；`library/trash/`：回收站；
+  - `assets/images`、`assets/thumbs`：入库原图与缩略图（按哈希前两位分桶）；`files/`：补充文件副本；`exports/`：默认导出与另存位置。
+- 详细数据结构、模块划分与 IPC 通道见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+- **不联网**：OCR 模型与运行时全部内置；软件运行不发网络请求、不做遥测；「团队同步」只读写你配置的共享文件夹。
+- 备份 / 换电脑：退出软件后复制整个 `PromptVault-data/`（或整个程序文件夹）即可。
+
+## 项目结构
+
+```
+prompt-vault/
+├── package.json / package-lock.json
+├── README.md · CHANGELOG.md · LICENSE · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
+├── THIRD-PARTY-NOTICES.md     # 第三方开源组件声明（自动生成）
+├── eslint.config.mjs          # ESLint（代码检查）扁平配置
+├── 启动PromptVault.bat         # 开发目录启动脚本（Windows）
+├── docs/                      # 架构文档、历史归档
+├── assets/                    # 应用图标、演示种子素材（seed）
+├── preview/                   # 界面截图（README 引用）
+├── tools/                     # 自检脚本、打包验证、测试夹具、声明生成脚本
+└── src/
+    ├── main.js                # 主进程：窗口 / 托盘 / 快捷键 / IPC / 文件夹对话框
+    ├── preload.js             # window.pv：白名单 IPC 桥（统一错误信封）
+    ├── share-preload.js       # 只读分享页的最小权限桥
+    ├── store.js               # 本地 JSON 库：读写 / 备份 / 自愈 / 回收站 / 同步 / 导出
+    ├── datadir.js             # 数据目录定位与旧数据只读迁移
+    ├── diff.js                # 中文片段级差异对比 + 改动方向规则
+    ├── templates.js           # 各工具调用模板与 ComfyUI 工作流
+    ├── imgedit.js             # 预览内旋转 / 裁切 / 编码（Electron nativeImage）
+    ├── ocr.js                 # 离线 OCR 引擎封装（rapidocr-node 懒加载单例）
+    ├── ocr-models/            # PP-OCRv4 mobile 模型与 Apache-2.0 许可文本
+    └── renderer/              # 界面层：index.html / app.css / app.js 等（无打包器）
+        ├── ball.html / ball.js         # 悬浮球
+        ├── share.html / share.js       # 只读分享页
+        ├── keywords.js / search-core.js / collect-core.js
+        └── splitter/                   # 内嵌「提示词拆解台」（pvsplitter:// 本地协议）
+```
+
+## 开发与测试
+
+```bash
+npm run lint         # ESLint 静态检查
+npm run test:unit    # 纯 Node 单元测试（几秒）
+npm test             # 全量自检（Electron 真实窗口 + Node 单测，约 15 分钟）
+npm test -- v060     # 只跑文件名含 v060 的自检
+npm run notices      # 依赖变化后重新生成 THIRD-PARTY-NOTICES.md
+npm run dist         # 打包 Windows x64 免安装目录版
+```
+
+- 自检脚本在 `tools/` 下，**每次使用系统临时目录里的独立数据目录与隔离同步目录**，不碰你正在用的 `PromptVault-data/`；完整日志写到 `tools/_run-all.log`。
+- 打包产物验证（可选）：`node tools/verify-ocr-packaged.js`（打包后 EXE 内 OCR 端到端）、`node tools/verify-containment.js`（程序目录外零写入）。
+- 开发约定、提交规范与 PR 清单见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 已知限制
+
+- 仅提供 Windows x64 打包目标；未做安装版（NSIS）、未签名、未做自动更新。
+- 语义搜索是「同义词表 + 命中打分」，不是向量检索；改动方向判定基于关键词规则。
+- OCR 对复杂排版、手写体、艺术字识别率会下降。
+- 导出 ComfyUI 工作流是最小文生图模板（Checkpoint → CLIP 编码 ×2 → EmptyLatentImage → KSampler → VAE 解码 → 保存图像），图片槽尚未自动接成 LoadImage 节点；模型节点需替换为常用 Checkpoint。
+- 未做：提示词交易市场、自动调用生图接口、团队权限、以图搜图、素材删除界面。
+
+## 贡献
+
+欢迎提交 Issue 与 Pull Request！请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [行为准则](CODE_OF_CONDUCT.md)。安全问题请按 [安全策略](SECURITY.md) 私下报告，不要公开 Issue。
+
+## 许可证
+
+本项目以 [MIT 许可证](LICENSE) 开源。内置或依赖的第三方组件（Electron、RapidOCR / rapidocr-node、sharp、onnxruntime-node 等）遵循各自许可证，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `src/ocr-models/` 下的许可文本。
+
+## 致谢
+
+- [Electron](https://www.electronjs.org/)
+- [RapidOCR](https://github.com/RapidAI/RapidOCR) · [rapidocr-node](https://github.com/OSpoon/RapidOCRNode) · PaddleOCR（PP-OCRv4 模型）
+- [sharp](https://github.com/lovell/sharp)

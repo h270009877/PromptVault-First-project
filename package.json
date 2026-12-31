@@ -1,0 +1,89 @@
+{
+  "name": "prompt-vault",
+  "productName": "PromptVault 提示词库",
+  "version": "0.6.0",
+  "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
+  "license": "MIT",
+  "author": "PromptVault contributors",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "electron",
+    "aigc",
+    "prompt-manager",
+    "prompt-vault",
+    "ocr",
+    "rapidocr",
+    "素材管理",
+    "提示词库",
+    "电商设计"
+  ],
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "lint": "eslint .",
+    "test": "node tools/run-all.js",
+    "test:unit": "node tools/unit-core.mjs",
+    "test:all": "node tools/run-all.js",
+    "notices": "node tools/gen-third-party-notices.mjs",
+    "dist": "electron-builder --win dir --x64",
+    "dist:dir": "electron-builder --win dir --x64",
+    "dist:portable": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "10.17.0",
+    "globals": "17.15.1"
+  },
+  "build": {
+    "appId": "com.promptvault.desktop",
+    "productName": "PromptVault 提示词库",
+    "executableName": "PromptVault",
+    "artifactName": "PromptVault-${version}-portable.exe",
+    "copyright": "Copyright © 2026 PromptVault contributors",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/seed/**/*",
+      "assets/icon.ico",
+      "assets/icon.png",
+      "package.json",
+      "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
+      "!node_modules/@img/sharp-wasm32/**"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**",
+      "node_modules/sharp/**",
+      "node_modules/@img/**",
+      "src/ocr-models/**"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "PromptVault-${version}-portable.exe"
+    }
+  },
+  "dependencies": {
+    "rapidocr-node": "0.3.4"
+  }
+}

@@ -1,0 +1,58 @@
+name: 问题报告
+description: 反馈软件行为与预期不一致的缺陷
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量填清楚，方便快速定位。**不要在这里贴个人素材、账号或密钥。**
+        如果涉及安全漏洞，请改用仓库 Security 页的「Report a vulnerability」私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: 软件版本
+      description: 界面左上角或「设置」里可见，例如 0.6.0
+      placeholder: "0.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - 其他（请在下方说明）
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望发生什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 按顺序写清楚每一步，例如「1. 打开详情 → 2. 点预览大图 → 3. 点裁切…」
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息（可选）
+      description: 截图、报错文字、日志（`PromptVault-data/logs` 内）、是否使用了同步 / OCR / 大图工具栏等
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已在 Issues 中搜索过，没有重复报告
+          required: true

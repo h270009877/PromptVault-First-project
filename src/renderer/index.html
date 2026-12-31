@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src pvsplitter:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; media-src 'none'" />
+<title>PromptVault 提示词库</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div class="frame">
+  <div class="app" id="app">
+
+    <!-- ================= 自定义标题栏 ================= -->
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
+        </span>
+        <b class="brand-name">PromptVault</b>
+        <span class="brand-tag">提示词库 v0.6.0</span>
+      </div>
+      <div class="tb-mid">
+        <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
+      </div>
+      <div class="tb-right">
+        <!-- v0.4.5 分组收集入口：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获 -->
+        <button class="tb-collect" id="btnCollect" type="button" title="分组收集：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M11.5 9v5M9 11.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span>分组收集</span>
+        </button>
+        <span class="kbd-hint">Ctrl+Alt+Space 唤起</span>
+        <button class="tb-btn" id="btnHotkeys" title="快捷键速查（?）" aria-label="快捷键速查">
+          <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3.2" width="12" height="8.4" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5 6.2h.01M7.2 6.2h.01M9.4 6.2h.01M11.4 6.2h.01M5.4 8.7h5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tb-btn" id="btnSettings" title="参数设置（素材包 / 定稿 / Inbox 暂存 行间距）" aria-label="参数设置">
+          <svg viewBox="0 0 16 16" fill="none"><path d="M2.4 4.6h6.2M11.4 4.6h2.2M2.4 8h1.4M6.2 8h7.4M2.4 11.4h5M10.2 11.4h3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="4.6" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="4.9" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="8.9" cy="11.4" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <button class="tb-btn" id="btnHide" title="收起到桌面悬浮球（Esc）">
+          <svg viewBox="0 0 16 16"><path d="M3 8h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tb-btn danger" id="btnQuit" title="退出 PromptVault">
+          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="body">
+
+      <!-- ================= 左侧导航 ================= -->
+      <aside class="sidebar">
+        <button class="tool-entry" id="btnSplitter" type="button" title="打开内嵌的「提示词拆解」工具：把一段提示词拆成可编辑的小片段，改完合并回填">
+          <span class="te-ico">
+            <svg viewBox="0 0 16 16" fill="none"><path d="M2.5 8h2.8M5.3 8l3.2-3.2h3.2M5.3 8l3.2 3.2h3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.9" cy="4.8" r="1.3" stroke="currentColor" stroke-width="1.2"/><circle cx="12.9" cy="11.2" r="1.3" stroke="currentColor" stroke-width="1.2"/></svg>
+          </span>
+          <span class="te-text"><b>提示词拆解</b><small>拆段编辑 · 合并回填</small></span>
+          <span class="te-go">→</span>
+        </button>
+
+        <button class="capture-btn" id="btnCapture">
+          <span class="plus">+</span>
+          <span>快速捕获</span>
+          <kbd>Ctrl N</kbd>
+        </button>
+
+        <nav class="nav" id="nav">
+          <button class="nav-item" data-view="inbox">
+            <span class="ni-ico">
+              <svg viewBox="0 0 16 16"><path d="M2.5 9.2 4.2 3.5h7.6l1.7 5.7v3.3H2.5V9.2Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="M2.5 9.2h3.2l.8 1.6h3l.8-1.6h3.2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Inbox 暂存</span>
+            <em class="nav-badge" id="inboxBadge">0</em>
+          </button>
+          <button class="nav-item active" data-view="all">
+            <span class="ni-ico">
+              <svg viewBox="0 0 16 16"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg>
+            </span>
+            <span>全部素材包</span>
+            <em class="nav-count" id="allCount">0</em>
+          </button>
+          <button class="nav-item" data-view="final">
+            <span class="ni-ico">
+              <svg viewBox="0 0 16 16"><path d="M8 2.2l1.8 3.7 4.1.6-3 2.9.7 4.1L8 11.6l-3.6 1.9.7-4.1-3-2.9 4.1-.6L8 2.2Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
+            </span>
+            <span>定稿</span>
+            <em class="nav-count" id="finalCount">0</em>
+          </button>
+          <button class="nav-item" data-view="trash">
+            <span class="ni-ico">
+              <svg viewBox="0 0 16 16"><path d="M2.8 4.6h10.4M6.2 4.6V3.2h3.6v1.4M4 4.6l.6 8.2c.05.6.55 1 1.15 1h4.5c.6 0 1.1-.4 1.15-1l.6-8.2M6.6 7v4.2M9.4 7v4.2" stroke="currentColor" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>回收站</span>
+            <em class="nav-count" id="trashCount">0</em>
+          </button>
+        </nav>
+
+        <!-- v0.4 周统计：本周（周一 00:00 起）新增素材包 / 轮次 / 图片 -->
+        <div class="side-sec week-sec" id="weekSec">
+          <div class="side-head"><span>本周</span><em class="week-range" id="weekRange" title="按本机时间，从本周一 00:00 开始算">周一 00:00 起</em></div>
+          <div class="week-grid">
+            <div class="week-cell"><b id="weekPacks">0</b><span>新增素材包</span></div>
+            <div class="week-cell"><b id="weekRounds">0</b><span>新增轮次</span></div>
+            <div class="week-cell"><b id="weekAssets">0</b><span>新增图片</span></div>
+          </div>
+        </div>
+
+        <div class="side-sec">
+          <div class="side-head"><span>文件夹</span><button type="button" class="side-tool" id="folderAddBtn" title="新建文件夹（分类）">＋ 新建</button></div>
+          <div class="folders" id="folders"></div>
+        </div>
+
+        <div class="side-sec">
+          <div class="side-head"><span>标签</span><button type="button" class="side-tool" id="tagRulesBtn" title="查看标签生成规则、词库与当前全部标签">规则</button></div>
+          <div class="tags" id="sideTags"></div>
+        </div>
+
+      </aside>
+
+      <!-- ================= 中间画廊 ================= -->
+      <main class="main">
+        <div class="main-head">
+          <div class="crumb">
+            <h1 id="titleText">全部素材包</h1>
+            <span class="count" id="countText">0 条</span>
+          </div>
+          <div class="head-actions">
+            <div class="seg" id="sortSeg">
+              <button class="on" data-sort="recent">最近更新</button>
+              <button data-sort="rating">评分</button>
+            </div>
+            <!-- v0.3.1 多选：同时勾选多条提示词项目，一起移入回收站 -->
+            <button type="button" class="multi-toggle" id="btnMulti" title="多选：同时勾选多条素材包，一起移入回收站（可恢复）">多选</button>
+          </div>
+        </div>
+
+        <div class="search-wrap">
+          <div class="searchbar">
+            <svg class="s-ico" viewBox="0 0 18 18"><circle cx="8" cy="8" r="5.2" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M12 12l3.6 3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            <input id="search" type="text" autocomplete="off" spellcheck="false"
+              placeholder="搜素材包：正负向词、标题、标签、模型，例如：水壶 拉丝" />
+            <kbd class="s-kbd">Ctrl K</kbd>
+          </div>
+          <div class="mode-row">
+            <div class="modes" id="modes">
+              <button class="on" data-mode="kw">关键词</button>
+              <button data-mode="sem">语义</button>
+              <button data-mode="fz" title="模糊匹配：字按先后顺序出现就算命中，漏字也能搜到">模糊</button>
+            </div>
+            <span class="mode-tip" id="modeTip">在标题、正负向词、变量与标签中精确匹配（多词为“且”）</span>
+          </div>
+          <!-- v0.4 筛选：出图工具 / 成图比例 / 最近更新时间 -->
+          <div class="filter-row" id="filterRow">
+            <span class="flt-label">筛选</span>
+            <select class="flt-sel" id="fltTool" title="按出图工具筛选（看每条素材包最新一轮的模型）"><option value="">全部工具</option></select>
+            <select class="flt-sel" id="fltAr" title="按成图比例筛选（看每条素材包最新一轮参数里的比例）"><option value="">全部比例</option></select>
+            <select class="flt-sel" id="fltTime" title="按最近更新时间筛选">
+              <option value="">全部时间</option>
+              <option value="7">近 7 天</option>
+              <option value="30">近 30 天</option>
+            </select>
+            <button type="button" class="flt-reset" id="fltReset" hidden title="清除全部筛选条件">清除筛选</button>
+            <span class="flt-info" id="fltInfo"></span>
+          </div>
+        </div>
+
+        <!-- v0.3.1 多选操作条：进入多选后出现在画廊上方，勾选后可批量打标签 / 移文件夹 / 设定稿 / 复制 / 删除 -->
+        <div class="multi-bar" id="multiBar" hidden>
+          <span class="mb-count" id="multiCount">已选 0 条</span>
+          <span class="mb-tip">勾选后可批量操作</span>
+          <span class="mb-spacer"></span>
+          <button type="button" class="ghost-btn sm" id="multiAll" title="全选当前筛选结果里的全部素材包">全选</button>
+          <button type="button" class="ghost-btn sm" id="multiClear" title="取消全部勾选">清空</button>
+          <button type="button" class="ghost-btn sm" id="multiTagBtn" disabled title="给勾选的素材包统一追加标签（原有标签保留）">打标签</button>
+          <button type="button" class="ghost-btn sm" id="multiFolderBtn" disabled title="把勾选的素材包统一移到某个文件夹">移文件夹</button>
+          <button type="button" class="ghost-btn sm" id="multiFinalBtn" disabled title="把勾选的素材包各自最新一轮设为定稿">设定稿</button>
+          <button type="button" class="ghost-btn sm" id="multiCopyBtn" disabled title="把勾选的素材包正向提示词合并复制到剪贴板（变量按填充值替换）">复制提示词</button>
+          <button type="button" class="danger-btn sm" id="multiDelBtn" disabled title="把勾选的素材包一起移入回收站">删除所选</button>
+          <button type="button" class="ghost-btn sm" id="multiDone" title="退出多选（Esc）">完成</button>
+        </div>
+
+        <div class="gallery" id="gallery"></div>
+        <div class="inbox-list" id="inboxList" hidden></div>
+        <div class="trash-list" id="trashList" hidden></div>
+        <div class="empty" id="empty" hidden>
+          <div class="empty-art">∅</div>
+          <b>没有匹配的素材包</b>
+          <span>换个关键词，或按 Ctrl+N 捕获一条新的</span>
+        </div>
+      </main>
+
+      <!-- ================= 右侧详情（素材包 + 对比） ================= -->
+      <section class="detail" id="detail"></section>
+
+      <!-- ================= 内嵌工具：提示词拆解（同窗口显示，点左侧任意素材入口返回） ================= -->
+      <section class="tool-pane" id="toolPane" hidden>
+        <iframe id="splitterFrame" class="splitter-frame" title="提示词拆解" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
+      </section>
+
+    </div>
+
+    <!-- ================= 底部状态栏（v0.2.29）：保存状态 + 数据统计 + 打开数据目录 + 同步状态 ================= -->
+    <footer class="statusbar" id="statusBar">
+      <div class="sb-left">
+        <span class="foot-row"><span class="pulse"></span>已保存到本地 data.json</span>
+        <span class="sb-sep" aria-hidden="true">·</span>
+        <span class="foot-sub" id="footStats"></span>
+      </div>
+      <div class="sb-right">
+        <button class="foot-link" id="btnOpenData" title="打开数据目录（data.json / 素材库）">打开数据目录（备份 / 迁移）</button>
+        <span class="sb-sep" aria-hidden="true">|</span>
+        <button class="sync-toggle on" id="syncToggle" type="button" aria-pressed="true" title="自动上传：开（每天 12:00、19:30 上传到共享）&#10;共享位置：\\Sj1\软件共享\TEMP\DC">
+          <span class="sync-sq"></span><span class="sync-toggle-text" id="syncToggleText">同步开</span>
+        </button>
+        <button type="button" class="sync-state" id="syncState" title="点击检测共享是否有更新">
+          <span class="sync-dot" id="syncStateDot"></span>
+          <span class="sync-state-text" id="syncStateText">正在检测共享…</span>
+        </button>
+      </div>
+    </footer>
+
+    <!-- 依次粘贴 浮条 -->
+    <div class="queuebar" id="queueBar" hidden>
+      <span class="q-live"></span>
+      <b>依次粘贴</b>
+      <span class="q-label" id="queueLabel"></span>
+      <span class="q-prog" id="queueProg"></span>
+      <button class="q-btn" id="queueNext">复制下一项 <kbd>Ctrl+Shift+V</kbd></button>
+      <button class="q-x" id="queueEnd">结束</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ================= v0.4.5 分组收集：剪贴板盒子池 ================= -->
+<div class="modal-mask" id="collectMask" hidden>
+  <div class="modal collect-modal" role="dialog" aria-modal="true" aria-label="分组收集 · 剪贴板盒子池">
+    <div class="modal-head collect-head">
+      <div class="collect-head-l">
+        <b>剪贴板盒子池 <span class="collect-tag">分组收集</span></b>
+        <span>开着这个窗口时，在任意页面正常复制：自动识别图片 / 文字 / 链接，按顺序放好</span>
+      </div>
+      <span class="collect-live is-wait" id="collectLive"><i></i><span id="collectLiveText">准备监听…</span></span>
+      <button type="button" class="modal-x" data-close="collectMask" title="收起并暂停监听（已收集的内容先留着，再点「分组收集」还在）" aria-label="收起并暂停监听">✕</button>
+    </div>
+
+    <div class="collect-row" id="collectOutRow">
+      <div class="collect-rhead">
+        <span class="collect-rno">1</span><b class="collect-rtitle">成品图池</b>
+        <span class="collect-rmap">→ 快速捕获「成品图」· 每行 8 格，第 8 张自动加行；末格是「完成」按钮</span>
+        <span class="collect-chip is-on" id="collectChipOut">收集中 · 0/8</span>
+      </div>
+      <div class="collect-igrid" id="collectOutGrid"></div>
+    </div>
+
+    <div class="collect-row" id="collectRefRow">
+      <div class="collect-rhead">
+        <span class="collect-rno">2</span><b class="collect-rtitle">附图片池</b>
+        <span class="collect-rmap">→ 快速捕获「附图片」· 点过「完成」后的图片进这里，每 8 张自动加行</span>
+        <span class="collect-chip" id="collectChipRef">未开启 · 等点「完成」</span>
+      </div>
+      <div class="collect-igrid" id="collectRefGrid"></div>
+    </div>
+
+    <div class="collect-row" id="collectTxtRow">
+      <div class="collect-rhead">
+        <span class="collect-rno">3</span><b class="collect-rtitle">文字池</b>
+        <span class="collect-rmap">按复制顺序 → 正向提示词 / 负向提示词 / 文字补充</span>
+        <span class="collect-chip" id="collectChipTxt">已填 0/3</span>
+      </div>
+      <div class="collect-tstack" id="collectTxtStack"></div>
+    </div>
+
+    <div class="collect-row" id="collectLinkRow">
+      <div class="collect-rhead">
+        <span class="collect-rno">4</span><b class="collect-rtitle">链接池</b>
+        <span class="collect-rmap">→ 快速捕获「来源」链接框 · 复制到链接时自动填入</span>
+        <span class="collect-chip" id="collectChipLink">待复制</span>
+      </div>
+      <div class="collect-linkbox">
+        <span class="collect-linkico" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M6.6 9.4a3.2 3.2 0 0 0 4.6.1l1.9-1.9a3.2 3.2 0 0 0-4.5-4.5l-1 1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M9.4 6.6a3.2 3.2 0 0 0-4.6-.1L2.9 8.4a3.2 3.2 0 0 0 4.5 4.5l1-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
+        <input class="collect-linkinput" id="collectLink" type="text" inputmode="url" maxlength="2048" placeholder="复制到链接时，会自动填到这里（也可以手动修改）" autocomplete="off" spellcheck="false" />
+        <button type="button" class="collect-lx" id="collectLinkClear" data-collect-clear="link:0" title="清空链接池" aria-label="清空链接池" hidden>✕</button>
+      </div>
+    </div>
+
+    <div class="collect-foot">
+      <div class="collect-sum" id="collectSum"></div>
+      <button type="button" class="primary-btn collect-submit" id="collectSubmit">
+        <span>录入词库</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9.5M9 4.2 13 8l-4 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 快速捕获弹窗 ================= -->
+<div class="modal-mask" id="captureMask" hidden>
+  <div class="modal capture-modal">
+    <div class="modal-head">
+      <b id="capModalTitle">快速捕获</b>
+      <span id="capModalSub">先存进 Inbox：成品图 / 编辑图 / 参考图分池记录 · 目标 ≤30 秒</span>
+      <button class="modal-x" data-close="captureMask">✕</button>
+    </div>
+    <div class="fld cap-f">
+      <span>标题 <i>必填 · 写清主体与场景，存 Inbox / 素材包后更好找（例：复古烤面包机 · 陶土色）</i></span>
+      <div class="title-row">
+        <input id="capTitle" placeholder="例如：复古烤面包机 · 陶土色" />
+        <button type="button" class="ghost-btn sm title-smart" id="capTitleSmart" title="v0.4.4：从正向提示词提取主体和场景，自动生成 ≤20 字标题填进标题栏；标题已有内容时追加在后面">智能填充</button>
+      </div>
+    </div>
+    <!-- v0.3.10 标签栏整体模块（与编辑弹窗一致：手动添加 + 关键词提取 16 类），放在成品图上方 -->
+    <div class="fld cap-meta" id="capMeta">
+      <span>标签 <i>数量不限 · 每个不超过 8 个字 · 「分析」从正向提示词里提取关键词；点蓝底词加入标签栏，再点一次移除</i></span>
+      <div class="tag-editor" id="capTags"></div>
+      <div class="tag-add-row">
+        <input id="capTagInput" maxlength="8" placeholder="输入标签，回车或点右边添加（例：暖光）" autocomplete="off" spellcheck="false" />
+        <button type="button" class="ghost-btn sm" id="capTagAdd">＋ 添加标签</button>
+        <button type="button" class="ghost-btn sm kw-toggle" id="capTagAnalyze" aria-expanded="false" title="从当前正向提示词里提取关键词（16 类）；点蓝底关键词即可自动加到上方标签栏">分析</button>
+      </div>
+      <div class="kw-panel" id="capKwPanel" hidden>
+        <div class="kw-head">
+          <div class="kw-title">关键词提取 <b>16 类</b><span class="kw-badge" id="capKwBadge">0 类有 · 16 类未提及</span></div>
+          <div class="kw-hint">对精炼后的标签提取，没提到的标「未提及」</div>
+        </div>
+        <div class="kw-grid" id="capKwGrid"></div>
+        <div class="kw-result" id="capKwResult"></div>
+        <div class="kw-bar">
+          <div class="kw-level"><span>提取程度</span>
+            <div class="kw-seg" id="capKwSeg">
+              <button type="button" data-act="cap-kw-level" data-lv="light">轻度 <i>只提核心</i></button>
+              <button type="button" data-act="cap-kw-level" data-lv="std" class="on">标准 <i>推荐</i></button>
+              <button type="button" data-act="cap-kw-level" data-lv="strong">强力 <i>尽量全提</i></button>
+            </div>
+          </div>
+          <button type="button" class="kw-run" id="capKwRun" title="按上面的正向提示词和当前提取程度重新提取（快捷键 Ctrl+Enter）">重新分析 <kbd>Ctrl+↵</kbd></button>
+        </div>
+        <div class="kw-opts"><span>分析项</span>
+          <label><input type="checkbox" id="capKwOptStructure" checked />结构识别</label>
+          <label><input type="checkbox" id="capKwOptDup" checked />重复与废话</label>
+          <label><input type="checkbox" id="capKwOptContra" checked />前后矛盾</label>
+          <label><input type="checkbox" id="capKwOptMissing" checked />缺失信息</label>
+        </div>
+      </div>
+    </div>
+    <div class="fld cap-pool-fld" id="capOutFld" data-pool="out">
+      <div class="cap-pool-head">
+        <span>成品图 <i>可选 · 生成好的成品贴这里，第 1 张为主成品图，可再追加候选 · 每行 8 格，填满自动加一行</i></span>
+        <em class="pool-paste-tag" id="capOutPasteTag">Ctrl+V 贴这里</em>
+        <div class="cap-pool-ops">
+          <button type="button" class="ghost-btn sm" id="capOutPick">选文件</button>
+          <button type="button" class="ghost-btn sm" id="capOutClip">剪贴板</button>
+        </div>
+      </div>
+      <div class="cap-pool" id="capOutPool"></div>
+      <div class="cap-pool-tip" id="capOutTip"></div>
+    </div>
+    <div class="fld cap-f" data-prompt-fld="capPos">
+      <div class="fld-line">
+        <span>正向提示词 <small>选中要替换的词，再点下方变量按钮</small></span>
+        <div class="fld-ops">
+          <button type="button" class="fold-btn clip-btn" data-clip="capPos" title="把剪贴板里的文字粘贴进正向提示词">剪贴板</button>
+          <button type="button" class="fold-btn" data-fold="capPos" aria-expanded="true" title="折叠这个提示词文本框（内容保留，可随时展开）">折叠</button>
+        </div>
+      </div>
+      <div class="ta-wrap">
+        <textarea id="capPos" rows="3" placeholder="粘贴正向提示词…"></textarea>
+        <button type="button" class="ta-resize" data-resize="capPos" aria-label="调整正向提示词框高度" title="按住上下拖动改变文本框大小；单击自动按文字高度贴合"><svg viewBox="0 0 16 16" fill="none"><path d="M5.5 2.5 3 5l2.5 2.5M3 5h7M10.5 13.5 13 11l-2.5-2.5M13 11H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="var-bar" data-target="capPos"></div>
+    </div>
+    <div class="fld cap-f" data-prompt-fld="capNeg">
+      <div class="fld-line">
+        <span>负向提示词 <i>可选</i></span>
+        <div class="fld-ops">
+          <button type="button" class="fold-btn clip-btn" data-clip="capNeg" title="把剪贴板里的文字粘贴进负向提示词">剪贴板</button>
+          <button type="button" class="fold-btn" data-fold="capNeg" aria-expanded="true" title="折叠这个提示词文本框（内容保留，可随时展开）">折叠</button>
+        </div>
+      </div>
+      <div class="ta-wrap">
+        <textarea id="capNeg" rows="2" placeholder="例如：水印，文字，变形"></textarea>
+        <button type="button" class="ta-resize" data-resize="capNeg" aria-label="调整负向提示词框高度" title="按住上下拖动改变文本框大小；单击自动按文字高度贴合"><svg viewBox="0 0 16 16" fill="none"><path d="M5.5 2.5 3 5l2.5 2.5M3 5h7M10.5 13.5 13 11l-2.5-2.5M13 11H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="fld-row cap-f-row">
+      <label class="fld">
+        <span>出图工具</span>
+        <select id="capModel"></select>
+      </label>
+      <label class="fld">
+        <span>归属文件夹</span>
+        <select id="capFolder"></select>
+      </label>
+    </div>
+    <div class="fld cap-pool-fld" id="capRefFld" data-pool="ref">
+      <div class="cap-pool-head">
+        <span>附图片 <i>可选 · 第 1 张是编辑图，第 2 张起是参考图（产品图也算参考图）· 每行 8 格，填满自动加一行</i></span>
+        <em class="pool-paste-tag" id="capRefPasteTag">Ctrl+V 贴这里</em>
+        <div class="cap-pool-ops">
+          <button type="button" class="ghost-btn sm" id="capPick">选文件</button>
+          <button type="button" class="ghost-btn sm" id="capClip">剪贴板</button>
+        </div>
+      </div>
+      <div class="cap-pool" id="capPool"></div>
+      <div class="cap-pool-tip" id="capPoolTip"></div>
+    </div>
+    <!-- 补充（v0.2.17）：放在「还没附图」提示下方、保存按钮上方；跟着暂存一起保存，转素材包后成为首轮补充 -->
+    <div class="ed-extra cap-extra" id="capExtra">
+      <div class="ed-extra-head"><span>补充 <small>来源 + 文字补充 + 补充文件 · 跟这条暂存一起保存，转成素材包后成为第 1 轮的补充，不计入改动清单</small></span></div>
+      <!-- v0.4.2 来源：填入链接；最右边图标用默认浏览器打开来源页面 -->
+      <div class="fld source-fld" id="capSourceFld">
+        <span>来源 <i>可选 · 填入来源链接（没写协议自动按 https:// 补全），点最右边图标用默认浏览器打开来源页面</i></span>
+        <div class="source-row">
+          <input class="source-input" id="capMSource" type="text" inputmode="url" maxlength="2048" placeholder="https://www.xiaohongshu.com/explore/6aa0…" autocomplete="off" spellcheck="false" />
+          <button type="button" class="source-open" id="capSourceOpen" title="用默认浏览器打开来源链接" aria-label="用默认浏览器打开来源链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+        </div>
+      </div>
+      <label class="fld ed-extra-text">
+        <span>文字补充 <i>可选</i></span>
+        <textarea id="capMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
+      </label>
+      <div class="fld ed-extra-files">
+        <div class="ed-extra-fhead">
+          <span>补充文件 <i>可选 · 最多 4 个 · 单个 ≤ 50 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+        </div>
+        <div class="extra-pool" id="capExtraPool"></div>
+        <div class="extra-tip" id="capExtraTip"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <!-- v0.4.1：快速捕获窗口只保留右上角 ✕ 关闭（去掉底栏「取消」），避免误关丢内容 -->
+      <button class="primary-btn" id="capSave">存入 Inbox</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 编辑轮次弹窗（完整编辑：成品图池 / 版本 / 附图片池 / 提示词 / 调用 / 对比） ================= -->
+<div class="modal-mask" id="editMask" hidden>
+  <div class="modal edit-modal">
+    <div class="modal-head">
+      <b id="edModalTitle">编辑轮次</b>
+      <span id="edModalSub">改完存为新轮次或仅保存本轮修改</span>
+      <button class="modal-x" data-close="editMask">✕</button>
+    </div>
+
+    <div class="ed-body">
+    <!-- 0. 归属（v0.2.22）：标题 / 文件夹 / 标签；只改素材包信息，不算改词，不生成新轮次 -->
+    <div class="ed-meta" id="edMeta">
+      <div class="ed-meta-head"><span>归属 <small>标题 / 文件夹 / 标签 · 只改素材包信息，不算改词，不生成新轮次；点保存时一起生效</small></span></div>
+      <div class="fld-row">
+        <div class="fld">
+          <span>素材包标题 <i>必填 · 最多 60 个字</i></span>
+          <div class="title-row">
+            <input id="edTitle" maxlength="60" placeholder="例如：不锈钢电水壶 · 暖光厨房" autocomplete="off" />
+            <button type="button" class="ghost-btn sm title-smart" id="edTitleSmart" title="v0.4.4：从正向提示词提取主体和场景，自动生成 ≤20 字标题填进标题栏；标题已有内容时追加在后面">智能填充</button>
+          </div>
+        </div>
+        <label class="fld">
+          <span>归属文件夹 <i>下拉末尾可「＋ 新建分类」</i></span>
+          <select id="edFolder"></select>
+        </label>
+      </div>
+      <div class="fld">
+        <span>标签 <i>数量不限 · 每个不超过 8 个字 · 自动标签规则点左侧「标签 · 规则」查看</i></span>
+        <div class="tag-editor" id="edTags"></div>
+        <div class="tag-add-row">
+          <input id="edTagInput" maxlength="8" placeholder="输入标签，回车或点右边添加（例：暖光）" autocomplete="off" spellcheck="false" />
+          <button type="button" class="ghost-btn sm" id="edTagAdd">＋ 添加标签</button>
+          <button type="button" class="ghost-btn sm kw-toggle" id="edTagAnalyze" aria-expanded="false" title="从当前正向提示词里提取关键词（16 类）；点蓝底关键词即可自动加到上方标签栏">分析</button>
+        </div>
+        <!-- v0.3.3 关键词提取（点「分析」展开）：16 类关键词按列展示，蓝底词可点击 → 自动加到上方标签栏 -->
+        <div class="kw-panel" id="edKwPanel" hidden>
+          <div class="kw-head">
+            <div class="kw-title">关键词提取 <b>16 类</b><span class="kw-badge" id="edKwBadge">0 类有 · 16 类未提及</span></div>
+            <div class="kw-hint">对精炼后的标签提取，没提到的标「未提及」</div>
+          </div>
+          <div class="kw-grid" id="edKwGrid"></div>
+          <div class="kw-result" id="edKwResult"></div>
+          <div class="kw-bar">
+            <div class="kw-level"><span>提取程度</span>
+              <div class="kw-seg" id="edKwSeg">
+                <button type="button" data-act="kw-level" data-lv="light">轻度 <i>只提核心</i></button>
+                <button type="button" data-act="kw-level" data-lv="std" class="on">标准 <i>推荐</i></button>
+                <button type="button" data-act="kw-level" data-lv="strong">强力 <i>尽量全提</i></button>
+              </div>
+            </div>
+            <button type="button" class="kw-run" id="edKwRun" title="按下面的正面提示词和当前提取程度重新提取（快捷键 Ctrl+Enter）">重新分析 <kbd>Ctrl+↵</kbd></button>
+          </div>
+          <div class="kw-opts"><span>分析项</span>
+            <label><input type="checkbox" id="edKwOptStructure" checked />结构识别</label>
+            <label><input type="checkbox" id="edKwOptDup" checked />重复与废话</label>
+            <label><input type="checkbox" id="edKwOptContra" checked />前后矛盾</label>
+            <label><input type="checkbox" id="edKwOptMissing" checked />缺失信息</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 成品图池 -->
+    <div class="fld cap-pool-fld" id="edOutFld" data-epool="out">
+      <div class="cap-pool-head">
+        <span>成品图池 <i>第 1 张为主成品图，可再追加候选 · 每行 8 格，填满自动加一行</i></span>
+        <em class="pool-paste-tag" id="edOutPasteTag">Ctrl+V 贴这里</em>
+        <div class="cap-pool-ops">
+          <button type="button" class="ghost-btn sm" id="edOutPick">选文件</button>
+          <button type="button" class="ghost-btn sm" id="edOutClip">剪贴板</button>
+        </div>
+      </div>
+      <div class="cap-pool" id="edOutPool"></div>
+      <div class="cap-pool-tip" id="edOutTip"></div>
+    </div>
+
+    <!-- 2. 版本切换 -->
+    <div class="ed-versions">
+      <span class="ev-k">版本</span>
+      <div class="rounds-tabs" id="edVerTabs"></div>
+      <span class="ev-tip" id="edVerTip"></span>
+    </div>
+
+    <!-- 3. 附图片池 -->
+    <div class="fld cap-pool-fld" id="edRefFld" data-epool="ref">
+      <div class="cap-pool-head">
+        <span>附图片池 <i>第 1 张是编辑图，第 2 张起是参考图（产品图也算参考图）· 每行 8 格，填满自动加一行</i></span>
+        <em class="pool-paste-tag" id="edRefPasteTag">Ctrl+V 贴这里</em>
+        <div class="cap-pool-ops">
+          <button type="button" class="ghost-btn sm" id="edPick">选文件</button>
+          <button type="button" class="ghost-btn sm" id="edClip">剪贴板</button>
+        </div>
+      </div>
+      <div class="cap-pool" id="edRefPool"></div>
+      <div class="cap-pool-tip" id="edRefTip"></div>
+    </div>
+
+    <!-- 4. 正向提示词 -->
+    <div class="fld" data-prompt-fld="edMPos">
+      <div class="fld-line">
+        <span>正向提示词 <small>选中要替换的词，再点下方变量按钮</small></span>
+        <div class="fld-ops">
+          <button type="button" class="copy-mini" data-act="ed-to-splitter" title="把当前正向词送进「提示词拆解」工具；改完可在拆解台点「回填到编辑框」，只填入不自动保存">✂ 送去拆解</button>
+          <button type="button" class="fold-btn clip-btn" data-clip="edMPos" title="把剪贴板里的文字粘贴进正向提示词">剪贴板</button>
+          <button type="button" class="fold-btn" data-fold="edMPos" aria-expanded="true" title="折叠这个提示词文本框（内容保留，可随时展开）">折叠</button>
+        </div>
+      </div>
+      <div class="ta-wrap">
+        <textarea id="edMPos" rows="3" spellcheck="false" placeholder="正向提示词；变量写成 {{产品}}"></textarea>
+        <button type="button" class="ta-resize" data-resize="edMPos" aria-label="调整正向提示词框高度" title="按住上下拖动改变文本框大小；单击自动按文字高度贴合"><svg viewBox="0 0 16 16" fill="none"><path d="M5.5 2.5 3 5l2.5 2.5M3 5h7M10.5 13.5 13 11l-2.5-2.5M13 11H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="var-bar" data-target="edMPos"></div>
+    </div>
+
+    <!-- 5. 负向提示词 -->
+    <div class="fld" data-prompt-fld="edMNeg">
+      <div class="fld-line">
+        <span>负向提示词 <i>可选</i></span>
+        <div class="fld-ops">
+          <button type="button" class="fold-btn clip-btn" data-clip="edMNeg" title="把剪贴板里的文字粘贴进负向提示词">剪贴板</button>
+          <button type="button" class="fold-btn" data-fold="edMNeg" aria-expanded="true" title="折叠这个提示词文本框（内容保留，可随时展开）">折叠</button>
+        </div>
+      </div>
+      <div class="ta-wrap">
+        <textarea id="edMNeg" rows="2" spellcheck="false" placeholder="例如：水印，文字，变形"></textarea>
+        <button type="button" class="ta-resize" data-resize="edMNeg" aria-label="调整负向提示词框高度" title="按住上下拖动改变文本框大小；单击自动按文字高度贴合"><svg viewBox="0 0 16 16" fill="none"><path d="M5.5 2.5 3 5l2.5 2.5M3 5h7M10.5 13.5 13 11l-2.5-2.5M13 11H6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="var-bar" data-target="edMNeg"></div>
+    </div>
+
+    <!-- 6. 参数与 seed -->
+    <div class="fld-row">
+      <label class="fld">
+        <span>参数 <i>跟工具格式走</i></span>
+        <input id="edMParams" spellcheck="false" placeholder="例如：比例 3:4 · steps 28 · CFG 7" />
+      </label>
+      <label class="fld">
+        <span>seed</span>
+        <input id="edMSeed" spellcheck="false" placeholder="例如：123456" />
+      </label>
+    </div>
+
+    <!-- 7. 调用区（可实际操作） -->
+    <div class="callbar" id="edCallbar"></div>
+
+    <!-- 8. 除首版外：版本操作 + 改动清单 -->
+    <div class="ed-vops" id="edVOps" hidden></div>
+    <div class="d-block diff-block ed-diff" id="edDiff" hidden></div>
+
+    <!-- 9. 补充：文字补充 + 补充文件（跟着这一轮保存，不计入改动清单） -->
+    <div class="ed-extra" id="edExtra">
+      <div class="ed-extra-head"><span>补充 <small>来源 + 文字补充 + 补充文件 · 跟着这一轮保存，不计入改动清单</small></span></div>
+      <!-- v0.4.2 来源：与快速捕获一致，最右边图标用默认浏览器打开来源页面 -->
+      <div class="fld source-fld" id="edSourceFld">
+        <span>来源 <i>可选 · 每个版本独立保存（没写协议自动按 https:// 补全），点最右边图标用默认浏览器打开</i></span>
+        <div class="source-row">
+          <input class="source-input" id="edMSource" type="text" inputmode="url" maxlength="2048" placeholder="https://www.xiaohongshu.com/explore/6aa0…" autocomplete="off" spellcheck="false" />
+          <button type="button" class="source-open" id="edSourceOpen" title="用默认浏览器打开来源链接" aria-label="用默认浏览器打开来源链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+        </div>
+      </div>
+      <label class="fld ed-extra-text">
+        <span>文字补充 <i>可选 · 每个版本独立保存</i></span>
+        <textarea id="edMExtraText" rows="3" placeholder="例如：这一轮顺手记下拍摄脚本 / 客户反馈 / 后续想试的方向…"></textarea>
+      </label>
+      <div class="fld ed-extra-files">
+        <div class="ed-extra-fhead">
+          <span>补充文件 <i>可选 · 最多 4 个 · 单个 ≤ 50 MB · 任意格式，点格子选文件或把文件拖进来</i></span>
+        </div>
+        <div class="extra-pool" id="edExtraPool"></div>
+        <div class="extra-tip" id="edExtraTip"></div>
+      </div>
+    </div>
+
+    <!-- 10. 备注 -->
+    <label class="fld">
+      <span>备注 <i>这一轮改了什么 / 想验证什么（会记成轮次备注）</i></span>
+      <input id="edMNote" placeholder="例如：换暖光方向，看台面阴影有没有更自然" />
+    </label>
+    </div><!-- /.ed-body -->
+
+    <!-- 11. 保存 -->
+    <div class="modal-foot">
+      <button class="ghost-btn" data-close="editMask">取消</button>
+      <button class="ghost-btn" id="edSaveEdit">仅保存本轮修改</button>
+      <button class="primary-btn" id="edSaveNew">存为新轮次（自动对比）</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 轮次对比弹窗 ================= -->
+<div class="modal-mask" id="compareMask" hidden>
+  <div class="modal compare-modal">
+    <div class="modal-head">
+      <b>轮次对比 · 改词效果</b>
+      <span id="compareSub">并排看两轮提示词与成品图，改动处高亮显示</span>
+      <button class="modal-x" data-close="compareMask">✕</button>
+    </div>
+    <div class="compare-grid" id="compareGrid"></div>
+    <div class="cmp-diff" id="compareDiff"></div>
+  </div>
+</div>
+
+<!-- ================= 删除确认弹窗（防误删：必须输入「删除」两个字） ================= -->
+<div class="modal-mask" id="delMask" hidden>
+  <div class="modal del-modal">
+    <div class="modal-head">
+      <b id="delHeading">删除这条素材包？</b>
+      <span id="delSub">先放进回收站，之后还能恢复</span>
+      <button class="modal-x" data-close="delMask">✕</button>
+    </div>
+    <div class="del-target" id="delTarget"></div>
+    <div class="del-warn" id="delWarn"></div>
+    <label class="fld del-confirm-fld">
+      <span>防误删：请在下面输入「<b>删除</b>」两个字，按钮才会亮起</span>
+      <input id="delConfirmInput" placeholder="请输入：删除" autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="modal-foot">
+      <button class="ghost-btn" data-close="delMask" id="delCancel">取消</button>
+      <button class="danger-btn" id="delConfirmBtn" disabled>移入回收站</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 通用小弹窗（v0.2.22：新建 / 重命名 文件夹·标签；删除确认） ================= -->
+<div class="modal-mask" id="dlgMask" hidden>
+  <div class="modal dlg-modal">
+    <div class="modal-head">
+      <b id="dlgTitle">名称</b>
+      <span id="dlgSub"></span>
+      <button type="button" class="modal-x" data-close="dlgMask">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="dlg-hint" id="dlgHint" hidden></div>
+      <label class="fld" id="dlgInputRow">
+        <span id="dlgInputLabel">名称</span>
+        <input id="dlgInput" autocomplete="off" spellcheck="false" />
+      </label>
+      <!-- v0.2.23 防误删（空文件夹）：勾选后按钮才亮 -->
+      <label class="dlg-check" id="dlgCheckRow" hidden>
+        <input type="checkbox" id="dlgCheck" />
+        <span id="dlgCheckLabel">我已知晓</span>
+      </label>
+      <!-- v0.2.23 防误删（会影响素材包归属的删除）：手打「删除」两个字按钮才亮 -->
+      <label class="fld" id="dlgTypeRow" hidden>
+        <span id="dlgTypeLabel">防误删：请在下面输入「<b>删除</b>」两个字，按钮才会亮起</span>
+        <input id="dlgTypeInput" placeholder="请输入：删除" autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="dlg-err" id="dlgErr"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="ghost-btn" data-close="dlgMask" id="dlgCancel">取消</button>
+      <button type="button" class="primary-btn" id="dlgOk">确定</button>
+    </div>
+  </div>
+</div>
+<!-- v0.4.10 通用弹窗输入框的候选下拉（放在遮罩外，避免被弹窗滚动裁切） -->
+<div class="dlg-suggest" id="dlgSuggest" role="listbox" hidden></div>
+
+<!-- ================= 标签生成规则（规则说明 + 词库 + 当前全部标签） ================= -->
+<div class="modal-mask" id="tagRuleMask" hidden>
+  <div class="modal rule-modal">
+    <div class="modal-head">
+      <b>标签生成规则</b>
+      <span>本地词库匹配，不联网、不调 AI</span>
+      <button type="button" class="modal-x" data-close="tagRuleMask">✕</button>
+    </div>
+    <div class="rule-body" id="tagRuleBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="primary-btn" data-close="tagRuleMask">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 参数设置（v0.2.30）：素材包 / 定稿 / Inbox 暂存 行间距可调 ================= -->
+<div class="modal-mask" id="settingsMask" hidden>
+  <div class="modal settings-modal">
+    <div class="modal-head">
+      <b>参数设置</b>
+      <span>列表行间距 · 只保存在这台电脑，不同步给同事</span>
+      <button type="button" class="modal-x" data-close="settingsMask">✕</button>
+    </div>
+    <div class="set-body">
+      <div class="set-row">
+        <div class="set-info">
+          <b>素材包行间距 <i class="set-def">默认 100px</i></b>
+          <small>「全部素材包」及文件夹、标签视图里，上下两行卡片之间的距离</small>
+        </div>
+        <div class="set-ctrl">
+          <input type="range" class="set-range" id="setGapPackRange" min="0" max="300" step="1" value="100" aria-label="素材包行间距" />
+          <span class="set-num"><input type="number" class="set-input" id="setGapPack" min="0" max="300" step="1" value="100" inputmode="numeric" /><em>px</em></span>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-info">
+          <b>定稿行间距 <i class="set-def">默认 100px</i></b>
+          <small>「定稿」视图里，上下两行卡片之间的距离</small>
+        </div>
+        <div class="set-ctrl">
+          <input type="range" class="set-range" id="setGapFinalRange" min="0" max="300" step="1" value="100" aria-label="定稿行间距" />
+          <span class="set-num"><input type="number" class="set-input" id="setGapFinal" min="0" max="300" step="1" value="100" inputmode="numeric" /><em>px</em></span>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-info">
+          <b>Inbox 暂存行间距 <i class="set-def">默认 10px</i></b>
+          <small>「Inbox 暂存」列表里，上下两条之间的距离</small>
+        </div>
+        <div class="set-ctrl">
+          <input type="range" class="set-range" id="setGapInboxRange" min="0" max="300" step="1" value="10" aria-label="Inbox 暂存行间距" />
+          <span class="set-num"><input type="number" class="set-input" id="setGapInbox" min="0" max="300" step="1" value="10" inputmode="numeric" /><em>px</em></span>
+        </div>
+      </div>
+    </div>
+    <div class="set-foot">
+      <button type="button" class="ghost-btn" id="setReset">恢复默认</button>
+      <span class="set-tip" id="setTip">拖动滑块或输入数字，改完立即生效</span>
+      <button type="button" class="primary-btn" data-close="settingsMask">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 快捷键速查（v0.4）：按 ? 或点标题栏键盘图标打开 ================= -->
+<div class="modal-mask" id="hotkeyMask" hidden>
+  <div class="modal hotkey-modal">
+    <div class="modal-head">
+      <b>快捷键速查</b>
+      <span>在列表页直接按单键即可 · 正在输入框打字时单键不生效（Ctrl 组合键随时可用）</span>
+      <button type="button" class="modal-x" data-close="hotkeyMask">✕</button>
+    </div>
+    <div class="hk-body" id="hkBody">
+      <div class="hk-group">
+        <div class="hk-title">常用</div>
+        <div class="hk-row"><kbd>N</kbd><span>快速捕获（打开后直接在正向提示词里打字）</span></div>
+        <div class="hk-row"><kbd>/</kbd><span>聚焦搜索框并全选，马上输入关键词</span></div>
+        <div class="hk-row"><kbd>Ctrl</kbd><kbd>K</kbd><span>聚焦搜索框（任何时候）</span></div>
+        <div class="hk-row"><kbd>Ctrl</kbd><kbd>N</kbd><span>快速捕获（任何时候）</span></div>
+        <div class="hk-row"><kbd>?</kbd><span>打开这份快捷键速查</span></div>
+      </div>
+      <div class="hk-group">
+        <div class="hk-title">切视图</div>
+        <div class="hk-row"><kbd>1</kbd><span>全部素材包</span></div>
+        <div class="hk-row"><kbd>2</kbd><span>定稿</span></div>
+        <div class="hk-row"><kbd>3</kbd><span>Inbox 暂存</span></div>
+        <div class="hk-row"><kbd>4</kbd><span>回收站</span></div>
+      </div>
+      <div class="hk-group">
+        <div class="hk-title">对当前选中素材包</div>
+        <div class="hk-row"><kbd>F</kbd><span>把最新一轮设为定稿（已是定稿则提示，不重复计数）</span></div>
+        <div class="hk-row"><kbd>M</kbd><span>进入 / 退出多选模式</span></div>
+      </div>
+      <div class="hk-group">
+        <div class="hk-title">弹窗与其它</div>
+        <div class="hk-row"><kbd>Esc</kbd><span>关闭弹窗 / 退出多选 / 结束依次粘贴 / 收起到悬浮球</span></div>
+        <div class="hk-row"><kbd>Ctrl</kbd><kbd>Enter</kbd><span>在捕获 / 编辑弹窗里重新分析关键词（面板已展开时）</span></div>
+        <div class="hk-row"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>V</kbd><span>依次粘贴：复制队列里的下一项</span></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="primary-btn" data-close="hotkeyMask">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 卡片「⋯」更多操作菜单（v0.4，全局浮层，按当前卡片实时定位） ================= -->
+<div class="card-menu" id="cardMenu" role="menu" hidden></div>
+
+<div class="pool-preview" id="poolPreview" hidden><img id="poolPreviewImg" alt=""><span id="poolPreviewCap"></span></div>
+
+<!-- 预览大图浮层（右侧详情 · 预览大图；v0.4.7 左右箭头循环翻看本轮最终图，支持键盘 ← →；v0.6.0 顶部居中悬浮工具栏） -->
+<div class="img-lightbox" id="imgLightbox" hidden>
+  <div class="lb-hot lb-hot-prev" id="imgLightboxHotPrev" aria-hidden="true"></div>
+  <div class="lb-hot lb-hot-next" id="imgLightboxHotNext" aria-hidden="true"></div>
+  <button class="lb-x" id="imgLightboxClose" type="button" title="关闭（Esc）">✕</button>
+  <button class="lb-nav lb-prev" id="imgLightboxPrev" type="button" title="上一张最终图（←）" aria-label="上一张最终图" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+  <img id="imgLightboxImg" alt="" draggable="false">
+  <button class="lb-nav lb-next" id="imgLightboxNext" type="button" title="下一张最终图（→）" aria-label="下一张最终图" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button>
+  <div class="lb-cap" id="imgLightboxCap"></div>
+
+  <!-- v0.6.0 悬浮工具栏（顶部居中）：旋转 / 裁切 ｜ 缩小 · 百分比 · 放大 · 适合 · 1:1 ｜ 另存为 · OCR 识别 ｜ 打开位置 · 还原 -->
+  <div class="lb-tools" id="imgLightboxTools" role="toolbar" aria-label="图片悬浮工具栏">
+    <button class="lb-tool" type="button" data-lb="rotate" title="顺时针旋转 90°（R）"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>旋转</span></button>
+    <button class="lb-tool" type="button" data-lb="crop" title="裁切图片：拖出要保留的区域（C）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.13 1 6 16a2 2 0 0 0 2 2h15"/><path d="M1 6.13 16 6a2 2 0 0 1 2 2v15"/></svg><span>裁切</span></button>
+    <span class="lb-sep" aria-hidden="true"></span>
+    <button class="lb-tool" type="button" data-lb="zoom-out" title="缩小（-）" aria-label="缩小"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button class="lb-tool lb-pct" type="button" id="lbZoomPct" data-lb="zoom-reset" title="当前缩放比例，点一下回到「适合窗口」">100%</button>
+    <button class="lb-tool" type="button" data-lb="zoom-in" title="放大（+）" aria-label="放大"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="lb-tool" type="button" data-lb="fit" title="适合窗口：整张图完整显示（0）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg><span>适合</span></button>
+    <button class="lb-tool" type="button" data-lb="one" title="原始像素 1:1：按图片真实大小显示（1）"><b class="lb-t1">1:1</b></button>
+    <span class="lb-sep" aria-hidden="true"></span>
+    <button class="lb-tool" type="button" data-lb="save" title="另存为：弹出保存窗口，选别的位置存一份（原图不动）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>另存为</span></button>
+    <button class="lb-tool" type="button" data-lb="ocr" title="OCR（光学字符识别）：识别图片里的文字，识别完自动复制到剪贴板"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><path d="M8.5 9h7M12 9v7M9.5 16h5"/></svg><span>OCR 识别</span></button>
+    <span class="lb-sep" aria-hidden="true"></span>
+    <button class="lb-tool" type="button" data-lb="reveal" title="打开这张图所在的文件夹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>打开位置</span></button>
+    <button class="lb-tool" type="button" data-lb="reset" id="lbReset" title="放弃旋转 / 裁切，还原成原图" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><span>还原</span></button>
+  </div>
+
+  <!-- v0.6.0 裁切模式浮条（进入裁切时替换工具栏显示） -->
+  <div class="lb-cropbar" id="imgLightboxCropBar" hidden>
+    <span class="lb-crop-tip">在图上拖出要保留的区域；拖四角手柄调整，框内拖动移动</span>
+    <button class="lb-tool" type="button" data-lb="crop-cancel" title="取消裁切（Esc）">取消</button>
+    <button class="lb-tool lb-ok" type="button" data-lb="crop-ok" title="按选框裁切（Enter）">确认裁切</button>
+  </div>
+
+  <!-- v0.6.0 裁切选择层：整屏压暗，框内保持原图亮度；四角手柄 + 尺寸提示 -->
+  <div class="lb-crop-layer" id="imgLightboxCropLayer" hidden>
+    <div class="lb-crop-box" id="imgLightboxCropBox">
+      <i class="lb-crop-h h-nw" data-h="nw"></i>
+      <i class="lb-crop-h h-ne" data-h="ne"></i>
+      <i class="lb-crop-h h-sw" data-h="sw"></i>
+      <i class="lb-crop-h h-se" data-h="se"></i>
+      <span class="lb-crop-size" id="imgLightboxCropSize"></span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="keywords.js"></script>
+<script src="search-core.js"></script>
+<script src="collect-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
