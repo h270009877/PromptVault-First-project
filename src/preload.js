@@ -112,6 +112,8 @@ contextBridge.exposeInMainWorld('pv', {
   exportPack: (lineId) => invoke('export:pack', lineId),
   exportComfy: (roundId) => invoke('export:comfy', roundId),
   openData: () => invoke('app:openData'),
+  // v0.6.1 帮助：打开离线内置的操作手册独立窗口（已打开则提到最前面）
+  openHelp: () => invoke('app:help'),
   // v0.4.2：来源链接用系统默认浏览器打开（主进程校验只放行 http / https）
   openExternal: (url) => invoke('app:openExternal', String(url == null ? '' : url)),
 

@@ -93,7 +93,7 @@ npm run dist       # electron-builder --win dir --x64
 
 ## 使用指南
 
-> 完整操作手册（界面、流程、快捷键、FAQ）：[docs/PromptVault-操作手册.html](docs/PromptVault-操作手册.html)，浏览器打开即可阅读，支持 Ctrl+P 打印为 PDF；由 `npm run manual` 自动生成。
+> 完整操作手册（界面、流程、快捷键、FAQ）：[docs/PromptVault-操作手册.html](docs/PromptVault-操作手册.html)，浏览器打开即可阅读，支持 Ctrl+P 打印为 PDF；由 `npm run manual` 自动生成。软件内也可以直接看：点顶栏的「**帮助**」按钮，会在独立窗口打开这份手册（离线内置，随程序一起打包，不联网）。
 
 **三步工作流**：
 
@@ -178,7 +178,7 @@ npm run dist         # 打包 Windows x64 免安装目录版
 ```
 
 - 自检脚本在 `tools/` 下，**每次使用系统临时目录里的独立数据目录与隔离同步目录**，不碰你正在用的 `PromptVault-data/`；完整日志写到 `tools/_run-all.log`。
-- 打包产物验证（可选）：`node tools/verify-ocr-packaged.js`（打包后 EXE 内 OCR 端到端）、`node tools/verify-containment.js`（程序目录外零写入）。
+- 打包产物验证（可选）：`node tools/verify-ocr-packaged.js`（打包后 EXE 内 OCR 端到端）、`node tools/verify-help-packaged.js`（打包后 EXE 点顶栏「帮助」真实打开离线手册）、`node tools/verify-containment.js`（程序目录外零写入）。
 - 开发约定、提交规范与 PR 清单见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 已知限制

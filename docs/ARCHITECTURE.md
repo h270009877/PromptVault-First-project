@@ -54,7 +54,7 @@
 
 1. **数据目录先行**：在 `app.ready` 之前把 `userData` / `sessionData` / `logs` / `crashDumps` 指向 `<程序目录>/PromptVault-data`（`datadir.js`）；不可写时弹窗说明并退出，不偷偷回退到 `%APPDATA%`。
 2. **单实例锁**：`app.requestSingleInstanceLock()`；再次启动会唤起已运行实例。
-3. **安全钩子**：所有 `webContents` 禁止新开窗口、禁止 `will-navigate` 跳转（仅允许自身的 `file://` 页面）、拒绝全部权限请求（摄像头 / 定位 / 通知等）。
+3. **安全钩子**：所有 `webContents` 禁止新开窗口、禁止 `will-navigate` 跳转（仅允许自身的 `file://` 页面、`pvsplitter://` 拆解台与操作手册单文件）、拒绝全部权限请求（摄像头 / 定位 / 通知等）。
 4. **窗口**：悬浮球窗口（透明、置顶、无边框、可拖动）+ 主窗口（位于悬浮球旁，显示 / 隐藏带动画）；托盘菜单与全局快捷键 `Ctrl+Alt+Space`。
 5. **后台任务**：团队同步定时轮询（默认仅在配置了共享目录时读写文件）；应用退出时释放 OCR 引擎。
 
@@ -77,7 +77,7 @@
 | 分享 | `share:create` / `share:get` / `share:open` / `share:exportHtml` | 只读快照窗口与单文件 HTML 导出 |
 | 同步 | `sync:state` / `sync:setUpload` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写） |
 | 剪贴板 / 收集 | `clipboard:write` / `clipboard:read` / `collect:watch-start` / `collect:watch-stop` / `collect:saveImages` | 复制文本、剪贴板盒子池（分组收集） |
-| 应用 | `app:openData` / `app:openExternal` / `win:hide` / `win:quit` / `ball:drag-*` | 打开数据目录、外链（仅 `http` / `https`）、窗口控制 |
+| 应用 | `app:help` / `app:openData` / `app:openExternal` / `win:hide` / `win:quit` / `ball:drag-*` | 打开离线操作手册独立窗口、打开数据目录、外链（仅 `http` / `https`）、窗口控制 |
 
 ## 4. 数据层（`src/store.js`）
 
@@ -158,7 +158,7 @@ PromptVault-data/
 | 层面 | 措施 |
 | --- | --- |
 | 进程隔离 | 所有窗口 `contextIsolation: true`、`nodeIntegration: false`；渲染层无 Node 权限 |
-| 接口白名单 | `preload.js` 只暴露业务方法；分享窗口用独立的 `share-preload.js`（只读快照 + 复制文本） |
+| 接口白名单 | `preload.js` 只暴露业务方法；分享窗口用独立的 `share-preload.js`（只读快照 + 复制文本）；帮助窗口（v0.6.1）不挂 preload、开 `sandbox: true`，只加载 `docs/PromptVault-操作手册.html` 单文件（自带 CSP `default-src 'none'`） |
 | 内容安全策略 | 页面 CSP：`default-src 'self'`，脚本只允许同源，图片仅 `self / file: / data:` |
 | 导航 | 拒绝新窗口、拒绝非自身页面跳转、拒绝所有权限申请；外链只允许 `http` / `https` 并交给系统浏览器 |
 | 本地文件 | 素材路径统一由 `store.js` 校验并限制在数据目录内；不信任渲染层传入的任意路径 |
@@ -170,14 +170,14 @@ PromptVault-data/
 - `tools/run-all.js`：发现并逐个运行 `tools/test-*.js`（由 Electron 启动真实窗口执行）与 `tools/*.mjs`（Node 直接跑纯函数测试），汇总通过 / 失败并写 `tools/_run-all.log`；支持关键字过滤（`npm test -- v060`）与超时（`PV_TEST_TIMEOUT`）。
 - `tools/_testdir.js`：为每个自检脚本创建独立的临时 `userData` 目录与隔离的同步目录（`%TEMP%\prompt-vault-tests\`），不碰真实的 `PromptVault-data/`；脚本退出时尽力清理。
 - 测试中对系统对话框（`dialog.showSaveDialog`）、`shell.showItemInFolder` 等做打桩，不弹真实窗口；必要时用 `webContents.capturePage()` 截图写到 `preview/`。
-- 打包后专项：`tools/verify-ocr-packaged.js` 在真实打包目录里启动 EXE 跑 OCR 并核对 asar 内容；`tools/verify-containment.js` 用外部监视目录验证「程序目录外零写入」。
+- 打包后专项：`tools/verify-ocr-packaged.js` 在真实打包目录里核对 asar / 解包模型并跑 OCR；`tools/verify-help-packaged.js` 通过远程调试协议启动打包 EXE，真实点击顶栏「帮助」确认操作手册能从 `app.asar` 打开；`tools/verify-containment.js` 用外部监视目录验证「程序目录外零写入」。
 - 依赖声明：`tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 生成 `THIRD-PARTY-NOTICES.md`，`--check` 模式供 CI 校验；按功能列出的 GitHub 开源代码 / 模型来源、版权声明原文与履行方式见 `THIRD-PARTY-CODE.md`（`tools/test-containment.mjs` 会校验其与 `src/ocr-models/` 许可文件存在）。
 - 单元测试：`tools/unit-core.mjs`（diff / 模板 / 搜索 / 收集等纯函数，34 项）。
 
 ## 9. 构建与打包
 
 - `npm run dist` 调用 `electron-builder --win dir --x64`，输出到 `dist/`；
-- `build.files` 为白名单：`src/**`、`assets/seed/**`、`assets/icon.*`、`package.json`；并排除 `onnxruntime-node` 的非 win32-x64 平台二进制与 `sharp-wasm32`；
+- `build.files` 为白名单：`src/**`、`assets/seed/**`、`assets/icon.*`、`docs/PromptVault-操作手册.html`（v0.6.1 帮助窗口的离线手册）、`package.json`；并排除 `onnxruntime-node` 的非 win32-x64 平台二进制与 `sharp-wasm32`；
 - `build.asarUnpack`：`onnxruntime-node`、`sharp`、`@img`、`src/ocr-models` 解包到 `resources/app.asar.unpacked`（原生模块与模型文件必须能在磁盘上按路径读取）；
 - `devDependencies`（Electron 开发工具链、electron-builder、ESLint）不进入发布包；
 - 产物为免安装目录版：`PromptVault.exe` + `resources` 等；数据在运行后创建于 `PromptVault-data/`。

@@ -1,7 +1,7 @@
 {
   "name": "prompt-vault",
   "productName": "PromptVault 提示词库",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
   "license": "MIT",
   "author": "PromptVault contributors",
@@ -56,6 +56,7 @@
       "assets/seed/**/*",
       "assets/icon.ico",
       "assets/icon.png",
+      "docs/PromptVault-操作手册.html",
       "package.json",
       "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
       "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",

@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PromptVault 提示词库 · 操作手册 v0.6.0</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>PromptVault 提示词库 · 操作手册 v0.6.1</title>
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#1f2937;--sub:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-2:#eff6ff;--warn:#b45309;--warn-bg:#fffbeb;--ok:#047857;--ok-bg:#ecfdf5;--code-bg:#f3f4f6}
 *{box-sizing:border-box}
@@ -83,7 +84,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
   <main class="content">
     
 <div class="hero">
-  <span class="v">适用版本 v0.6.0</span>
+  <span class="v">适用版本 v0.6.1</span>
   <h1>PromptVault 提示词库 · 操作手册</h1>
   <p>从捕获一条提示词、整理素材库，到大图预览里的旋转、裁切、缩放与离线 OCR，一份手册讲清日常怎么用。</p>
   <div class="meta">手册生成日期：2026 年 12 月 31 日 · 本页可直接用浏览器 Ctrl+P 打印或存为 PDF</div>
@@ -92,7 +93,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <h2 id="s1">1. 一分钟上手</h2>
 <p>PromptVault 是一个<strong>本地优先</strong>的电商提示词素材库：不联网、不要账号，所有数据都存在程序目录里的 <code>PromptVault-data</code> 文件夹。</p>
 <ol class="steps">
-  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.0-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
+  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.1-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
   <li><b>首次运行提示</b>：若 Windows 弹出「已保护你的电脑」，点「更多信息 → 仍要运行」即可（程序未购买签名证书，属正常提示）。</li>
   <li><b>唤出主界面</b>：启动后桌面右侧出现一个 48px 的悬浮球，<b>单击</b>它弹出主界面；窗口可拖动、靠近屏幕边缘会自动吸附。</li>
   <li><b>日常使用</b>：主界面里左边选视图，中间浏览卡片，右边看详情与复制提示词；按 <kbd>Ctrl</kbd> <kbd>N</kbd> 随时记一条新提示词。</li>
@@ -104,13 +105,14 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <table class="t">
   <thead><tr><th style="width:130px">区域</th><th>里面有什么</th></tr></thead>
   <tbody>
-    <tr><td><b>顶栏</b></td><td>左侧品牌与版本号；中间状态提示「本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对」；右侧依次是 <b>分组收集</b>、<b>快捷键速查</b>（?）、<b>参数设置</b>、<b>收起</b>（Esc）、<b>退出</b>。</td></tr>
+    <tr><td><b>顶栏</b></td><td>左侧品牌与版本号；中间状态提示「本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对」；右侧依次是 <b>帮助</b>（打开本手册）、<b>分组收集</b>、<b>快捷键速查</b>（?）、<b>参数设置</b>、<b>收起</b>（Esc）、<b>退出</b>。</td></tr>
     <tr><td><b>左侧栏</b></td><td>顶部是「提示词拆解」入口和「快速捕获」大按钮（Ctrl N）；中间是四个视图：<b>Inbox 暂存</b>、<b>全部素材包</b>、<b>定稿</b>、<b>回收站</b>（带数量角标）；往下是「本周」统计（新增素材包 / 轮次 / 图片）、<b>文件夹</b>（＋ 新建）、<b>标签</b>（「规则」按钮）。</td></tr>
     <tr><td><b>中间画廊</b></td><td>标题与条数；<b>搜索框</b>（关键词 / 语义 / 模糊三档）；<b>筛选</b>（出图工具、成图比例、最近更新时间）与「清除」；<b>排序</b>（最近更新 / 评分）；<b>多选</b>按钮；下方是素材包卡片网格。</td></tr>
     <tr><td><b>右侧详情</b></td><td>选中素材包后显示：轮次页签、当前轮的成品图预览、「复制整包 / 复制正向词 / 复制负向词 / 复制参数」、依次粘贴、定稿、编辑、与上一轮对比、导出分享 HTML、导出素材包、回滚到此版等。</td></tr>
     <tr><td><b>底部状态栏</b></td><td>保存状态、数据统计、「打开数据目录」按钮，以及团队同步的开关与状态灯。</td></tr>
   </tbody>
 </table>
+<div class="tip"><b>帮助</b>：点顶栏的「帮助」按钮，会在独立窗口里打开这份《操作手册》（离线内置，随程序一起分发，不联网就能看）；关掉手册窗口不影响主界面。手册左侧有目录，点章节名可直接跳到对应段落。</div>
 
 <h2 id="s3">3. 核心概念（看懂这一节，其它都会用）</h2>
 <div class="grid2">
@@ -197,7 +199,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </table>
 <p>预览区右上角还有一排小工具：<b>切换成品图/编辑图页签</b>、<b>预览大图</b>、<b>另存大图</b>（复制到自选位置，库里原图不动）、<b>打开位置</b>（在资源管理器中定位库里这张图）。</p>
 
-<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.0 重点）</h2>
+<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.1 重点）</h2>
 <p>在右侧详情点「<b>预览大图</b>」即可打开全屏预览。预览时：</p>
 <ul>
   <li>用 <kbd>←</kbd> <kbd>→</kbd> 或屏幕两侧热区，可循环翻看本轮的多张最终图；</li>
@@ -373,14 +375,14 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s15">15. 版本、许可与致谢</h2>
 <ul>
-  <li><b>当前版本</b>：v0.6.0。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>当前版本</b>：v0.6.1。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
   <li><b>本软件许可</b>：MIT（见 <code>LICENSE</code>），可自由使用、修改与分发。</li>
   <li><b>用到的开源代码</b>：OCR 使用 RapidOCR 的 Node.js 实现 <code>rapidocr-node</code> 与 PP-OCRv4 模型（Apache-2.0）；推理引擎 onnxruntime-node（MIT）；图像预处理 sharp / libvips（Apache-2.0 / LGPL-3.0-or-later）；桌面框架 Electron（MIT）。逐项版权与仓库见 <code>THIRD-PARTY-CODE.md</code>，完整依赖清单见 <code>THIRD-PARTY-NOTICES.md</code>。</li>
   <li><b>版权声明文件</b>：随程序放在 <code>resources/app.asar.unpacked/src/ocr-models/</code> 下，含各项目许可原文。</li>
 </ul>
 <div class="footer">
   本手册由 <code>tools/gen-manual.mjs</code> 自动生成（版本、快捷键表、工具栏按钮均取自程序源码），重新生成请运行 <code>npm run manual</code>。<br>
-  PromptVault 提示词库 · v0.6.0 · 生成于 2026 年 12 月 31 日
+  PromptVault 提示词库 · v0.6.1 · 生成于 2026 年 12 月 31 日
 </div>
   </main>
 </div>

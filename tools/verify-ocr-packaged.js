@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
-/* 打包产物端到端核查（v0.6.0）：确认「免安装目录版」里离线 OCR 与图片旋转真的能跑
+/* 打包产物端到端核查（v0.6.0 起，v0.6.1 增加离线手册检查）：确认「免安装目录版」里离线 OCR、图片旋转与随包手册都在
    用法：node tools/verify-ocr-packaged.js [exePath]
    默认 exePath = dist/win-unpacked/PromptVault.exe
    做法：
@@ -70,6 +70,10 @@ if (asarFiles.length) {
   const same = (rel) => { try { return h(asar.extractFile(ASAR, rel.split('/').join(path.sep))) === h(fs.readFileSync(path.join(ROOT, rel))); } catch (_) { return false; } };
   ok(same('src/ocr.js') && same('src/imgedit.js') && same('src/main.js') && same('src/preload.js') && same('src/renderer/app.js') && same('src/renderer/index.html') && same('src/renderer/app.css'),
     'ASAR_SRC_MATCHES_WORKTREE');
+  // v0.6.1：离线操作手册随包分发（app.asar 内 docs/PromptVault-操作手册.html），且与仓库版本逐字节一致
+  const manualRel = path.join('docs', 'PromptVault-操作手册.html');
+  ok(has(/^[\\/]docs[\\/]PromptVault-操作手册\.html$/) && same(manualRel.split('/').join(path.sep)) && same('src/main.js'),
+    'ASAR_HAS_HELP_MANUAL');
   let ocrInside = '';
   try { ocrInside = asar.extractFile(ASAR, path.join('src', 'ocr.js')).toString('utf8'); } catch (_) {}
   ok(ocrInside.includes('Copyright (c) 2026 OSpoon') && ocrInside.includes('Copyright (c) 2021 RapidOCR Authors')

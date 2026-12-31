@@ -185,13 +185,14 @@ const BODY = `
 <table class="t">
   <thead><tr><th style="width:130px">区域</th><th>里面有什么</th></tr></thead>
   <tbody>
-    <tr><td><b>顶栏</b></td><td>左侧品牌与版本号；中间状态提示「本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对」；右侧依次是 <b>分组收集</b>、<b>快捷键速查</b>（?）、<b>参数设置</b>、<b>收起</b>（Esc）、<b>退出</b>。</td></tr>
+    <tr><td><b>顶栏</b></td><td>左侧品牌与版本号；中间状态提示「本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对」；右侧依次是 <b>帮助</b>（打开本手册）、<b>分组收集</b>、<b>快捷键速查</b>（?）、<b>参数设置</b>、<b>收起</b>（Esc）、<b>退出</b>。</td></tr>
     <tr><td><b>左侧栏</b></td><td>顶部是「提示词拆解」入口和「快速捕获」大按钮（Ctrl N）；中间是四个视图：<b>Inbox 暂存</b>、<b>全部素材包</b>、<b>定稿</b>、<b>回收站</b>（带数量角标）；往下是「本周」统计（新增素材包 / 轮次 / 图片）、<b>文件夹</b>（＋ 新建）、<b>标签</b>（「规则」按钮）。</td></tr>
     <tr><td><b>中间画廊</b></td><td>标题与条数；<b>搜索框</b>（关键词 / 语义 / 模糊三档）；<b>筛选</b>（出图工具、成图比例、最近更新时间）与「清除」；<b>排序</b>（最近更新 / 评分）；<b>多选</b>按钮；下方是素材包卡片网格。</td></tr>
     <tr><td><b>右侧详情</b></td><td>选中素材包后显示：轮次页签、当前轮的成品图预览、「复制整包 / 复制正向词 / 复制负向词 / 复制参数」、依次粘贴、定稿、编辑、与上一轮对比、导出分享 HTML、导出素材包、回滚到此版等。</td></tr>
     <tr><td><b>底部状态栏</b></td><td>保存状态、数据统计、「打开数据目录」按钮，以及团队同步的开关与状态灯。</td></tr>
   </tbody>
 </table>
+<div class="tip"><b>帮助</b>：点顶栏的「帮助」按钮，会在独立窗口里打开这份《操作手册》（离线内置，随程序一起分发，不联网就能看）；关掉手册窗口不影响主界面。手册左侧有目录，点章节名可直接跳到对应段落。</div>
 
 <h2 id="s3">3. 核心概念（看懂这一节，其它都会用）</h2>
 <div class="grid2">
@@ -420,6 +421,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
 <title>PromptVault 提示词库 · 操作手册 v${esc(VERSION)}</title>
 <style>${CSS}</style>
 </head>

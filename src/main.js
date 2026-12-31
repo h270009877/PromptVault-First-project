@@ -95,6 +95,19 @@ function isAppFileUrl(url) {
   } catch (_) { return false; }
 }
 
+/* v0.6.1 帮助：离线操作手册（单文件 HTML，随程序打包；开发时在仓库 docs/，打包后在 app.asar 内 docs/）。
+   isHelpFileUrl 只放行这一个文件本身，帮助窗口导航到别处仍会被下面的 will-navigate 守卫拦下。 */
+const HELP_FILE = path.join(__dirname, '..', 'docs', 'PromptVault-操作手册.html');
+function isHelpFileUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'file:') return false;
+    const p = path.resolve(fileURLToPath(u));
+    const target = path.resolve(HELP_FILE);
+    return process.platform === 'win32' ? p.toLowerCase() === target.toLowerCase() : p === target;
+  } catch (_) { return false; }
+}
+
 /* ---------- 内嵌「提示词拆解」：pvsplitter://app/... 白名单静态资源 ---------- */
 const SPLITTER_DIR = path.join(RENDERER_DIR, 'splitter');
 const SPLITTER_FILES = new Set([
@@ -952,6 +965,56 @@ ipcMain.handle('lb:ocr', async (e, payload) => {
   }
 });
 
+/* ---------- v0.6.1 帮助：独立窗口打开离线操作手册 ----------
+   - 不挂 preload、不开 Node、开沙箱：手册只是一张静态文档，不需要任何系统能力；
+   - 已经开着就还原 / 提到最前面，重复点「帮助」不会开出一堆窗口；
+   - show:false 等手册加载完成再显示，文件缺失或加载失败不会闪一个空白窗口。 */
+let helpWin = null;
+async function openHelpWindow() {
+  if (helpWin && !helpWin.isDestroyed()) {
+    try {
+      if (helpWin.isMinimized()) helpWin.restore();
+      helpWin.show();
+      helpWin.focus();
+      return { ok: true, focused: true };
+    } catch (_) { /* 窗口状态异常时走下面重建 */ helpWin = null; }
+  }
+  if (!fs.existsSync(HELP_FILE)) return { ok: false, error: '找不到操作手册文件（docs/PromptVault-操作手册.html）' };
+  const w = new BrowserWindow({
+    width: 1180,
+    height: 860,
+    minWidth: 860,
+    minHeight: 600,
+    show: false,
+    title: 'PromptVault · 操作手册',
+    backgroundColor: '#EEF2F7',
+    autoHideMenuBar: true,
+    icon: path.join(ASSETS, 'icon.ico'),
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+    },
+  });
+  helpWin = w;
+  try { w.setMenu(null); } catch (_) {}
+  w.on('closed', () => { if (helpWin === w) helpWin = null; });
+  // ready-to-show 就显示（内容已可绘制，不用等全部资源）；加载失败会在 catch 里立刻销毁，不会留空白窗
+  w.once('ready-to-show', () => { if (helpWin === w && !w.isDestroyed()) w.show(); });
+  try {
+    await w.loadFile(HELP_FILE);
+  } catch (err) {
+    try { if (!w.isDestroyed()) w.destroy(); } catch (_) {}
+    if (helpWin === w) helpWin = null;
+    return { ok: false, error: (err && err.message) || '手册加载失败' };
+  }
+  if (helpWin !== w || w.isDestroyed()) return { ok: false, error: '手册窗口已关闭' };
+  w.show();
+  w.focus();
+  return { ok: true, opened: true };
+}
+
 /* ---------- 分享快照（只读窗口用最小权限 preload，不暴露写入接口） ---------- */
 function openShareWindow(token) {
   const w = new BrowserWindow({
@@ -1015,6 +1078,8 @@ handle('export:comfy', async (_e, roundId) => {
   if (res && res.json) { try { await clipboard.writeText(String(res.json)); } catch (_) {} }
   return res;
 }, null);
+
+handle('app:help', () => openHelpWindow(), () => ({ ok: false, error: '打开操作手册失败' }));
 
 handle('app:openData', async () => {
   try {
@@ -1180,7 +1245,7 @@ function buildTray() {
 // ---------- 安全加固：禁止页面新开窗口 / 跳出渲染层目录 / 挂 webview ----------
 app.on('web-contents-created', (_e, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  const guard = (ev, url) => { if (!isAppFileUrl(url) && !isSplitterUrl(url)) ev.preventDefault(); };
+  const guard = (ev, url) => { if (!isAppFileUrl(url) && !isSplitterUrl(url) && !isHelpFileUrl(url)) ev.preventDefault(); };
   contents.on('will-navigate', guard);
   contents.on('will-redirect', guard);
   contents.on('will-attach-webview', (ev) => ev.preventDefault());
@@ -1268,7 +1333,7 @@ app.on('activate', () => {
 // 供自检脚本（tools/shot.js）获取窗口引用
 if (module.parent) {
   module.exports = {
-    getMainWin: () => mainWin, getBallWin: () => ballWin, showMain, hideMain,
+    getMainWin: () => mainWin, getBallWin: () => ballWin, getHelpWin: () => helpWin, showMain, hideMain,
     // v0.4.2：自检脚本断言来源链接是否真的走到了主进程（SELF_TEST 下只记录，不弹浏览器）
     getLastExternalUrl: () => lastExternalUrl,
     resetLastExternalUrl: () => { lastExternalUrl = ''; return lastExternalUrl; },
