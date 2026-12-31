@@ -64,6 +64,7 @@ npm run dev       # 开发模式启动
   - 读写本地文件必须走 `store.js` / 主进程的路径校验，不接受渲染层传入的任意路径；
   - 不往程序目录以外偷偷写文件（v0.5.3 约束）；图片旋转、裁切只在内存生效，不改素材库原图；
   - 运行期不联网下载模型或依赖：OCR 模型内置在 `src/ocr-models/`，禁止打开 `autoDownloadModels` 等自动下载开关。
+- **第三方代码与许可**：不要把 GitHub 上的代码 / 模型直接拷进仓库。确需引入时，先确认许可证允许免费商用（如 MIT、Apache-2.0、BSD、ISC、LGPL 等且与本项目 MIT 兼容），在 [THIRD-PARTY-CODE.md](THIRD-PARTY-CODE.md) 登记「项目、仓库地址、版本、许可证、版权行原文、引入方式、是否修改、许可证副本位置」，在引用处源码文件头加归属注释，并把对方的许可证 / NOTICE 原样放进仓库（如 `src/ocr-models/`）；依赖发生变化后执行 `npm run notices`。
 - **不要做的事**：不提交 `dist/`、`PromptVault-data/`、`node_modules/`、`*.log`、`*.miora`；不提交个人数据、密钥或证书。
 
 ## 七、提交信息与 Pull Request

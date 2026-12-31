@@ -147,7 +147,7 @@ PromptVault-data/
 
 ### `src/ocr.js`（RapidOCR，离线）
 
-- 引擎：`rapidocr-node@0.3.4`（Apache-2.0）动态 `import()` 懒加载单例，首次识别才初始化；
+- 引擎：`rapidocr-node@0.3.4`（Apache-2.0，<https://github.com/OSpoon/RapidOCRNode>）动态 `import()` 懒加载单例，首次识别才初始化；文件头的归属注释列出各第三方项目的版权行（详见 `THIRD-PARTY-CODE.md`）；
 - 模型：`src/ocr-models/` 内的 PP-OCRv4 mobile 检测 / 方向分类 / 识别模型与字典（Apache-2.0，约 16 MB，随程序内置）；`autoDownloadModels: false`、`autoDownloadFonts: false`，**不联网**；
 - 打包后路径：`unpackedPath()` 把路径里的 `app.asar` 改写为 `app.asar.unpacked`（`asarUnpack` 已解包 `src/ocr-models`、`onnxruntime-node`、`sharp`、`@img`）；
 - 并发控制：同一时间只跑一个识别任务（`busy` 互斥），输入上限 80 MB；识别结果多行用 `\n` 连接后由主进程 `clipboard.writeText` 写入剪贴板；
@@ -171,7 +171,7 @@ PromptVault-data/
 - `tools/_testdir.js`：为每个自检脚本创建独立的临时 `userData` 目录与隔离的同步目录（`%TEMP%\prompt-vault-tests\`），不碰真实的 `PromptVault-data/`；脚本退出时尽力清理。
 - 测试中对系统对话框（`dialog.showSaveDialog`）、`shell.showItemInFolder` 等做打桩，不弹真实窗口；必要时用 `webContents.capturePage()` 截图写到 `preview/`。
 - 打包后专项：`tools/verify-ocr-packaged.js` 在真实打包目录里启动 EXE 跑 OCR 并核对 asar 内容；`tools/verify-containment.js` 用外部监视目录验证「程序目录外零写入」。
-- 依赖声明：`tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 生成 `THIRD-PARTY-NOTICES.md`，`--check` 模式供 CI 校验。
+- 依赖声明：`tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 生成 `THIRD-PARTY-NOTICES.md`，`--check` 模式供 CI 校验；按功能列出的 GitHub 开源代码 / 模型来源、版权声明原文与履行方式见 `THIRD-PARTY-CODE.md`（`tools/test-containment.mjs` 会校验其与 `src/ocr-models/` 许可文件存在）。
 - 单元测试：`tools/unit-core.mjs`（diff / 模板 / 搜索 / 收集等纯函数，34 项）。
 
 ## 9. 构建与打包

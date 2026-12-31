@@ -34,6 +34,8 @@ const modelDir = path.join(UNPACKED, 'src', 'ocr-models');
 const mSizes = models.map((f) => (fs.existsSync(path.join(modelDir, f)) ? fs.statSync(path.join(modelDir, f)).size : -1));
 ok(mSizes.every((n) => n > 1000), 'UNPACKED_OCR_MODELS', mSizes);
 ok(fs.existsSync(path.join(UNPACKED, 'src', 'ocr-models', 'LICENSE-RapidOCR.txt')), 'UNPACKED_OCR_LICENSE');
+ok(['LICENSE-rapidocr-node.md', 'NOTICE-rapidocr-node.md', 'MODEL-LICENSES-rapidocr-node.md', 'LICENSE-RapidOCR.txt', 'LICENSE-onnxruntime-node.txt', 'README.md']
+  .every((f) => fs.existsSync(path.join(modelDir, f))), 'UNPACKED_OCR_LICENSES_ALL', fs.existsSync(modelDir) ? fs.readdirSync(modelDir).filter((f) => /LICEN|NOTICE|MODEL|README/i.test(f)) : []);
 
 const ortDir = path.join(UNPACKED, 'node_modules', 'onnxruntime-node', 'bin', 'napi-v6');
 const platforms = fs.existsSync(ortDir) ? fs.readdirSync(ortDir) : [];
@@ -68,6 +70,11 @@ if (asarFiles.length) {
   const same = (rel) => { try { return h(asar.extractFile(ASAR, rel.split('/').join(path.sep))) === h(fs.readFileSync(path.join(ROOT, rel))); } catch (_) { return false; } };
   ok(same('src/ocr.js') && same('src/imgedit.js') && same('src/main.js') && same('src/preload.js') && same('src/renderer/app.js') && same('src/renderer/index.html') && same('src/renderer/app.css'),
     'ASAR_SRC_MATCHES_WORKTREE');
+  let ocrInside = '';
+  try { ocrInside = asar.extractFile(ASAR, path.join('src', 'ocr.js')).toString('utf8'); } catch (_) {}
+  ok(ocrInside.includes('Copyright (c) 2026 OSpoon') && ocrInside.includes('Copyright (c) 2021 RapidOCR Authors')
+    && ocrInside.includes('Copyright (c) 2016 PaddlePaddle Authors') && ocrInside.includes('Copyright (c) Microsoft Corporation'),
+    'ASAR_OCR_SOURCE_KEEPS_COPYRIGHT');
 }
 
 // 2) 动态检查：用打包后的 EXE 当 Node 跑包内模块

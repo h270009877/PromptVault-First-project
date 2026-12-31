@@ -138,6 +138,7 @@ prompt-vault/
 ├── package.json / package-lock.json
 ├── README.md · CHANGELOG.md · LICENSE · CONTRIBUTING.md · CODE_OF_CONDUCT.md · SECURITY.md
 ├── THIRD-PARTY-NOTICES.md     # 第三方开源组件声明（自动生成）
+├── THIRD-PARTY-CODE.md        # 功能里用到的 GitHub 开源代码 / 模型清单与版权声明原文
 ├── eslint.config.mjs          # ESLint（代码检查）扁平配置
 ├── 启动PromptVault.bat         # 开发目录启动脚本（Windows）
 ├── docs/                      # 架构文档、历史归档
@@ -191,10 +192,11 @@ npm run dist         # 打包 Windows x64 免安装目录版
 
 ## 许可证
 
-本项目以 [MIT 许可证](LICENSE) 开源。内置或依赖的第三方组件（Electron、RapidOCR / rapidocr-node、sharp、onnxruntime-node 等）遵循各自许可证，详见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) 与 `src/ocr-models/` 下的许可文本。
+本项目以 [MIT 许可证](LICENSE) 开源。内置或依赖的第三方组件（Electron、RapidOCR / rapidocr-node、sharp、onnxruntime-node 等）遵循各自许可证：按功能列出的 GitHub 开源代码 / 模型来源与版权声明原文见 [THIRD-PARTY-CODE.md](THIRD-PARTY-CODE.md)，全部运行时 npm 组件见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)，OCR 相关的许可证与 NOTICE 副本放在 `src/ocr-models/`。
 
 ## 致谢
 
 - [Electron](https://www.electronjs.org/)
 - [RapidOCR](https://github.com/RapidAI/RapidOCR) · [rapidocr-node](https://github.com/OSpoon/RapidOCRNode) · PaddleOCR（PP-OCRv4 模型）
-- [sharp](https://github.com/lovell/sharp)
+- [sharp](https://github.com/lovell/sharp) · [libvips](https://github.com/libvips/libvips)
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime)

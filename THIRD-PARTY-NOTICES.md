@@ -4,6 +4,8 @@
 
 PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序运行与构建过程中使用了以下第三方开源组件，其版权归各自作者所有，并分别遵循各自的许可证。
 
+> 按功能列出的 GitHub 开源代码 / 模型来源、版权声明原文与我们的履行方式，见 [THIRD-PARTY-CODE.md](THIRD-PARTY-CODE.md)。
+
 ## 一、随产品分发的第三方组件（运行时依赖）
 
 以下组件由 `dependencies` 引入，打包时进入 `resources/app.asar` 或 `resources/app.asar.unpacked`：
@@ -99,7 +101,7 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 - **RapidOCR 与 PP-OCRv4 mobile 模型**：文字识别（OCR）使用 `rapidocr-node`（Apache-2.0）。内嵌的检测 / 方向分类 / 识别模型与字典来自 RapidOCR v3.10.0 发布的 PP-OCRv4 mobile 模型（Apache-2.0，版权归 PaddleOCR / RapidOCR 及其权利人），位于 `src/ocr-models/`，随附许可证全文见该目录下的 `LICENSE-RapidOCR.txt`、`LICENSE-rapidocr-node.md`、`NOTICE-rapidocr-node.md`、`MODEL-LICENSES-rapidocr-node.md`。
 - **Electron**：桌面运行时框架，MIT 许可证，版权归 OpenJS Foundation 与 Electron 贡献者；其内置的 Chromium、Node.js 等组件声明见发布包内 `LICENSE.electron.txt` 与 `LICENSES.chromium.html`。
 - **sharp 与预编译 libvips（`@img/sharp-win32-x64`）**：sharp 本身为 Apache-2.0；其 Windows 预编译包内含 libvips，libvips 采用 LGPL-3.0-or-later。本产品未修改 sharp 与 libvips，仅以动态库方式随包分发；对应源码可从 <https://github.com/lovell/sharp> 与 <https://github.com/libvips/libvips> 获取。
-- **onnxruntime-node**：MIT 许可证，用于在本地推理 ONNX 模型；其原生库已解包到 `resources/app.asar.unpacked`。
+- **onnxruntime-node**：MIT 许可证（`Copyright (c) Microsoft Corporation`），用于在本地推理 ONNX 模型；其原生库已解包到 `resources/app.asar.unpacked`。该 npm 包本身未随附 LICENSE 文件，本项目按 MIT 要求在 `src/ocr-models/LICENSE-onnxruntime-node.txt` 补齐了许可全文。
 
 ## 二、仅开发 / 构建期使用的组件（不随产品分发）
 
@@ -108,6 +110,8 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 ## 三、许可证全文与获取方式
 
 - 各 npm 包完整许可证文本位于 `node_modules/<包名>/LICENSE*`，或执行 `npm install` 后查看。
+- 直接用于功能的开源代码 / 模型与版权声明原文：见 [THIRD-PARTY-CODE.md](THIRD-PARTY-CODE.md)。
+- OCR 相关许可与 NOTICE 副本：`src/ocr-models/LICENSE-*.txt`、`LICENSE-*.md`、`NOTICE-*.md`（随包分发）。
 - Apache-2.0 许可证全文：<https://www.apache.org/licenses/LICENSE-2.0>
 - LGPL-3.0 许可证全文：<https://www.gnu.org/licenses/lgpl-3.0.html>
 - 如需某组件对应的完整源码或本声明遗漏的组件，请通过仓库 Issue 联系我们。

@@ -127,5 +127,20 @@ ok(mainSrc.includes("ipcMain.handle('lb:ocr'") && /clipboard\.writeText\(r\.text
   && /lbOcr:\s*\(payload\)\s*=>\s*invoke\('lb:ocr'/.test(preloadSrc) && appSrc.includes('PV.lbOcr(') && htmlSrc.includes('data-lb="ocr"'),
   'OCR_RESULT_WRITTEN_TO_CLIPBOARD');
 
+// E3. v0.6.0 开源合规：功能用到的 GitHub 开源代码 / 模型，其版权行写入源码，许可与声明文件齐全
+const thirdCode = fs.existsSync(path.join(ROOT, 'THIRD-PARTY-CODE.md')) ? fs.readFileSync(path.join(ROOT, 'THIRD-PARTY-CODE.md'), 'utf8') : '';
+ok(ocrSrc.includes('Copyright (c) 2026 OSpoon') && ocrSrc.includes('Copyright (c) 2021 RapidOCR Authors')
+  && ocrSrc.includes('Copyright (c) 2016 PaddlePaddle Authors') && ocrSrc.includes('Copyright (c) Microsoft Corporation'),
+  'OCR_SOURCE_HAS_THIRD_PARTY_COPYRIGHTS');
+ok(thirdCode.includes('https://github.com/OSpoon/RapidOCRNode') && thirdCode.includes('https://github.com/RapidAI/RapidOCR')
+  && thirdCode.includes('https://github.com/PaddlePaddle/PaddleOCR') && thirdCode.includes('https://github.com/microsoft/onnxruntime')
+  && thirdCode.includes('https://github.com/lovell/sharp') && thirdCode.includes('https://github.com/electron/electron')
+  && thirdCode.includes('Apache-2.0') && thirdCode.includes('MIT') && thirdCode.includes('LGPL-3.0-or-later'),
+  'THIRD_PARTY_CODE_DECLARATION_LISTED');
+ok(['LICENSE-rapidocr-node.md', 'NOTICE-rapidocr-node.md', 'MODEL-LICENSES-rapidocr-node.md', 'LICENSE-RapidOCR.txt', 'LICENSE-onnxruntime-node.txt', 'README.md']
+  .every((f) => fs.existsSync(path.join(modelDir, f)) && fs.statSync(path.join(modelDir, f)).size > 100)
+  && fs.readFileSync(path.join(modelDir, 'LICENSE-onnxruntime-node.txt'), 'utf8').includes('Copyright (c) Microsoft Corporation'),
+  'OCR_MODELS_DIR_HAS_ALL_LICENSES');
+
 console.log(`\nRESULT ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
