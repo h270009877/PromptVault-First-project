@@ -76,7 +76,7 @@
 | 调用 / 导出 | `pkg:build` / `pkg:queue` / `export:pack` / `export:comfy` | 拼装整包、依次粘贴队列、导出素材包与 ComfyUI 工作流 |
 | 分享 | `share:create` / `share:get` / `share:open` / `share:exportHtml` | 只读快照窗口与单文件 HTML 导出 |
 | 同步 | `sync:state` / `sync:setUpload` / `sync:setDir` / `sync:pickDir` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写）；`sync:setDir` 保存共享位置（v0.6.3 起可配置，存在 `sync-config.json` 的 `dir`，留空＝未设置），`sync:pickDir` 弹系统文件夹选择框 |
-| 剪贴板 / 收集 | `clipboard:write` / `clipboard:read` / `collect:watch-start` / `collect:watch-stop` / `collect:saveImages` | 复制文本、剪贴板盒子池（分组收集） |
+| 剪贴板 / 收集 | `clipboard:write` / `clipboard:read` / `collect:watch-start` / `collect:watch-stop` / `collect:saveImages` | 复制文本、剪贴板盒子池（快捷收录） |
 | 应用 | `app:help` / `app:openData` / `app:openExternal` / `win:hide` / `win:quit` / `ball:drag-*` | 打开离线操作手册独立窗口、打开数据目录、外链（仅 `http` / `https`）、窗口控制 |
 
 ## 4. 数据层（`src/store.js`）
@@ -89,7 +89,7 @@ PromptVault-data/
     folders[]  文件夹登记表 { id, name }
     lines[]    主线摘要（标题、文件夹、标签、定稿/有效、计数等）
     assets[]   图片索引 { id, name, file, thumb, hash, w, h, source, created_at }
-    inbox[]    Inbox 暂存（raw / neg / model / folder / assetIds[≤8] / outputIds[≤8] / extraText / extraFiles）
+    inbox[]    草稿暂存（raw / neg / model / folder / assetIds[≤8] / outputIds[≤8] / extraText / extraFiles）
     shares[]   分享快照 { token, roundId, createdAt, snapshot }
     trash[]    回收站指针 { id, lineId, deleted_at, shares }
   library/

@@ -2267,3 +2267,12 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
   .lb-next { right: 8px; }
   .img-lightbox img { max-width: calc(100vw - 96px); }
 }
+
+/* ============================================================
+   v0.6.4 卡片封面减负：不再显示左上角出图工具角标（即梦 / SD 等）
+   与右上角「定」标记（final-ico 仍保留在 DOM 里可点，只是不显示）
+   是否定稿改看封面左下「★ 最终定稿 Rn」标记 + 卡片下方「最终定稿」按钮
+   ============================================================ */
+#gallery .cover-top { justify-content: flex-end; }
+#gallery .cover-top .model-chip,
+#gallery .cover-top .final-ico { display: none; }

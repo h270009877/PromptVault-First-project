@@ -18,16 +18,16 @@
           <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
         </span>
         <b class="brand-name">PromptVault</b>
-        <span class="brand-tag">提示词库 v0.6.3</span>
+        <span class="brand-tag">提示词库 v0.6.4</span>
       </div>
       <div class="tb-mid">
         <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
       </div>
       <div class="tb-right">
-        <!-- v0.4.5 分组收集入口：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获 -->
-        <button class="tb-collect" id="btnCollect" type="button" title="分组收集：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获">
+        <!-- v0.4.5 快捷收录入口：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获 -->
+        <button class="tb-collect" id="btnCollect" type="button" title="快捷收录：打开剪贴板盒子池，自动收集复制到的图片 / 文字 / 链接，再一键录入快速捕获">
           <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.3"/><path d="M11.5 9v5M9 11.5h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          <span>分组收集</span>
+          <span>快捷收录</span>
         </button>
         <span class="kbd-hint">Ctrl+Alt+Space 唤起</span>
         <!-- v0.6.1 帮助：独立窗口打开离线内置的操作手册（docs/PromptVault-操作手册.html，随程序分发、不联网） -->
@@ -38,7 +38,7 @@
         <button class="tb-btn" id="btnHotkeys" title="快捷键速查（?）" aria-label="快捷键速查">
           <svg viewBox="0 0 16 16" fill="none"><rect x="2" y="3.2" width="12" height="8.4" rx="1.8" stroke="currentColor" stroke-width="1.3"/><path d="M5 6.2h.01M7.2 6.2h.01M9.4 6.2h.01M11.4 6.2h.01M5.4 8.7h5.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         </button>
-        <button class="tb-btn" id="btnSettings" title="参数设置（素材包 / 定稿 / Inbox 暂存 行间距）" aria-label="参数设置">
+        <button class="tb-btn" id="btnSettings" title="参数设置（素材包 / 最终定稿 / 草稿暂存 行间距）" aria-label="参数设置">
           <svg viewBox="0 0 16 16" fill="none"><path d="M2.4 4.6h6.2M11.4 4.6h2.2M2.4 8h1.4M6.2 8h7.4M2.4 11.4h5M10.2 11.4h3.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="4.6" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="4.9" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3"/><circle cx="8.9" cy="11.4" r="1.5" stroke="currentColor" stroke-width="1.3"/></svg>
         </button>
         <button class="tb-btn" id="btnHide" title="收起到桌面悬浮球（Esc）">
@@ -73,21 +73,21 @@
             <span class="ni-ico">
               <svg viewBox="0 0 16 16"><path d="M2.5 9.2 4.2 3.5h7.6l1.7 5.7v3.3H2.5V9.2Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="M2.5 9.2h3.2l.8 1.6h3l.8-1.6h3.2" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
             </span>
-            <span>Inbox 暂存</span>
+            <span>草稿暂存</span>
             <em class="nav-badge" id="inboxBadge">0</em>
           </button>
           <button class="nav-item active" data-view="all">
             <span class="ni-ico">
               <svg viewBox="0 0 16 16"><rect x="2.2" y="2.2" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="2.2" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="2.2" y="9" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/><rect x="9" y="9" width="4.8" height="4.8" rx="1.2" stroke="currentColor" stroke-width="1.3"/></svg>
             </span>
-            <span>全部素材包</span>
+            <span>全部收集</span>
             <em class="nav-count" id="allCount">0</em>
           </button>
           <button class="nav-item" data-view="final">
             <span class="ni-ico">
               <svg viewBox="0 0 16 16"><path d="M8 2.2l1.8 3.7 4.1.6-3 2.9.7 4.1L8 11.6l-3.6 1.9.7-4.1-3-2.9 4.1-.6L8 2.2Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
             </span>
-            <span>定稿</span>
+            <span>最终定稿</span>
             <em class="nav-count" id="finalCount">0</em>
           </button>
           <button class="nav-item" data-view="trash">
@@ -125,7 +125,7 @@
       <main class="main">
         <div class="main-head">
           <div class="crumb">
-            <h1 id="titleText">全部素材包</h1>
+            <h1 id="titleText">全部收集</h1>
             <span class="count" id="countText">0 条</span>
           </div>
           <div class="head-actions">
@@ -168,16 +168,16 @@
           </div>
         </div>
 
-        <!-- v0.3.1 多选操作条：进入多选后出现在画廊上方，勾选后可批量打标签 / 移文件夹 / 设定稿 / 复制 / 删除 -->
+        <!-- v0.3.1 多选操作条：进入多选后出现在画廊上方，勾选后可批量打标签 / 移文件夹 / 设最终定稿 / 复制 / 删除 -->
         <div class="multi-bar" id="multiBar" hidden>
           <span class="mb-count" id="multiCount">已选 0 条</span>
           <span class="mb-tip">勾选后可批量操作</span>
           <span class="mb-spacer"></span>
-          <button type="button" class="ghost-btn sm" id="multiAll" title="全选当前筛选结果里的全部素材包">全选</button>
+          <button type="button" class="ghost-btn sm" id="multiAll" title="全选当前筛选结果里的全部收集">全选</button>
           <button type="button" class="ghost-btn sm" id="multiClear" title="取消全部勾选">清空</button>
           <button type="button" class="ghost-btn sm" id="multiTagBtn" disabled title="给勾选的素材包统一追加标签（原有标签保留）">打标签</button>
           <button type="button" class="ghost-btn sm" id="multiFolderBtn" disabled title="把勾选的素材包统一移到某个文件夹">移文件夹</button>
-          <button type="button" class="ghost-btn sm" id="multiFinalBtn" disabled title="把勾选的素材包各自最新一轮设为定稿">设定稿</button>
+          <button type="button" class="ghost-btn sm" id="multiFinalBtn" disabled title="把勾选的素材包各自最新一轮设为最终定稿">设为最终定稿</button>
           <button type="button" class="ghost-btn sm" id="multiCopyBtn" disabled title="把勾选的素材包正向提示词合并复制到剪贴板（变量按填充值替换）">复制提示词</button>
           <button type="button" class="danger-btn sm" id="multiDelBtn" disabled title="把勾选的素材包一起移入回收站">删除所选</button>
           <button type="button" class="ghost-btn sm" id="multiDone" title="退出多选（Esc）">完成</button>
@@ -236,16 +236,16 @@
   </div>
 </div>
 
-<!-- ================= v0.4.5 分组收集：剪贴板盒子池 ================= -->
+<!-- ================= v0.4.5 快捷收录：剪贴板盒子池 ================= -->
 <div class="modal-mask" id="collectMask" hidden>
-  <div class="modal collect-modal" role="dialog" aria-modal="true" aria-label="分组收集 · 剪贴板盒子池">
+  <div class="modal collect-modal" role="dialog" aria-modal="true" aria-label="快捷收录 · 剪贴板盒子池">
     <div class="modal-head collect-head">
       <div class="collect-head-l">
-        <b>剪贴板盒子池 <span class="collect-tag">分组收集</span></b>
+        <b>剪贴板盒子池 <span class="collect-tag">快捷收录</span></b>
         <span>开着这个窗口时，在任意页面正常复制：自动识别图片 / 文字 / 链接，按顺序放好</span>
       </div>
       <span class="collect-live is-wait" id="collectLive"><i></i><span id="collectLiveText">准备监听…</span></span>
-      <button type="button" class="modal-x" data-close="collectMask" title="收起并暂停监听（已收集的内容先留着，再点「分组收集」还在）" aria-label="收起并暂停监听">✕</button>
+      <button type="button" class="modal-x" data-close="collectMask" title="收起并暂停监听（已收集的内容先留着，再点「快捷收录」还在）" aria-label="收起并暂停监听">✕</button>
     </div>
 
     <div class="collect-row" id="collectOutRow">
@@ -303,11 +303,11 @@
   <div class="modal capture-modal">
     <div class="modal-head">
       <b id="capModalTitle">快速捕获</b>
-      <span id="capModalSub">先存进 Inbox：成品图 / 编辑图 / 参考图分池记录 · 目标 ≤30 秒</span>
+      <span id="capModalSub">先存进草稿：成品图 / 编辑图 / 参考图分池记录 · 目标 ≤30 秒</span>
       <button class="modal-x" data-close="captureMask">✕</button>
     </div>
     <div class="fld cap-f">
-      <span>标题 <i>必填 · 写清主体与场景，存 Inbox / 素材包后更好找（例：复古烤面包机 · 陶土色）</i></span>
+      <span>标题 <i>必填 · 写清主体与场景，存草稿 / 素材包后更好找（例：复古烤面包机 · 陶土色）</i></span>
       <div class="title-row">
         <input id="capTitle" placeholder="例如：复古烤面包机 · 陶土色" />
         <button type="button" class="ghost-btn sm title-smart" id="capTitleSmart" title="v0.4.4：从正向提示词提取主体和场景，自动生成 ≤20 字标题填进标题栏；标题已有内容时追加在后面">智能填充</button>
@@ -433,7 +433,7 @@
     </div>
     <div class="modal-foot">
       <!-- v0.4.1：快速捕获窗口只保留右上角 ✕ 关闭（去掉底栏「取消」），避免误关丢内容 -->
-      <button class="primary-btn" id="capSave">存入 Inbox</button>
+      <button class="primary-btn" id="capSave">存入草稿</button>
     </div>
   </div>
 </div>
@@ -711,7 +711,7 @@
   </div>
 </div>
 
-<!-- ================= 参数设置（v0.2.30）：素材包 / 定稿 / Inbox 暂存 行间距可调 ================= -->
+<!-- ================= 参数设置（v0.2.30）：素材包 / 最终定稿 / 草稿暂存 行间距可调 ================= -->
 <div class="modal-mask" id="settingsMask" hidden>
   <div class="modal settings-modal">
     <div class="modal-head">
@@ -723,7 +723,7 @@
       <div class="set-row">
         <div class="set-info">
           <b>素材包行间距 <i class="set-def">默认 100px</i></b>
-          <small>「全部素材包」及文件夹、标签视图里，上下两行卡片之间的距离</small>
+          <small>「全部收集」及文件夹、标签视图里，上下两行卡片之间的距离</small>
         </div>
         <div class="set-ctrl">
           <input type="range" class="set-range" id="setGapPackRange" min="0" max="300" step="1" value="100" aria-label="素材包行间距" />
@@ -732,21 +732,21 @@
       </div>
       <div class="set-row">
         <div class="set-info">
-          <b>定稿行间距 <i class="set-def">默认 100px</i></b>
-          <small>「定稿」视图里，上下两行卡片之间的距离</small>
+          <b>最终定稿行间距 <i class="set-def">默认 100px</i></b>
+          <small>「最终定稿」视图里，上下两行卡片之间的距离</small>
         </div>
         <div class="set-ctrl">
-          <input type="range" class="set-range" id="setGapFinalRange" min="0" max="300" step="1" value="100" aria-label="定稿行间距" />
+          <input type="range" class="set-range" id="setGapFinalRange" min="0" max="300" step="1" value="100" aria-label="最终定稿行间距" />
           <span class="set-num"><input type="number" class="set-input" id="setGapFinal" min="0" max="300" step="1" value="100" inputmode="numeric" /><em>px</em></span>
         </div>
       </div>
       <div class="set-row">
         <div class="set-info">
-          <b>Inbox 暂存行间距 <i class="set-def">默认 10px</i></b>
-          <small>「Inbox 暂存」列表里，上下两条之间的距离</small>
+          <b>草稿暂存行间距 <i class="set-def">默认 10px</i></b>
+          <small>「草稿暂存」列表里，上下两条之间的距离</small>
         </div>
         <div class="set-ctrl">
-          <input type="range" class="set-range" id="setGapInboxRange" min="0" max="300" step="1" value="10" aria-label="Inbox 暂存行间距" />
+          <input type="range" class="set-range" id="setGapInboxRange" min="0" max="300" step="1" value="10" aria-label="草稿暂存行间距" />
           <span class="set-num"><input type="number" class="set-input" id="setGapInbox" min="0" max="300" step="1" value="10" inputmode="numeric" /><em>px</em></span>
         </div>
       </div>
@@ -773,7 +773,7 @@
     <div class="set-about" id="setAbout">
       <span class="set-about-item">开发者 <b id="aboutDevName">jimmy-白石</b></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
-      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.6.3</span></span>
+      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.6.4</span></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
       <button type="button" class="set-about-link" id="aboutLink" title="用默认浏览器打开开发者 GitHub 主页：https://github.com/h270009877/">GitHub：h270009877</button>
     </div>
@@ -799,14 +799,14 @@
       </div>
       <div class="hk-group">
         <div class="hk-title">切视图</div>
-        <div class="hk-row"><kbd>1</kbd><span>全部素材包</span></div>
-        <div class="hk-row"><kbd>2</kbd><span>定稿</span></div>
-        <div class="hk-row"><kbd>3</kbd><span>Inbox 暂存</span></div>
+        <div class="hk-row"><kbd>1</kbd><span>全部收集</span></div>
+        <div class="hk-row"><kbd>2</kbd><span>最终定稿</span></div>
+        <div class="hk-row"><kbd>3</kbd><span>草稿暂存</span></div>
         <div class="hk-row"><kbd>4</kbd><span>回收站</span></div>
       </div>
       <div class="hk-group">
         <div class="hk-title">对当前选中素材包</div>
-        <div class="hk-row"><kbd>F</kbd><span>把最新一轮设为定稿（已是定稿则提示，不重复计数）</span></div>
+        <div class="hk-row"><kbd>F</kbd><span>把最新一轮设为最终定稿（已是最终定稿则提示，不重复计数）</span></div>
         <div class="hk-row"><kbd>M</kbd><span>进入 / 退出多选模式</span></div>
       </div>
       <div class="hk-group">

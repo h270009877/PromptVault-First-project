@@ -234,7 +234,7 @@ function pushBadge() {
   try {
     const n = store.inboxPending();
     if (ballWin && !ballWin.isDestroyed()) ballWin.webContents.send('badge', n);
-    if (tray) tray.setToolTip(`PromptVault 提示词库 · Inbox 待归位 ${n}`);
+    if (tray) tray.setToolTip(`PromptVault 提示词库 · 草稿待归位 ${n}`);
   } catch (_) {}
 }
 

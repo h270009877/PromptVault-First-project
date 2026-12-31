@@ -3,6 +3,23 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.6.4 界面改名（快捷收录 / 草稿暂存 / 全部收集 / 最终定稿）+ 卡片封面减负
+
+> 按用户截图反馈做四组界面调整：顶栏「分组收集」改名「快捷收录」；左侧栏「Inbox 暂存」→「草稿暂存」、「全部素材包」→「全部收集」、「定稿」→「最终定稿」；卡片封面不再显示出图工具角标与「定」标记。只改显示文案与样式，不改数据结构、IPC 名称与文件命名（`data.json`、`inbox` 字段、`final` 状态、`分组收集-N.png` 文件名均原样保留）。
+
+- **顶栏按钮**：`#btnCollect` 文字与 `title` 改为「快捷收录（打开剪贴板盒子池…）」；盒子池弹窗的 `aria-label`、标题小标签 `.collect-tag`、关闭按钮 `title`、监听启动失败提示统一改为「快捷收录」；功能与位置不变。
+- **左侧栏与页面标题**：`index.html` 导航四项改为「草稿暂存 / 全部收集 / 最终定稿 / 回收站」；`app.js` 视图标题（`#titleText`）默认「全部收集」、「最终定稿」「草稿暂存」；多选条「全选」提示、`#btnSettings` 提示、`#multiFinalBtn` 按钮改为「设为最终定稿」。
+- **所有操作文案随之统一**：卡片定稿按钮「最终定稿 / 已最终定稿」、封面左下标记「★ 最终定稿 Rn」、详情/编辑弹窗「设为最终定稿 / ★ 已是最终定稿」、对比弹窗「选为最终定稿」、toast「已把 … 设为最终定稿 / 已是最终定稿」；快速捕获底栏「存入草稿」、弹窗副标题「先存进草稿」、toast「已存入草稿」；空标签提示、删除/移文件夹确认文案、托盘提示「草稿待归位」、只读快照徽标「★ 最终定稿」同步更新。
+- **参数设置 / 快捷键速查**：三项行距名称改为「素材包行间距 / 最终定稿行间距 / 草稿暂存行间距」（控件 id 与 localStorage 键 `gapInbox` 不变，老用户的间距记忆不丢）；`?` 速查里的 1–4 切视图与 F 行改为新名字。
+- **卡片封面减负（`app.css`）**：`#gallery .cover-top .model-chip`（即梦 / MJ / SD 等出图工具角标）与 `#gallery .cover-top .final-ico`（右上角「定」标记）统一 `display: none`；`.cover-top` 改 `justify-content: flex-end`，右上角「⋯」更多菜单仍贴右显示。两个元素仍保留在 DOM 里（快捷键、多选与旧自检仍可操作），定稿状态改由封面左下「★ 最终定稿 Rn」标记 + 卡片下方信息行「最终定稿 / 已最终定稿」按钮表达。
+- **离线操作手册**：`tools/gen-manual.mjs` 同步全部新叫法；第 5 节「卡片上的快捷操作」改写为封面不显示角标与「定」标记、定稿看标记与按钮；重新生成 `docs/PromptVault-操作手册.html`（v0.6.4，34,565 B）；README、`docs/ARCHITECTURE.md` 同步改名。
+- **版本**：`package.json` / `package-lock.json` 0.6.3 → 0.6.4；`APP_VERSION '0.6.4'`、`WHATS_NEW['0.6.4']` 3 条、品牌标签与 `#aboutVer` v0.6.4；`test-v063.js` 的版本断言改为 `>= 0.6.3` 且各处一致（不再钉死）。
+- **自检**：新增 `tools/test-v064.js` **18/18**（版本同步 / HTML 静态新名且无旧名 / CSS 隐藏规则 / 手册更新 / 顶栏「快捷收录」 / 侧栏四项 / 三个视图标题 / 封面模型角标与「定」标记 `display:none` 且宽 0 / 「⋯」仍靠右 / 卡片定稿按钮可见 / 点定稿 toast「设为最终定稿」再点「已是最终定稿」 / 设置弹窗三处行距名与 aria-label / 快捷键速查 / 盒子池标题改写）；受影响旧自检同步更新断言：`test-v0310` **31/31**（新增 `COVER_BADGES_HIDDEN`）、`test-v040` **41/41**、`test-v045` **42/42**、`test-v046` **25/25**、`test-settings-ui` **18/18**、`test-edit` DONE；回归 `test-v061` 22/22、`test-v062` 20/20、`test-v063` 25/25、`test-sync-ui` 21/21、`test-sync` 47/47、`test-v060` 40/40、`test-v052` 11/11、`test-v050` 34/34、`test-containment` 23/23、`unit-core` 34/34；`eslint .` 0 error。
+- **截图**：`preview/v0.6.4-01-main.png`（改名后的主界面：顶栏「快捷收录」、侧栏「草稿暂存 / 全部收集 / 最终定稿」、卡片封面无工具角标与「定」标记、「已最终定稿」按钮在下方）、`preview/v0.6.4-02-settings.png`（参数设置：最终定稿行间距 / 草稿暂存行间距）。
+- **打包与端到端核查**：`npm run dist` 成功；`tools/verify-ocr-packaged.js` 对交付目录 EXE **18/18**（含 `ASAR_HAS_HELP_MANUAL` 手册与仓库一致）；`tools/verify-help-packaged.js` **7/7**（打包 EXE 点击 `#btnHelp` 打开 app.asar 内 v0.6.4 手册）。
+- **打包交付**：`dist/PromptVault-0.6.4-免安装目录版/`（709 文件 / 898,642,304 B；`PromptVault.exe` 250,925,568 B，SHA-256 `6a2be6607df012b83ee2693d60b07965551cf8a1a3ed44d44bd3539631babd92`；`resources/app.asar` 53,875,025 B，SHA-256 `b78468bee7a617c2b6edfd03b9da635c2532ef11fb416dfc6495fef9d0a1e94e`；数据沿用 v0.6.3 的 24 素材包 / 136 图 / 26 草稿暂存 / 8 文件夹；`sync-config.json` `installId pv_ce13e66b39`、`dir:""`、`upload:false`、`lastSyncAt:0`），附更新后的 `使用说明.txt`（含「四、v0.6.4 更新内容」）；`dist/PromptVault-0.6.4-免安装目录版.zip`（602,055,318 B，SHA-256 `aac97d6a758c401fd97b1a227c4e1e34a74c0ae75bf13de09878d4f159206a4d`，709 文件，UTF-8 文件名，`7z t` 通过）。
+- **边界**：改名只影响界面显示与文档措辞，旧数据、同步包、分享快照的字段名照旧，老版本同事与新版本混用不受影响；封面隐藏了「定」标记后，单张卡片仍可用卡片下方「最终定稿」按钮、详情面板按钮或快捷键 <kbd>F</kbd> 定稿。
+
 ## v0.6.3 团队同步「共享文件夹」改成可配置
 
 > 以前共享位置写死在源码里（一个内网共享路径）；现在代码里不再出现任何固定共享路径，位置由用户在「参数设置 → 团队同步 · 共享文件夹」里自己填，存在本机 `sync-config.json` 的 `dir` 字段；留空＝未设置（只本机使用、不参与同步）。

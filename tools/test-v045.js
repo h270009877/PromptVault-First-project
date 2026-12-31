@@ -143,7 +143,7 @@ app.whenReady().then(async () => {
         gap: hr ? Math.round(hr.left - r.right) : null,
       };
     })())`));
-    check('TITLEBAR_COLLECT_ENTRY', entry.exists && entry.text === '分组收集' && entry.inTbRight && entry.beforeHint && entry.visible && entry.inTitlebar && entry.leftOfHint, entry);
+    check('TITLEBAR_COLLECT_ENTRY', entry.exists && entry.text === '快捷收录' && entry.inTbRight && entry.beforeHint && entry.visible && entry.inTitlebar && entry.leftOfHint, entry);
 
     const struct = JSON.parse(await js(`JSON.stringify({
       maskHidden: document.getElementById('collectMask').hidden,

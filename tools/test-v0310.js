@@ -78,12 +78,14 @@ app.whenReady().then(async () => {
     const seed = JSON.parse(await js(`JSON.stringify((() => {
       const card = document.querySelector('#gallery .card');
       const ico = card.querySelector('.final-ico');
+      const chip = card.querySelector('.cover-top .model-chip');
       const fb = card.querySelector('.final-btn');
       const det = document.querySelector('#detail [data-act="set-final"]');
       const cs = det ? getComputedStyle(det) : null;
       return {
         cards: document.querySelectorAll('#gallery .card').length,
         hasIco: !!ico, icoText: ico ? ico.textContent.trim() : '', icoOn: ico ? ico.classList.contains('on') : false,
+        icoDisp: ico ? getComputedStyle(ico).display : '', chipDisp: chip ? getComputedStyle(chip).display : '',
         hasFb: !!fb, fbText: fb ? fb.textContent.trim() : '', fbOn: fb ? fb.classList.contains('on') : false,
         detText: det ? det.textContent.trim() : '', detDisabled: det ? det.disabled : false,
         detFinalCls: det ? det.classList.contains('is-final') : false,
@@ -91,8 +93,10 @@ app.whenReady().then(async () => {
         detRadius: det ? det.getBoundingClientRect().width : 0,
       };
     })())`));
-    check('CARD_FINAL_ICON_AND_BUTTON', seed.cards >= 5 && seed.hasIco && seed.icoText === '定' && seed.icoOn && seed.hasFb && seed.fbOn && seed.fbText === '已定稿', seed);
-    check('DETAIL_FINAL_BLUE_WHITE', seed.detText.indexOf('已是定稿') >= 0 && seed.detDisabled && seed.detFinalCls && seed.detBg === 'rgb(59, 91, 219)' && seed.detColor === 'rgb(255, 255, 255)' && seed.detRadius > 40, seed);
+    check('CARD_FINAL_ICON_AND_BUTTON', seed.cards >= 5 && seed.hasIco && seed.icoText === '定' && seed.icoOn && seed.hasFb && seed.fbOn && seed.fbText === '已最终定稿', seed);
+    // v0.6.4：封面左上角模型角标、右上角「定」标记隐藏（DOM 仍在，不占位）
+    check('COVER_BADGES_HIDDEN', seed.icoDisp === 'none' && seed.chipDisp === 'none', { icoDisp: seed.icoDisp, chipDisp: seed.chipDisp });
+    check('DETAIL_FINAL_BLUE_WHITE', seed.detText.indexOf('已是最终定稿') >= 0 && seed.detDisabled && seed.detFinalCls && seed.detBg === 'rgb(59, 91, 219)' && seed.detColor === 'rgb(255, 255, 255)' && seed.detRadius > 40, seed);
 
     // 多选模式下：封面右上角操作隐藏，但卡片「定稿」按钮仍然可见
     await js(`document.getElementById('btnMulti').click()`);
@@ -342,13 +346,13 @@ app.whenReady().then(async () => {
       const ico = c.querySelector('.final-ico'), fb = c.querySelector('.final-btn');
       return { ico: ico ? ico.textContent.trim() : '', icoOn: ico ? ico.classList.contains('on') : false, fb: fb ? fb.textContent.trim() : '', fbOn: fb ? fb.classList.contains('on') : false };
     })())`));
-    check('NEW_CARD_DRAFT_STATE', !newCard.missing && newCard.ico === '定' && newCard.icoOn === false && newCard.fb === '定稿' && newCard.fbOn === false, newCard);
+    check('NEW_CARD_DRAFT_STATE', !newCard.missing && newCard.ico === '定' && newCard.icoOn === false && newCard.fb === '最终定稿' && newCard.fbOn === false, newCard);
 
     await js(`document.getElementById('btnMulti').click()`);
     await sleep(280);
     await clearToast();
     await js(`document.querySelector('#gallery .card[data-id="${NEW_ID}"] .final-btn').click()`);
-    const finalToast = await waitToast(/设为定稿/);
+    const finalToast = await waitToast(/设为最终定稿/);
     await sleep(350);
     const afterFinal = JSON.parse(await js(`(async () => {
       const d = await window.pv.getDB();
@@ -367,9 +371,9 @@ app.whenReady().then(async () => {
         detBg: cs ? cs.backgroundColor : '', detColor: cs ? cs.color : '', detDisabled: det ? det.disabled : false,
       });
     })()`));
-    check('MULTI_FINAL_BTN_SETS_LATEST_FINAL', afterFinal.status === 'final' && afterFinal.uses === 1 && /设为定稿/.test(finalToast), { afterFinal, finalToast });
+    check('MULTI_FINAL_BTN_SETS_LATEST_FINAL', afterFinal.status === 'final' && afterFinal.uses === 1 && /设为最终定稿/.test(finalToast), { afterFinal, finalToast });
     check('MULTI_FINAL_DOES_NOT_PICK', afterFinal.multiOn === true && afterFinal.picked === 0, afterFinal);
-    check('FINAL_CARD_AND_DETAIL_HIGHLIGHT', afterFinal.icoOn && afterFinal.fbOn && afterFinal.fbText === '已定稿' && afterFinal.detText.indexOf('已是定稿') >= 0 && afterFinal.detCls && afterFinal.detDisabled && afterFinal.detBg === 'rgb(59, 91, 219)' && afterFinal.detColor === 'rgb(255, 255, 255)', afterFinal);
+    check('FINAL_CARD_AND_DETAIL_HIGHLIGHT', afterFinal.icoOn && afterFinal.fbOn && afterFinal.fbText === '已最终定稿' && afterFinal.detText.indexOf('已是最终定稿') >= 0 && afterFinal.detCls && afterFinal.detDisabled && afterFinal.detBg === 'rgb(59, 91, 219)' && afterFinal.detColor === 'rgb(255, 255, 255)', afterFinal);
 
     await js(`document.getElementById('btnMulti').click()`);
     await sleep(250);
@@ -377,10 +381,10 @@ app.whenReady().then(async () => {
     // 已定稿再点「定」标记：只提示，不重复加 uses / 不写盘
     await clearToast();
     await js(`document.querySelector('#gallery .card[data-id="${NEW_ID}"] .final-ico').click()`);
-    const repeatToast = await waitToast(/已是定稿/);
+    const repeatToast = await waitToast(/已是最终定稿/);
     awaitsleep(150);
     const repeatUses = await js(`(async () => { const d = await window.pv.getDB(); const l = d.lines.find(x => x.id === ${JSON.stringify(NEW_ID)}); return l.uses || 0; })()`);
-    check('FINAL_ICON_REPEAT_NO_DOUBLE_COUNT', /已是定稿/.test(repeatToast) && repeatUses === 1, { repeatToast, repeatUses });
+    check('FINAL_ICON_REPEAT_NO_DOUBLE_COUNT', /已是最终定稿/.test(repeatToast) && repeatUses === 1, { repeatToast, repeatUses });
 
     /* ================= G. 编辑轮次弹窗：剪贴板按钮位置 + 缩放把手 + 粘贴 ================= */
     await js(`document.querySelector('#gallery .card[data-id="${NEW_ID}"] .edit-btn').click()`);

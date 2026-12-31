@@ -2883,7 +2883,7 @@ function renderShareHtml(s, r) {
   <div class="card">
     <div class="hero">
       ${images.output ? `<img src="${escHtml(images.output)}" alt="">` : '<div class="ph">导出时未附成品图</div>'}
-      <span class="badge">R${escHtml(s.n)} · ${s.status === 'final' ? '★ 定稿' : '备选'} · ${escHtml(s.toolName)}</span>
+      <span class="badge">R${escHtml(s.n)} · ${s.status === 'final' ? '★ 最终定稿' : '备选'} · ${escHtml(s.toolName)}</span>
     </div>
     <div class="body">
       <h1>${escHtml(s.title)}</h1>

@@ -255,7 +255,7 @@ app.whenReady().then(async () => {
     check('HOTKEY_N_OPENS_CAPTURE', capOpen === true && capStillOpen === true && capClosed === true, { capOpen, capStillOpen, capClosed });
 
     const views = [];
-    for (const [k, want] of [['3', 'Inbox 暂存'], ['1', '全部素材包'], ['2', '定稿'], ['4', '回收站'], ['1', '全部素材包']]) {
+    for (const [k, want] of [['3', '草稿暂存'], ['1', '全部收集'], ['2', '最终定稿'], ['4', '回收站'], ['1', '全部收集']]) {
       await press(k);
       await sleep(260);
       views.push({ k, title: await js(`document.getElementById('titleText').textContent`), want });
@@ -282,11 +282,11 @@ app.whenReady().then(async () => {
       const d = store.publicDB();
       if ((d.rounds || []).some((r) => r.line_id === L4.id && r.status === 'final')) { fDone = true; break; }
     }
-    const fToast = await waitToast(/设为定稿|已是定稿/);
+    const fToast = await waitToast(/设为最终定稿|已是最终定稿/);
     await clearToast();
     await press('f');
-    const fToast2 = await waitToast(/已是定稿/);
-    check('HOTKEY_F_SETS_FINAL', selBefore === L4.id && fDone && /设为定稿/.test(fToast) && /已是定稿/.test(fToast2), { selBefore, fDone, fToast: fToast.slice(0, 40), fToast2: fToast2.slice(0, 40) });
+    const fToast2 = await waitToast(/已是最终定稿/);
+    check('HOTKEY_F_SETS_FINAL', selBefore === L4.id && fDone && /设为最终定稿/.test(fToast) && /已是最终定稿/.test(fToast2), { selBefore, fDone, fToast: fToast.slice(0, 40), fToast2: fToast2.slice(0, 40) });
 
     /* ================= E. 多选批量操作 ================= */
     // 进文件夹「筛选测试B」（L2、L3 两条）
@@ -384,9 +384,9 @@ app.whenReady().then(async () => {
       if (ok2 && ok3) { bfDone = true; break; }
     }
     await sleep(300);
-    const bfToast = await waitToast(/设为定稿/);
+    const bfToast = await waitToast(/设为最终定稿/);
     const bfUi = JSON.parse(await js(`JSON.stringify({ btns: Array.from(document.querySelectorAll('#gallery .card .final-btn')).map(b => b.textContent.trim()) })`));
-    check('BATCH_FINAL_SETS_LATEST', inNew.length === 2 && bfDone && bfToast.indexOf('已把 2 条素材包的最新一轮设为定稿') >= 0 && bfUi.btns.every((t) => t === '已定稿'), { inNew, bfDone, toast: bfToast.slice(0, 60), btns: bfUi.btns });
+    check('BATCH_FINAL_SETS_LATEST', inNew.length === 2 && bfDone && bfToast.indexOf('已把 2 条素材包的最新一轮设为最终定稿') >= 0 && bfUi.btns.every((t) => t === '已最终定稿'), { inNew, bfDone, toast: bfToast.slice(0, 60), btns: bfUi.btns });
 
     // E4. 批量复制提示词
     clipboard.writeText('');
@@ -429,7 +429,7 @@ app.whenReady().then(async () => {
       });
     })()`));
     check('CARD_MENU_OPENS_WITH_FIVE_ITEMS', menuOpen.visible && menuOpen.items.join(',') === 'edit,star,copy-prompt,copy-pack,del' && menuOpen.head === menuOpen.title && menuOpen.expanded === 'true' && menuOpen.moreOn && menuOpen.rectInView, menuOpen);
-    check('CARD_SECONDARY_BUTTONS_HIDDEN_IN_DOM', menuOpen.editDisplay === 'none' && menuOpen.starDisplay === 'none' && menuOpen.delDisplay === 'none' && menuOpen.visOps.length === 2 && menuOpen.totalOps === 5, { editDisplay: menuOpen.editDisplay, visOps: menuOpen.visOps, totalOps: menuOpen.totalOps });
+    check('CARD_SECONDARY_BUTTONS_HIDDEN_IN_DOM', menuOpen.editDisplay === 'none' && menuOpen.starDisplay === 'none' && menuOpen.delDisplay === 'none' && menuOpen.visOps.length === 1 && menuOpen.visOps[0] === '⋯' && menuOpen.totalOps === 5, { editDisplay: menuOpen.editDisplay, visOps: menuOpen.visOps, totalOps: menuOpen.totalOps });
 
     // 点菜单「收藏」→ 生效、菜单收起
     const beforeStar = (store.publicDB().lines.find((l) => l.id === menuOpen.cardId) || {}).starred;

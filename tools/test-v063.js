@@ -52,7 +52,7 @@ app.whenReady().then(async () => {
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
 
     check('VERSION_SYNCED',
-      PKG.version === '0.6.3' && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")
+      PKG.version >= '0.6.3' && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")
       && srcApp.includes("'" + PKG.version + "': [") && srcHtml.includes('提示词库 v' + PKG.version)
       && srcHtml.includes('<span id="aboutVer">v' + PKG.version + '</span>'),
       { pkg: PKG.version });

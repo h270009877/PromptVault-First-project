@@ -38,7 +38,7 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   const KW = window.PVKeywords || null; // v0.3.3 标签关键词提取（本地 16 类词库，keywords.js）
-  const COLLECT = window.PVCollect || null; // v0.4.5 分组收集纯函数（网址识别 / 剪贴板分类 / 文字池空位，collect-core.js）
+  const COLLECT = window.PVCollect || null; // v0.4.5 快捷收录纯函数（网址识别 / 剪贴板分类 / 文字池空位，collect-core.js）
 
   const TOOLS = {
     doubao: { name: '豆包', chip: '豆包', hint: '整包合并成一段对话式描述（正负向 + 参数）' },
@@ -76,7 +76,7 @@
   // v0.4.5 分组收集：剪贴板盒子池（只在内存里中转，不直接写盘；快速捕获存入 Inbox 成功后才清空）
   // out / ref 存剪贴板图片的 dataURL（每行 8 格，第 8 张起自动加行，最多各 8 行 64 张）；texts 固定 3 格：正向 / 负向 / 文字补充；link 对应「来源」
   const collect = { out: [], ref: [], texts: [null, null, null], link: '', finished: false, handoff: false, busy: false, watching: false };
-  let editBusy = false; // 编辑弹窗里正在保存 / 回滚 / 定稿时锁住，防止连点生成重复轮次
+  let editBusy = false; // 编辑弹窗里正在保存 / 回滚 / 最终定稿时锁住，防止连点生成重复轮次
   const MAX_EXTRA = 4;
   const GALLERY_PAGE = 60; // 画廊每次只渲染这么多张卡片，滚到底再加载下一批（上万条也不卡）
   let galleryShown = GALLERY_PAGE;
@@ -473,7 +473,7 @@
 
     $('#sideTags').innerHTML = tags.length ? tags.map((t) =>
       `<span class="tag-wrap"><button class="tag-chip ${state.tag === t ? 'active' : ''}" data-tag="${esc(t)}"># ${esc(t)}</button><span class="row-ops tag-ops"><button type="button" class="op-btn" data-op="rename-tag" data-tag="${esc(t)}" title="重命名标签（所有带它的素材包一起改）">✎</button><button type="button" class="op-btn" data-op="del-tag" data-tag="${esc(t)}" title="删除标签（从所有素材包上摘掉）">✕</button></span></span>`
-    ).join('') : '<span class="tags-empty">还没有标签：把 Inbox 转成素材包后会自动打上</span>';
+    ).join('') : '<span class="tags-empty">还没有标签：把草稿转成素材包后会自动打上</span>';
 
     let rollbackN = 0;
     (DB.rounds || []).forEach((r) => { if (r.kind === 'rollback') rollbackN++; });
@@ -572,7 +572,7 @@
       : '';
     const vchip = latest ? `${rounds.length} 轮 · 当前 R${latest.n}` : '0 轮';
     // v0.3.10 卡片定稿入口：右上角「定」标记 ICON（已定稿时蓝底高亮）+ 信息行「定稿」按钮（多选列表里也能直接点）
-    const finalTip = finalR ? `已是定稿（R${finalR.n}）` : '把最新一轮设为定稿';
+    const finalTip = finalR ? `已是最终定稿（R${finalR.n}）` : '把最新一轮设为最终定稿';
     return `<article class="card ${cur}${picked ? ' picked' : ''}" data-id="${esc(l.id)}">
       <div class="cover">
         ${cover}
@@ -587,7 +587,7 @@
             <button class="del-btn" data-act="del-line" data-id="${esc(l.id)}" title="删除这条素材包（先进回收站，可恢复）">删</button>
           </div>
         </div>
-        ${finalR ? `<span class="final-flag">★ 定稿 R${finalR.n}</span>` : ''}
+        ${finalR ? `<span class="final-flag">★ 最终定稿 R${finalR.n}</span>` : ''}
         <div class="cover-bottom">
           <button class="quick-btn" data-act="quick-prompt" data-id="${esc(l.id)}">复制提示词</button>
           <button class="quick-btn" data-act="quick-pack" data-id="${esc(l.id)}">复制整包</button>
@@ -598,7 +598,7 @@
         <div class="card-meta">
           <span class="vchip ${finalR ? 'final' : 'draft'}">${vchip}</span>
           ${diffN ? `<span class="diff-badge">改 ${diffN} 处</span>` : ''}
-          <button type="button" class="final-btn ${finalR ? 'on' : ''}" data-act="final-line" data-id="${esc(l.id)}" title="${esc(finalTip)}">${finalR ? '已定稿' : '定稿'}</button>
+          <button type="button" class="final-btn ${finalR ? 'on' : ''}" data-act="final-line" data-id="${esc(l.id)}" title="${esc(finalTip)}">${finalR ? '已最终定稿' : '最终定稿'}</button>
           <span class="usage">${timeAgo(l.updated_at)}</span>
         </div>
         <div class="tag-row">${(l.tags || []).map((t) => `<span class="tag-mini"># ${esc(t)}</span>`).join('')}</div>
@@ -662,7 +662,7 @@
   function inboxDetailHTML() {
     return `<div class="inbox-side">
       <div class="is-ico">↓</div>
-      <b>Inbox 暂存</b>
+      <b>草稿暂存</b>
       <p>这里只负责「先存下来」。点左侧任意一条的「转为素材包」，它就会变成一条主线的 R1（第一轮素材包），之后补成品图、改提示词都在右侧面板完成；还没转之前想改内容，点该条的「编辑」。</p>
       <ul>
         <li>捕获内容已写入本地 <code>data.json</code>，重启不丢</li>
@@ -855,7 +855,7 @@
       <div class="rounds-ops">
         <button class="mini-btn" data-act="compare" ${prev && r.diff ? '' : 'disabled'}>⇄ 与上一轮对比</button>
         <button class="mini-btn" data-act="rollback" ${isLatest ? 'disabled' : ''}>↺ 回滚到此版</button>
-        <button class="mini-btn ${r.status === 'final' ? 'is-final' : ''}" data-act="set-final" ${r.status === 'final' ? 'disabled' : ''}>${r.status === 'final' ? '★ 已是定稿' : '设为定稿'}</button>
+        <button class="mini-btn ${r.status === 'final' ? 'is-final' : ''}" data-act="set-final" ${r.status === 'final' ? 'disabled' : ''}>${r.status === 'final' ? '★ 已是最终定稿' : '设为最终定稿'}</button>
       </div>
     </div>`;
 
@@ -894,7 +894,7 @@
         const coverS = assetById((latestS && latestS.slots && latestS.slots.output) || (finalS && finalS.slots && finalS.slots.output));
         return `<button type="button" class="sim-item" data-act="open-similar" data-id="${esc(sl.id)}" title="打开这条素材包：${esc(sl.title)}">
           <span class="sim-thumb">${coverS ? `<img src="${esc(coverS.thumbUrl)}" alt="" loading="lazy" decoding="async">` : '<i>无图</i>'}</span>
-          <span class="sim-main"><b>${esc(sl.title)}</b><small>${esc(sl.folder || '未分类')} · ${rsS.length} 轮${finalS ? ` · ★定稿 R${finalS.n}` : ''}</small></span>
+          <span class="sim-main"><b>${esc(sl.title)}</b><small>${esc(sl.folder || '未分类')} · ${rsS.length} 轮${finalS ? ` · ★最终定稿 R${finalS.n}` : ''}</small></span>
           <span class="sim-pct">${Math.max(1, Math.round(x.score * 100))}%</span>
         </button>`;
       }).join('')}</div>
@@ -904,7 +904,7 @@
     <div class="d-head">
       <div class="d-head-main">
         <h2>${esc(l.title)}</h2>
-        <div class="d-sub">${esc(l.folder)} · ${esc((TOOLS[r.model] || {}).chip || r.model)} · ${rounds.length} 轮${finalR ? ` · ★ 定稿 R${finalR.n}` : ''}</div>
+        <div class="d-sub">${esc(l.folder)} · ${esc((TOOLS[r.model] || {}).chip || r.model)} · ${rounds.length} 轮${finalR ? ` · ★ 最终定稿 R${finalR.n}` : ''}</div>
         <div class="d-note">${esc(r.note)}</div>
         <div class="d-readonly-tip">只读详情 · 图片池和提示词请在「编辑」弹窗里看与改</div>
       </div>
@@ -1036,16 +1036,16 @@
     const fl = lineById(id);
     if (!fl) return;
     const latest = latestRound(fl.id);
-    if (!latest) { toast('这条还没有素材轮次，先去 Inbox 转为素材包'); return; }
+    if (!latest) { toast('这条还没有素材轮次，先去草稿暂存转为素材包'); return; }
     const curFin = roundsOf(fl.id).slice().reverse().find((r) => r.status === 'final');
-    if (curFin && curFin.id === latest.id) { toast(`「${fl.title || '未命名'}」R${latest.n} 已是定稿`); return; }
+    if (curFin && curFin.id === latest.id) { toast(`「${fl.title || '未命名'}」R${latest.n} 已是最终定稿`); return; }
     galleryBusy = true;
     try {
       setDB(await PV.roundFinal(latest.id));
       renderAll();
-      toast(`已把「${fl.title || '未命名'}」R${latest.n} 设为定稿`);
+      toast(`已把「${fl.title || '未命名'}」R${latest.n} 设为最终定稿`);
     } catch (err) {
-      toast('设为定稿失败：' + ((err && err.message) || err));
+      toast('设为最终定稿失败：' + ((err && err.message) || err));
     } finally {
       galleryBusy = false;
     }
@@ -1063,11 +1063,11 @@
       return;
     }
     if (act === 'edit-line') {
-      if (!latest) { toast('这条还没有素材轮次，先去 Inbox 转为素材包'); return; }
+      if (!latest) { toast('这条还没有素材轮次，先去草稿暂存转为素材包'); return; }
       openEditModal(l.id, latest.id);
       return;
     }
-    if (!latest) { toast('这条还没有素材轮次，先去 Inbox 转为素材包'); return; }
+    if (!latest) { toast('这条还没有素材轮次，先去草稿暂存转为素材包'); return; }
     if (act === 'quick-prompt') {
       await PV.copy(filledText(latest.pos, l.vars));
       toast(`已复制「${l.title}」R${latest.n} 正向词`);
@@ -1141,7 +1141,7 @@
       $('#gallery').hidden = true;
       $('#inboxList').hidden = false;
       $('#trashList').hidden = true;
-      $('#titleText').textContent = 'Inbox 暂存';
+      $('#titleText').textContent = '草稿暂存';
       $('#countText').textContent = `${DB.inbox.length} 条待归位`;
       renderInboxList();
       $('#empty').hidden = DB.inbox.length > 0;
@@ -1165,14 +1165,14 @@
     $('#btnMulti').hidden = false;
     pruneMultiSel();
     $('#gallery').hidden = false;
-    $('#gallery').classList.toggle('view-final', state.view === 'final'); // v0.2.30：定稿视图用独立的行间距
+    $('#gallery').classList.toggle('view-final', state.view === 'final'); // v0.2.30：最终定稿视图用独立的行间距
     $('#inboxList').hidden = true;
     $('#trashList').hidden = true;
 
     let list = getList();
     currentList = list;
-    let title = '全部素材包';
-    if (state.view === 'final') title = '定稿';
+    let title = '全部收集';
+    if (state.view === 'final') title = '最终定稿';
     if (state.folder) title = state.folder;
     if (state.tag) title = `标签 · ${state.tag}`;
     $('#titleText').textContent = title;
@@ -1613,7 +1613,7 @@
       sub: '只删分类，不删素材包',
       hint: empty
         ? '这个文件夹目前是空的，删除后可在「＋ 新建」重新建回来。'
-        : `里面的 ${cnt} 条素材包${inboxCnt ? ` 和 ${inboxCnt} 条 Inbox 暂存` : ''}会移到「${UNCLASSIFIED}」；提示词、轮次、图片全部保留。`,
+        : `里面的 ${cnt} 条素材包${inboxCnt ? ` 和 ${inboxCnt} 条 草稿暂存` : ''}会移到「${UNCLASSIFIED}」；提示词、轮次、图片全部保留。`,
       okText: empty ? '删除空文件夹' : '删除并移到未分类',
       onOk: async () => {
         const res = await PV.folderDelete(name);
@@ -1709,7 +1709,7 @@
     const defs = (R.defaults || []).join('、');
     const all = allTagsWithCount();
     const rules = [
-      `新素材包默认带「${defs}」；从 Inbox 转成素材包时，按「标题 + 正向提示词」匹配下面 16 类词库（与编辑弹窗「关键词提取」同一套 16 类），自动加标签。`,
+      `新素材包默认带「${defs}」；从草稿暂存转成素材包时，按「标题 + 正向提示词」匹配下面 16 类词库（与编辑弹窗「关键词提取」同一套 16 类），自动加标签。`,
       `每类最多取 1 个，自动标签合计最多 ${R.autoMax} 个（按关键词在「标题 + 正向提示词」里出现的先后顺序取，越靠前越先变成标签）。`,
       R.where || '自动标签只在转成素材包那一刻打一次；之后在编辑弹窗里手动加减，以手动为准。',
       `手动标签：数量不限，每个标签 1–${R.maxTagLen} 个字（例：暖光、奶油风）。`,
@@ -2037,7 +2037,7 @@
   });
   $('#multiFinalBtn').addEventListener('click', async () => {
     const ids = multiIds();
-    if (!ids.length) { toast('先勾选要设为定稿的素材包'); return; }
+    if (!ids.length) { toast('先勾选要设为最终定稿的素材包'); return; }
     if (galleryBusy) return;
     galleryBusy = true;
     try {
@@ -2053,11 +2053,11 @@
       }
       renderAll();
       const parts = [];
-      if (done) parts.push(`已把 ${done} 条素材包的最新一轮设为定稿`);
-      if (skipped) parts.push(`${skipped} 条本来就是定稿`);
+      if (done) parts.push(`已把 ${done} 条素材包的最新一轮设为最终定稿`);
+      if (skipped) parts.push(`${skipped} 条本来就是最终定稿`);
       if (noRound) parts.push(`${noRound} 条还没有素材轮次`);
       if (fails.length) parts.push(`${fails.length} 条失败：${fails[0]}`);
-      toast(parts.join('；') || '没有可设定稿的素材包');
+      toast(parts.join('；') || '没有可设为最终定稿的素材包');
     } finally {
       galleryBusy = false;
     }
@@ -2098,7 +2098,7 @@
   $('#btnHotkeys').addEventListener('click', openHotkeys);
 
   /* ---------- 画廊 ---------- */
-  let galleryBusy = false; // v0.3.10：卡片「定稿」落盘期间互斥，连点不会重复提交
+  let galleryBusy = false; // v0.3.10：卡片「最终定稿」落盘期间互斥，连点不会重复提交
   $('#gallery').addEventListener('click', async (e) => {
     if (e.target.closest('[data-act="gallery-more"]')) { appendGalleryPage(); return; }
     // v0.3.10 卡片「定」标记 / 「定稿」按钮：把最新一轮设为定稿；多选模式下也能直接点（不切换勾选）
@@ -2164,7 +2164,7 @@
     } else if (b.dataset.act === 'drop') {
       setDB(await PV.inboxRemove(id));
       renderAll();
-      toast('已从 Inbox 丢弃');
+      toast('已从草稿丢弃');
     }
   });
 
@@ -2332,7 +2332,7 @@
   /* ---------- 详情面板（事件委托） ---------- */
   const detail = $('#detail');
 
-  let detailBusy = false; // 详情操作互斥：连点「回滚 / 定稿 / 分享」不会重复提交
+  let detailBusy = false; // 详情操作互斥：连点「回滚 / 最终定稿 / 分享」不会重复提交
   detail.addEventListener('click', async (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -2443,7 +2443,7 @@
       case 'set-final': {
         setDB(await PV.roundFinal(r.id));
         renderAll();
-        toast(`已把 R${r.n} 设为定稿`);
+        toast(`已把 R${r.n} 设为最终定稿`);
         break;
       }
       case 'rollback': {
@@ -2932,7 +2932,7 @@
       vops.hidden = false;
       vops.innerHTML = `<button class="mini-btn" data-act="ed-compare" ${r.diff ? '' : 'disabled'}>⇄ 与上一轮对比</button>
         <button class="mini-btn" data-act="ed-rollback" ${isLatest ? 'disabled' : ''}>↺ 回滚到此版</button>
-        <button class="mini-btn ${r.status === 'final' ? 'is-final' : ''}" data-act="ed-final" ${r.status === 'final' ? 'disabled' : ''}>${r.status === 'final' ? '★ 已是定稿' : '设为定稿'}</button>`;
+        <button class="mini-btn ${r.status === 'final' ? 'is-final' : ''}" data-act="ed-final" ${r.status === 'final' ? 'disabled' : ''}>${r.status === 'final' ? '★ 已是最终定稿' : '设为最终定稿'}</button>`;
     }
     if (diffEl) {
       diffEl.hidden = false;
@@ -3045,7 +3045,7 @@
     const l = lineById(lineId);
     if (!l) return;
     const rs = roundsOf(lineId);
-    if (!rs.length) { toast('这条素材包还没有素材轮次，先去 Inbox 转为素材包'); return; }
+    if (!rs.length) { toast('这条素材包还没有素材轮次，先去草稿暂存转为素材包'); return; }
     let r = roundId ? roundById(roundId) : null;
     if (!r || r.line_id !== lineId) r = rs[rs.length - 1];
     const fromOtherView = state.view === 'inbox' || state.view === 'trash';
@@ -4155,14 +4155,14 @@
   })();
 
   /* ============================================================
-     v0.4.5 分组收集：剪贴板盒子池（v0.4.6：图片池按行自动扩容）
-     - 标题栏「分组收集」打开；只在盒子池打开时让主进程轮询剪贴板
+     v0.4.5 快捷收录：剪贴板盒子池（v0.4.6：图片池按行自动扩容）
+     - 标题栏「快捷收录」打开；只在盒子池打开时让主进程轮询剪贴板
      - 第 1 行成品图池：每行 8 格 + 末尾「完成」；第 8 张自动加第 2 行（9–16），第 16 张加第 3 行……
        点完成前图片进成品图池，点完成后图片进第 2 行附图片池（同样每 8 张自动加一行）
      - 两个图片池最多各 8 行 64 格（与快速捕获图片池一致）；删图后多出来的空行自动收回
      - 第 3 行文字池 3 格（正向 / 负向 / 文字补充，复制顺序 / 空位优先）
      - 第 4 行链接池 1 格（整段网址才进这里，对应「来源」）
-     - 录入词库：先把盒子池图片存进素材库，再打开快速捕获并填入对应框；快速捕获存入 Inbox 成功后清空盒子池
+     - 录入词库：先把盒子池图片存进素材库，再打开快速捕获并填入对应框；快速捕获存入草稿 成功后清空盒子池
      ============================================================ */
   const COLLECT_ROLES = ['正向提示词', '负向提示词', '文字补充'];
   const COLLECT_MAPS = ['→ 快速捕获 · 正向', '→ 快速捕获 · 负向', '→ 补充 · 文字补充'];
@@ -4413,14 +4413,14 @@
       if (started === false) {
         collect.watching = false;
         collectSetLive('off');
-        toast('剪贴板监听没启动成功：收起后再点一次「分组收集」');
+        toast('剪贴板监听没启动成功：收起后再点一次「快捷收录」');
         return;
       }
       collectSetLive('on');
     } catch (err) {
       collect.watching = false;
       collectSetLive('off');
-      toast('剪贴板监听没启动成功：' + ((err && err.message) || '收起后再点一次「分组收集」'));
+      toast('剪贴板监听没启动成功：' + ((err && err.message) || '收起后再点一次「快捷收录」'));
     }
   }
 
@@ -4463,7 +4463,7 @@
       const extra = collect.texts[2] || '';
       closeModal('collectMask');
       openCapture(); // 打开空白快速捕获（复位 state、标题、标签、文本框等）
-      collect.handoff = true; // 标记这次快速捕获来自分组收集，存入 Inbox 成功后清空盒子池
+      collect.handoff = true; // 标记这次快速捕获来自快捷收录，存入草稿 成功后清空盒子池
       state.capOutAssets = outIds;
       state.capAssets = refIds;
       $('#capPos').value = pos;
@@ -4476,7 +4476,7 @@
       renderCapPools();
       renderCapExtra();
       setTimeout(() => { const p = $('#capPos'); if (p && !$('#captureMask').hidden) p.focus(); }, 30);
-      toast(`已把盒子池内容放进快速捕获（成品图 ${oc} · 附图片 ${rc} · 文字 ${nt} · 链接 ${rawLink ? 1 : 0}）：核对后点「存入 Inbox」`);
+      toast(`已把盒子池内容放进快速捕获（成品图 ${oc} · 附图片 ${rc} · 文字 ${nt} · 链接 ${rawLink ? 1 : 0}）：核对后点「存入草稿」`);
     } catch (err) {
       toast('录入词库失败：' + ((err && err.message) || err));
     } finally {
@@ -4516,8 +4516,8 @@
     state.capEditId = editId || null;
     const titleEl = $('#capModalTitle'), saveEl = $('#capSave'), subEl = $('#capModalSub');
     if (titleEl) titleEl.textContent = state.capEditId ? '编辑暂存' : '快速捕获';
-    if (subEl) subEl.textContent = '先存进 Inbox：成品图 / 编辑图 / 参考图分池记录 · 目标 ≤30 秒';
-    if (saveEl) saveEl.textContent = state.capEditId ? '保存修改' : '存入 Inbox';
+    if (subEl) subEl.textContent = '先存进草稿：成品图 / 编辑图 / 参考图分池记录 · 目标 ≤30 秒';
+    if (saveEl) saveEl.textContent = state.capEditId ? '保存修改' : '存入草稿';
   }
   let lastCapFolder = '';
   function setCapFolder(folder) {
@@ -4547,7 +4547,7 @@
   });
   function openCapture() {
     prepareCaptureView(); // 在拆解台里点「快速捕获 / Ctrl+N」：先退回素材库再弹捕获
-    collect.handoff = false; // 普通打开快速捕获不算分组收集带入（从盒子池进来时会在调用后重新置 true）
+    collect.handoff = false; // 普通打开快速捕获不算快捷收录带入（从盒子池进来时会在调用后重新置 true）
     state.capAssets = [];
     state.capOutAssets = [];
     state.capExtraFiles = [];
@@ -4796,7 +4796,7 @@
           setDB(await PV.roundFinal(r.id));
           renderAll();
           loadEditRound(roundById(r.id) || r);
-          toast(`已把 R${r.n} 设为定稿`);
+          toast(`已把 R${r.n} 设为最终定稿`);
         } finally {
           editBusy = false;
         }
@@ -4832,7 +4832,7 @@
     }
   });
 
-  let capBusy = false; // 保存 Inbox 暂存时锁住，防止连点生成两条重复记录
+  let capBusy = false; // 保存 草稿暂存时锁住，防止连点生成两条重复记录
   $('#capSave').addEventListener('click', async () => {
     if (capBusy) return;
     const outIds = state.capOutAssets.slice();
@@ -4870,14 +4870,14 @@
         return;
       }
       setDB(await PV.inboxAdd(payload));
-      if (collect.handoff) clearCollectState(); // v0.4.5：分组收集带入的内容已成功存入 Inbox，清空盒子池
+      if (collect.handoff) clearCollectState(); // v0.4.5：快捷收录带入的内容已成功存入草稿，清空盒子池
       closeModal('captureMask');
       state.view = 'inbox'; state.folder = null; state.tag = null;
       renderAll({ forceTop: true });
       const parts = [];
       if (outIds.length) parts.push(`成品图 ${outIds.length} 张`);
       if (poolIds.length) parts.push(poolIds.length === 1 ? '编辑图 1 张' : `编辑图 1 张 + 参考图 ${poolIds.length - 1} 张`);
-      toast(parts.length ? `已存入 Inbox · 附 ${parts.join(' · ')}` : '已存入 Inbox（已写入 data.json，重启不丢）');
+      toast(parts.length ? `已存入草稿 · 附 ${parts.join(' · ')}` : '已存入草稿（已写入 data.json，重启不丢）');
     } catch (err) {
       toast('保存失败：' + ((err && err.message) || '请稍后重试，内容还在输入框里'));
     } finally {
@@ -4913,13 +4913,13 @@
         }).join('<i class="seg-sep">，</i>')
         : esc(round.pos);
       return `<div class="cmp-card ${isNew ? 'new' : 'old'}">
-        <div class="cmp-cover">${cover}<span class="cmp-badge">R${round.n} · ${round.status === 'final' ? '★ 定稿' : '快照'} · ${esc(timeAgo(round.created_at))}</span></div>
+        <div class="cmp-cover">${cover}<span class="cmp-badge">R${round.n} · ${round.status === 'final' ? '★ 最终定稿' : '快照'} · ${esc(timeAgo(round.created_at))}</span></div>
         <div class="cmp-body">
           <div class="cmp-title"><b>R${round.n} ${isNew ? '本轮' : '上一轮'}</b><span>${esc(round.note)}</span></div>
           <div class="cmp-text">${posHtml}</div>
           <div class="cmp-line"><b>负向</b>${esc(round.neg)}</div>
           <div class="cmp-line"><b>参数</b>${esc(round.paramsText)}</div>
-          ${isNew ? `<button class="cmp-pick-btn ${round.status === 'final' ? 'on is-final' : ''}" data-pick-final="${round.id}" ${round.status === 'final' ? 'disabled' : ''}>${round.status === 'final' ? '★ 已是定稿' : '选为定稿'}</button>` : ''}
+          ${isNew ? `<button class="cmp-pick-btn ${round.status === 'final' ? 'on is-final' : ''}" data-pick-final="${round.id}" ${round.status === 'final' ? 'disabled' : ''}>${round.status === 'final' ? '★ 已是最终定稿' : '选为最终定稿'}</button>` : ''}
         </div>
       </div>`;
     };
@@ -4937,7 +4937,7 @@
     closeModal('compareMask');
     renderAll();
     const nr = roundById(id);
-    if (nr) toast(`已把 R${nr.n} 设为定稿`);
+    if (nr) toast(`已把 R${nr.n} 设为最终定稿`);
   });
 
   /* ---------- 顶栏与快捷键 ---------- */
@@ -5221,7 +5221,7 @@
   PV.onUiState(onUiState);
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  const APP_VERSION = '0.6.3';
+  const APP_VERSION = '0.6.4';
   const WHATS_NEW = {
     '0.3.11': ['每日自动备份 data.json（保留 7 天）', 'data.json 损坏时自动从备份恢复', '升级到 Electron 45 内核（安全修复）', '卡片小按钮点击区域放大到 28px'],
     '0.4.0': ['搜索新增「模糊」模式：记不全、漏字也能搜到', '新增筛选：出图工具 / 成图比例 / 近 7·30 天，侧栏新增本周统计', '多选可批量打标签 / 移文件夹 / 设定稿 / 复制提示词', '卡片次要按钮收进「⋯」菜单，详情底部新增「相似素材包」', '新增单键快捷键：N 捕获、/ 搜、1-4 切视图、F 定稿、M 多选、? 速查'],
@@ -5239,6 +5239,7 @@
     '0.5.1': ['关闭主窗口（右上角 ✕、Alt+F4、任务栏关闭）现在会彻底退出：悬浮球、托盘图标、定时同步与剪贴板监听一起关闭，不再留在后台', '「收起到桌面悬浮球」（标题栏 — / Esc / 托盘切换）保持不变：只藏界面，后台常驻', '退出时主动销毁托盘图标并停掉同步 / 剪贴板定时器，避免退出瞬间残留托盘或后台任务'],
     '0.5.2': ['桌面悬浮球整体缩小：球体 68 → 48px，外环与星标同步缩小，参照豆包悬浮图标的大小量级，不再挡住画面', '悬浮球窗口同步收窄，悬停放大、角标、拖拽吸边与“打开提示词库”提示都按新尺寸重排', '升级后保留原来的悬浮球位置（按球心换算），不会跳到别处'],
     '0.5.3': ['运行文件全部收在程序目录内：缓存、会话、日志、崩溃转储显式固定在 PromptVault-data，不再写系统 AppData / 临时目录', '首次启动读取旧版数据改为只读复制，不再给旧目录改名或写标记；另存 / 导出对话框默认落在程序目录的 exports 里', '分发改为免安装目录版（不再用每次自解压到系统 TEMP 的单文件便携 EXE），真正做到零外部残留'],
+    '0.6.4': ['界面改名：顶栏「分组收集」改为「快捷收录」，左侧栏「草稿暂存」「全部收集」「最终定稿」，按钮提示、弹窗标题与内置操作手册同步更新', '卡片封面更干净：不再显示左上角出图工具角标（即梦 / SD 等）和右上角「定」标记，是否定稿改看封面左下「★ 最终定稿 Rn」标记和卡片下方按钮', '内置《操作手册》同步更新到 v0.6.4，帮助窗口离线可看'],
     '0.6.3': ['团队同步的共享文件夹位置改成可配置：顶栏「参数设置」→「团队同步 · 共享文件夹」里填写，或点「选择…」用系统弹框挑文件夹', '不再写死任何共享路径；留空就是「未设置」，软件只在本机使用、不参与同步，本地功能全部照常', '保存后立刻按新位置检测：连得上就变绿「已更新」，共享里已有同事的新素材会变红提示「数据更新」点一下就收', '底栏状态行在没设置时显示「未设置共享位置 · 点此设置」，点一下直接打开设置里的这一栏'],
     '0.6.2': ['参数设置弹窗底部新增开发者信息：开发者 jimmy-白石 · 版本号 · GitHub 主页入口（点击用默认浏览器打开）', '托盘右键菜单新增「关于 PromptVault」：显示版本、开发者、联系方式与 MIT 许可，可一键访问开发者主页', '使用说明、EXE 右键属性版权栏、README 与 LICENSE 同步标注开发者 jimmy-白石（https://github.com/h270009877/）'],
     '0.6.1': ['顶栏新增「帮助」按钮：点开在独立窗口里看《操作手册》，离线内置、不联网、跟程序一起走', '手册内容自动跟着版本更新：快捷键总表、大图工具栏按钮都从源码解析生成，不怕过时', '重复点「帮助」只会把已打开的手册窗口提到最前面，不会越开越多'],
