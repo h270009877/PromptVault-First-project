@@ -93,6 +93,8 @@ npm run dist       # electron-builder --win dir --x64
 
 ## 使用指南
 
+> 完整操作手册（界面、流程、快捷键、FAQ）：[docs/PromptVault-操作手册.html](docs/PromptVault-操作手册.html)，浏览器打开即可阅读，支持 Ctrl+P 打印为 PDF；由 `npm run manual` 自动生成。
+
 **三步工作流**：
 
 1. **进**：`Ctrl+N` → 成品图池贴成品图 → 填正向词 / 负向词 → 附图片池贴编辑图 / 参考图 → 存入 Inbox → 「转为素材包」成为 R1 → 需要时再补图片槽（参考图上限 7、成品图上限 8）。
@@ -141,7 +143,7 @@ prompt-vault/
 ├── THIRD-PARTY-CODE.md        # 功能里用到的 GitHub 开源代码 / 模型清单与版权声明原文
 ├── eslint.config.mjs          # ESLint（代码检查）扁平配置
 ├── 启动PromptVault.bat         # 开发目录启动脚本（Windows）
-├── docs/                      # 架构文档、历史归档
+├── docs/                      # 操作手册、架构文档、历史归档
 ├── assets/                    # 应用图标、演示种子素材（seed）
 ├── preview/                   # 界面截图（README 引用）
 ├── tools/                     # 自检脚本、打包验证、测试夹具、声明生成脚本
@@ -171,6 +173,7 @@ npm run test:unit    # 纯 Node 单元测试（几秒）
 npm test             # 全量自检（Electron 真实窗口 + Node 单测，约 15 分钟）
 npm test -- v060     # 只跑文件名含 v060 的自检
 npm run notices      # 依赖变化后重新生成 THIRD-PARTY-NOTICES.md
+npm run manual       # 重新生成操作手册 docs/PromptVault-操作手册.html（快捷键 / 工具栏自动取自源码）
 npm run dist         # 打包 Windows x64 免安装目录版
 ```
 

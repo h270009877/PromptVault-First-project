@@ -28,6 +28,7 @@
     "test:unit": "node tools/unit-core.mjs",
     "test:all": "node tools/run-all.js",
     "notices": "node tools/gen-third-party-notices.mjs",
+    "manual": "node tools/gen-manual.mjs",
     "dist": "electron-builder --win dir --x64",
     "dist:dir": "electron-builder --win dir --x64",
     "dist:portable": "electron-builder --win portable --x64"
