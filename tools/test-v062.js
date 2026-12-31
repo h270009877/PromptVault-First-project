@@ -43,8 +43,9 @@ app.whenReady().then(async () => {
     const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
 
+    // v0.6.3：不再把版本号钉死在 0.6.2（后续版本继续通过），只校验 package.json 与界面各处版本一致且不低于 0.6.2
     check('VERSION_SYNCED',
-      PKG.version === '0.6.2' && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")
+      /^\d+\.\d+\.\d+$/.test(PKG.version) && PKG.version >= '0.6.2' && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")
       && srcApp.includes("'" + PKG.version + "': [") && srcHtml.includes('提示词库 v' + PKG.version)
       && srcHtml.includes('<span id="aboutVer">v' + PKG.version + '</span>'),
       { pkg: PKG.version });

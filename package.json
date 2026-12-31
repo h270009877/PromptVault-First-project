@@ -1,7 +1,7 @@
 {
   "name": "prompt-vault",
   "productName": "PromptVault 提示词库",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
   "license": "MIT",
   "author": {

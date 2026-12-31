@@ -1651,6 +1651,28 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 .set-about-link:focus-visible { outline: 2px solid rgba(17, 17, 17, .35); outline-offset: 2px; border-radius: 2px; }
 
 /* ============================================================
+   v0.6.3 团队同步 · 共享文件夹可配置：参数设置弹窗里新增一栏（输入框 + 选择… + 保存 + 状态提示）
+   ============================================================ */
+.set-sync {
+  margin-top: 10px; padding-top: 11px; border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.set-sync-ctrl { display: flex; align-items: center; gap: 8px; }
+.set-sync-input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: var(--r10); background: #fff; color: var(--ink);
+  font: inherit; font-size: 12px;
+}
+.set-sync-input:focus { outline: none; border-color: var(--ink); }
+.set-sync-input::placeholder { color: var(--faint); }
+.set-sync-ctrl .ghost-btn, .set-sync-ctrl .primary-btn { height: 32px; flex: none; white-space: nowrap; }
+.set-sync-ctrl .ghost-btn:disabled, .set-sync-ctrl .primary-btn:disabled { opacity: .55; cursor: default; }
+.set-sync-hint { font-size: 10.5px; line-height: 1.55; color: var(--muted); word-break: break-all; }
+.set-sync-hint.warn { color: #B4453A; }
+.set-sync-hint.ok { color: #2F7D55; }
+.sync-dot.gray { background: #B9B9B5; box-shadow: 0 0 0 2px rgba(17, 17, 17, .06); }
+
+/* ============================================================
    v0.2.31 同步开关（绿开/红关）从侧栏顶部移到窗口底部状态栏，紧挨同步状态文字
    ============================================================ */
 .statusbar .sync-toggle {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>PromptVault 提示词库 · 操作手册 v0.6.2</title>
+<title>PromptVault 提示词库 · 操作手册 v0.6.3</title>
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#1f2937;--sub:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-2:#eff6ff;--warn:#b45309;--warn-bg:#fffbeb;--ok:#047857;--ok-bg:#ecfdf5;--code-bg:#f3f4f6}
 *{box-sizing:border-box}
@@ -84,7 +84,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
   <main class="content">
     
 <div class="hero">
-  <span class="v">适用版本 v0.6.2</span>
+  <span class="v">适用版本 v0.6.3</span>
   <h1>PromptVault 提示词库 · 操作手册</h1>
   <p>从捕获一条提示词、整理素材库，到大图预览里的旋转、裁切、缩放与离线 OCR，一份手册讲清日常怎么用。</p>
   <div class="meta">手册生成日期：2026 年 12 月 31 日 · 本页可直接用浏览器 Ctrl+P 打印或存为 PDF</div>
@@ -93,7 +93,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <h2 id="s1">1. 一分钟上手</h2>
 <p>PromptVault 是一个<strong>本地优先</strong>的电商提示词素材库：不联网、不要账号，所有数据都存在程序目录里的 <code>PromptVault-data</code> 文件夹。</p>
 <ol class="steps">
-  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.2-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
+  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.6.3-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
   <li><b>首次运行提示</b>：若 Windows 弹出「已保护你的电脑」，点「更多信息 → 仍要运行」即可（程序未购买签名证书，属正常提示）。</li>
   <li><b>唤出主界面</b>：启动后桌面右侧出现一个 48px 的悬浮球，<b>单击</b>它弹出主界面；窗口可拖动、靠近屏幕边缘会自动吸附。</li>
   <li><b>日常使用</b>：主界面里左边选视图，中间浏览卡片，右边看详情与复制提示词；按 <kbd>Ctrl</kbd> <kbd>N</kbd> 随时记一条新提示词。</li>
@@ -109,7 +109,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
     <tr><td><b>左侧栏</b></td><td>顶部是「提示词拆解」入口和「快速捕获」大按钮（Ctrl N）；中间是四个视图：<b>Inbox 暂存</b>、<b>全部素材包</b>、<b>定稿</b>、<b>回收站</b>（带数量角标）；往下是「本周」统计（新增素材包 / 轮次 / 图片）、<b>文件夹</b>（＋ 新建）、<b>标签</b>（「规则」按钮）。</td></tr>
     <tr><td><b>中间画廊</b></td><td>标题与条数；<b>搜索框</b>（关键词 / 语义 / 模糊三档）；<b>筛选</b>（出图工具、成图比例、最近更新时间）与「清除」；<b>排序</b>（最近更新 / 评分）；<b>多选</b>按钮；下方是素材包卡片网格。</td></tr>
     <tr><td><b>右侧详情</b></td><td>选中素材包后显示：轮次页签、当前轮的成品图预览、「复制整包 / 复制正向词 / 复制负向词 / 复制参数」、依次粘贴、定稿、编辑、与上一轮对比、导出分享 HTML、导出素材包、回滚到此版等。</td></tr>
-    <tr><td><b>底部状态栏</b></td><td>保存状态、数据统计、「打开数据目录」按钮，以及团队同步的开关与状态灯。</td></tr>
+    <tr><td><b>底部状态栏</b></td><td>保存状态、数据统计、「打开数据目录」按钮，以及团队同步的开关与状态灯（未设置共享位置时显示灰点「未设置共享位置 · 点此设置」）。</td></tr>
   </tbody>
 </table>
 <div class="tip"><b>帮助</b>：点顶栏的「帮助」按钮，会在独立窗口里打开这份《操作手册》（离线内置，随程序一起分发，不联网就能看）；关掉手册窗口不影响主界面。手册左侧有目录，点章节名可直接跳到对应段落。</div>
@@ -199,7 +199,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </table>
 <p>预览区右上角还有一排小工具：<b>切换成品图/编辑图页签</b>、<b>预览大图</b>、<b>另存大图</b>（复制到自选位置，库里原图不动）、<b>打开位置</b>（在资源管理器中定位库里这张图）。</p>
 
-<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.2 重点）</h2>
+<h2 id="s7">7. 大图预览与悬浮工具栏（v0.6.3 重点）</h2>
 <p>在右侧详情点「<b>预览大图</b>」即可打开全屏预览。预览时：</p>
 <ul>
   <li>用 <kbd>←</kbd> <kbd>→</kbd> 或屏幕两侧热区，可循环翻看本轮的多张最终图；</li>
@@ -277,15 +277,17 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s10">10. 团队同步（可选、共享盘）</h2>
 <ul>
-  <li>同步只读写你们指定的<b>共享文件夹</b>（局域网或网盘同步盘），不经过任何服务器、不联网；本机平时照常落盘。</li>
-  <li>底栏左侧的开关控制「<b>自动上传</b>」：关闭时只收不发；状态灯/图标可看出同步状态，点状态可<b>现在检测共享是否有更新</b>。</li>
+  <li>同步只读写你们指定的<b>共享文件夹</b>（局域网共享或网盘同步盘），不经过任何服务器、不联网；本机平时照常落盘。</li>
+  <li><b>先设置共享位置</b>（v0.6.3 起可配置，不再写死）：顶栏「参数设置」→「<b>团队同步 · 共享文件夹</b>」里填路径（例如 <code>\服务器名共享文件夹</code> 或 <code>D://共享文件夹</code>），或点「<b>选择…</b>」在系统弹框里挑文件夹，选好会自动保存；<b>留空＝未设置</b>，软件只在本机使用、不参与同步。</li>
+  <li>底栏开关控制「<b>自动上传</b>」：关闭时只收不发；状态灯可看出同步状态：<b>灰点「未设置共享位置 · 点此设置」</b>（点一下直接打开设置里的这一栏）、<b>绿点「已更新 时间」</b>、<b>红点「数据更新 时间」</b>、<b>红点「共享地址连不上 · 点此重试」</b>；点状态可<b>现在检测共享是否有更新</b>。</li>
   <li>自动收件：约每 60 分钟一次（启动后约 8 秒先跑一次）；连不上共享会静默跳过，状态显示离线。</li>
   <li>自动上传：每天 <b>12:00</b> 与 <b>19:30</b> 各一次，只在自动上传开关为开时执行。</li>
-  <li>没配置共享目录、或不需要同步的同事，保持关闭即可，不影响本地全部功能。</li>
+  <li>不需要同步的同事保持「未设置」即可，不影响本地全部功能。</li>
 </ul>
 
 <h2 id="s11">11. 参数设置</h2>
-<p>顶栏「参数设置」只有三项：<b>素材包行间距、定稿行间距、Inbox 暂存行间距</b>。拖动滑块或输入数字立即生效；「恢复默认」可还原。这些只保存在这台电脑，不同步给同事。</p>
+<p>顶栏「参数设置」前半部分是三项行距：<b>素材包行间距、定稿行间距、Inbox 暂存行间距</b>，拖动滑块或输入数字立即生效；「恢复默认」可还原。这些只保存在这台电脑，不同步给同事。</p>
+<p>同一弹窗里还有一栏「<b>团队同步 · 共享文件夹</b>」（v0.6.3 起）：在输入框里填共享位置（局域网共享或本机/同步盘文件夹都行），点「<b>保存</b>」或按回车生效；点「<b>选择…</b>」会弹出系统文件夹选择框，选好自动保存；把输入框清空再保存＝取消共享位置。保存后下面那行小字会显示「已连接：路径」或「已保存：路径（当前打不开…）」，标题旁的状态字对应「未设置 / 已连接 / 连不上」。共享位置记在设计文件的 <code>sync-config.json</code> 里，换电脑不会带过去，需要各自填一次。</p>
 <p>弹窗最底部常驻显示开发者信息：<b>开发者：jimmy-白石</b> · 当前版本号 · <b>GitHub：h270009877</b>；点 GitHub 会用默认浏览器打开开发者主页（https://github.com/h270009877/）。</p>
 
 <h2 id="s12">12. 快捷键总表</h2>
@@ -376,7 +378,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s15">15. 版本、许可与致谢</h2>
 <ul>
-  <li><b>当前版本</b>：v0.6.2。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>当前版本</b>：v0.6.3。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
   <li><b>开发者</b>：jimmy-白石 · 联系方式：<code>https://github.com/h270009877/</code>（GitHub）。设置弹窗底部与托盘「关于 PromptVault」里也能看到。</li>
   <li><b>本软件许可</b>：MIT（见 <code>LICENSE</code>），可自由使用、修改与分发。</li>
   <li><b>用到的开源代码</b>：OCR 使用 RapidOCR 的 Node.js 实现 <code>rapidocr-node</code> 与 PP-OCRv4 模型（Apache-2.0）；推理引擎 onnxruntime-node（MIT）；图像预处理 sharp / libvips（Apache-2.0 / LGPL-3.0-or-later）；桌面框架 Electron（MIT）。逐项版权与仓库见 <code>THIRD-PARTY-CODE.md</code>，完整依赖清单见 <code>THIRD-PARTY-NOTICES.md</code>。</li>
@@ -384,7 +386,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </ul>
 <div class="footer">
   本手册由 <code>tools/gen-manual.mjs</code> 自动生成（版本、快捷键表、工具栏按钮均取自程序源码），重新生成请运行 <code>npm run manual</code>。<br>
-  PromptVault 提示词库 · v0.6.2 · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 2026 年 12 月 31 日
+  PromptVault 提示词库 · v0.6.3 · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 2026 年 12 月 31 日
 </div>
   </main>
 </div>

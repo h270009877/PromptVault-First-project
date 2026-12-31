@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检辅助：按 v0.3.0 库结构读取落盘数据，还原成「整库快照」（lines/rounds/assets/inbox/shares/trash/folders）
    - 旧版 v4 整库 data.json（测试夹具）原样返回
    - v5：data.json 是索引，各包详情在 library/packs/<id>/pack.json；回收站在 library/trash/<lineId>/pack.json

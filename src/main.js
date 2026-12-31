@@ -1162,7 +1162,7 @@ async function showAboutDialog() {
   }
 }
 
-/* ---------- v0.2.26 团队同步：固定共享位置 + 定时上传/收取（纯本机读写，不联网、不开端口） ---------- */
+/* ---------- v0.2.26 团队同步：可配置共享位置（v0.6.3 起）+ 定时上传/收取（纯本机读写，不联网、不开端口） ---------- */
 const SYNC_SCAN_MS = 60 * 60 * 1000;   // 每 60 分钟自动检测 / 收取一次
 const SYNC_UPLOAD_TICK_MS = 30 * 1000; // 每 30 秒看一次是否到 12:00 / 19:30 上传点
 let syncTimer = null;
@@ -1178,6 +1178,7 @@ function shareAccessible() {
     const timer = setTimeout(() => finish(false), 1500);
     try {
       const dir = store.syncShareDir();
+      if (!dir) { finish(false); return; } // v0.6.3：还没设置共享位置 → 直接算离线，不去 stat
       Promise.resolve(fs.promises.stat(dir)).then((st) => finish(st && st.isDirectory())).catch(() => finish(false));
     } catch (_) { finish(false); }
   });
@@ -1233,7 +1234,31 @@ handle('sync:setUpload', async (_e, on) => {
   const r = store.syncSetUpload(!!on);
   return { ok: !!(r && r.ok), upload: !!(r && r.upload), state: await currentSyncState() };
 }, () => ({ ok: false, state: null }));
+/* v0.6.3：共享位置可配置 —— 保存新位置（留空＝清除），并立刻把新状态推给界面其它部位（底栏状态行 / 开关提示） */
+handle('sync:setDir', async (_e, dir) => {
+  const r = store.syncSetDir(dir);
+  const state = await currentSyncState();
+  if (!r || !r.ok) return { ok: false, error: (r && r.error) || '保存失败', state };
+  sendSyncEvent(null, state);
+  return { ok: true, dir: r.dir, exists: r.exists, changed: r.changed, state };
+}, () => ({ ok: false, error: '保存共享位置失败', state: null }));
+/* 「选择…」按钮：系统文件夹选择框（自检模式不弹系统框，直接告诉调用方；取消返回 canceled） */
+handle('sync:pickDir', async () => {
+  if (SELF_TEST) return { ok: false, selfTest: true };
+  try {
+    const r = await showOpenDialog({ title: '选择团队同步共享文件夹', properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, canceled: true };
+    return { ok: true, path: r.filePaths[0] };
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || '打不开文件夹选择框' };
+  }
+}, () => ({ ok: false, error: '打不开文件夹选择框' }));
+
 handle('sync:scan', async () => {
+  if (!store.syncShareDir()) {
+    // v0.6.3：还没设置共享位置 —— 不报「连不上」，直接说清原因
+    return { res: { ok: false, unset: true, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' }, db: null, state: store.syncState(false) };
+  }
   const online = await shareAccessible();
   if (!online) {
     // 连不上共享：忽略错误不弹窗，只回离线状态
@@ -1326,9 +1351,10 @@ app.whenReady().then(async () => {
     console.error('[pv] store init failed', e);
   }
   // v0.2.26：启动时检测共享位置能不能访问；能访问继续启动，不能访问只记日志并忽略这个错误
+  // v0.6.3：还没设置共享位置时静默跳过，不刷无意义的警告
   try {
-    const online = await shareAccessible();
-    if (!online) console.warn('[pv] shared folder unavailable, continue local:', store.syncShareDir());
+    const syncDir = store.syncShareDir();
+    if (syncDir && !(await shareAccessible())) console.warn('[pv] shared folder unavailable, continue local:', syncDir);
   } catch (_) {}
   createBall();
   createMain();

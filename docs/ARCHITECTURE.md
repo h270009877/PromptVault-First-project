@@ -75,7 +75,7 @@
 | 补充文件 | `extra:pick` / `extra:import` / `extra:open` / `extra:gc` | 编辑弹窗「补充文件」（`files/` 副本） |
 | 调用 / 导出 | `pkg:build` / `pkg:queue` / `export:pack` / `export:comfy` | 拼装整包、依次粘贴队列、导出素材包与 ComfyUI 工作流 |
 | 分享 | `share:create` / `share:get` / `share:open` / `share:exportHtml` | 只读快照窗口与单文件 HTML 导出 |
-| 同步 | `sync:state` / `sync:setUpload` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写） |
+| 同步 | `sync:state` / `sync:setUpload` / `sync:setDir` / `sync:pickDir` / `sync:scan` / `sync:state` 事件 | 共享文件夹同步（纯本机文件读写）；`sync:setDir` 保存共享位置（v0.6.3 起可配置，存在 `sync-config.json` 的 `dir`，留空＝未设置），`sync:pickDir` 弹系统文件夹选择框 |
 | 剪贴板 / 收集 | `clipboard:write` / `clipboard:read` / `collect:watch-start` / `collect:watch-stop` / `collect:saveImages` | 复制文本、剪贴板盒子池（分组收集） |
 | 应用 | `app:help` / `app:openData` / `app:openExternal` / `win:hide` / `win:quit` / `ball:drag-*` | 打开离线操作手册独立窗口、打开数据目录、外链（仅 `http` / `https`）、窗口控制 |
 

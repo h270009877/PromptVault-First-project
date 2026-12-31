@@ -117,9 +117,11 @@ contextBridge.exposeInMainWorld('pv', {
   // v0.4.2：来源链接用系统默认浏览器打开（主进程校验只放行 http / https）
   openExternal: (url) => invoke('app:openExternal', String(url == null ? '' : url)),
 
-  // ---------- v0.2.26 团队同步（固定共享位置 + 同步开关 + 状态检测） ----------
+  // ---------- v0.2.26 团队同步（共享位置 v0.6.3 起可配置 + 同步开关 + 状态检测） ----------
   syncState: () => invoke('sync:state'),
   syncSetUpload: (on) => invoke('sync:setUpload', !!on),
+  syncSetDir: (dir) => invoke('sync:setDir', String(dir == null ? '' : dir)),
+  syncPickDir: () => invoke('sync:pickDir'),
   syncScan: () => invoke('sync:scan'),
   onSyncState: (cb) => {
     const handler = (_e, payload) => cb(payload);

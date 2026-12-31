@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT · Copyright (c) 2026 PromptVault contributors */
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检临时目录（仅测试使用）
  *
  * 所有可丢弃的测试数据（Electron userData、隔离同步目录、临时图片夹具）都放到

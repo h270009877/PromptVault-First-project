@@ -12,7 +12,7 @@ const crypto = require('crypto');
 
 const UD = tempDir('test-userdata-sync');
 const SYNC = tempDir('test-sync-dir');
-process.env.PV_SYNC_DIR = SYNC; // 自检把固定共享位置指到临时目录（正式版固定 \\Sj1\软件共享\TEMP\DC）
+process.env.PV_SYNC_DIR = SYNC; // 自检用环境变量把共享位置指到临时目录（正式版在「参数设置 → 团队同步」里配置）
 function rmDir(dir) {
   if (!fs.existsSync(dir)) return;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

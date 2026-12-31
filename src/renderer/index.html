@@ -18,7 +18,7 @@
           <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
         </span>
         <b class="brand-name">PromptVault</b>
-        <span class="brand-tag">提示词库 v0.6.2</span>
+        <span class="brand-tag">提示词库 v0.6.3</span>
       </div>
       <div class="tb-mid">
         <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
@@ -213,7 +213,7 @@
       <div class="sb-right">
         <button class="foot-link" id="btnOpenData" title="打开数据目录（data.json / 素材库）">打开数据目录（备份 / 迁移）</button>
         <span class="sb-sep" aria-hidden="true">|</span>
-        <button class="sync-toggle on" id="syncToggle" type="button" aria-pressed="true" title="自动上传：开（每天 12:00、19:30 上传到共享）&#10;共享位置：\\Sj1\软件共享\TEMP\DC">
+        <button class="sync-toggle on" id="syncToggle" type="button" aria-pressed="true" title="自动上传：开（每天 12:00、19:30 上传到共享）">
           <span class="sync-sq"></span><span class="sync-toggle-text" id="syncToggleText">同步开</span>
         </button>
         <button type="button" class="sync-state" id="syncState" title="点击检测共享是否有更新">
@@ -751,6 +751,19 @@
         </div>
       </div>
     </div>
+    <!-- v0.6.3 团队同步共享位置：由写死路径改为可配置（留空＝未设置、不参与同步），存在本机 sync-config.json 的 dir 字段 -->
+    <div class="set-sync" id="setSync">
+      <div class="set-info">
+        <b>团队同步 · 共享文件夹 <i class="set-def" id="setSyncState">未设置</i></b>
+        <small>同事之间互传素材包用这个文件夹（局域网共享或网盘同步盘都行）；留空＝未设置，只本机使用、不参与同步。只存在这台电脑。</small>
+      </div>
+      <div class="set-sync-ctrl">
+        <input type="text" class="set-sync-input" id="setSyncDir" spellcheck="false" autocomplete="off" aria-label="团队同步共享文件夹路径" placeholder="例如 \\服务器名\共享文件夹 或 D:\共享文件夹" />
+        <button type="button" class="ghost-btn" id="setSyncPick" title="弹出系统文件夹选择框，选好自动保存">选择…</button>
+        <button type="button" class="primary-btn" id="setSyncSave" title="保存共享位置（回车也可以）">保存</button>
+      </div>
+      <div class="set-sync-hint" id="setSyncHint"></div>
+    </div>
     <div class="set-foot">
       <button type="button" class="ghost-btn" id="setReset">恢复默认</button>
       <span class="set-tip" id="setTip">拖动滑块或输入数字，改完立即生效</span>
@@ -760,7 +773,7 @@
     <div class="set-about" id="setAbout">
       <span class="set-about-item">开发者 <b id="aboutDevName">jimmy-白石</b></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
-      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.6.2</span></span>
+      <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.6.3</span></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
       <button type="button" class="set-about-link" id="aboutLink" title="用默认浏览器打开开发者 GitHub 主页：https://github.com/h270009877/">GitHub：h270009877</button>
     </div>

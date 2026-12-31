@@ -3039,11 +3039,21 @@ function buildQueue(roundId, tool, override) {
 const SYNC_FOLDER = '团队同步';
 const SYNC_FORMAT = 'pv-sync';
 const SYNC_MAX_SCAN = 30;
-/* v0.2.26：共享位置固定为「\\\\Sj1\\软件共享\\TEMP\\DC」（不联网、不开端口）；仅自检可用环境变量 PV_SYNC_DIR 指向临时目录 */
-const SYNC_SHARED_DIR = '\\\\Sj1\\软件共享\\TEMP\\DC';
+/* v0.6.3：共享位置不再写死，改为可配置 —— 用户在「参数设置 → 团队同步 · 共享文件夹」里填写，
+   保存在本机 sync-config.json 的 dir 字段；留空＝未设置（只本机使用、不参与同步）。
+   不联网、不开端口；自检 / 自动化仍可用环境变量 PV_SYNC_DIR 直接指定（优先级最高，不写配置）。 */
+function syncDirClean(v) {
+  let s = String(v == null ? '' : v).trim().replace(/^["']+|["']+$/g, '').trim();
+  if (s.length > 400) s = s.slice(0, 400);
+  return s;
+}
 function syncShareDir() {
   const env = process.env && typeof process.env.PV_SYNC_DIR === 'string' ? process.env.PV_SYNC_DIR.trim() : '';
-  return env || SYNC_SHARED_DIR;
+  if (env) return env;
+  if (syncCfg) return syncDirClean(syncCfg.dir);
+  // 配置还没加载时只读文件里的 dir，不在这里创建 syncCfg（首次落盘交给 syncCfgReady，保证 installId 只生成一次并写盘）
+  if (!paths) return '';
+  try { const raw = JSON.parse(fs.readFileSync(syncCfgFile(), 'utf8')); return syncDirClean(raw && raw.dir); } catch (_) { return ''; }
 }
 let syncCfg = null;
 let syncLast = null;
@@ -3075,7 +3085,7 @@ function loadSyncCfg() {
   };
   const installId = typeof obj.installId === 'string' && /^pv_[a-z0-9]+$/i.test(obj.installId) ? obj.installId : uid('pv');
   return {
-    dir: '', // 共享位置固定，不再读旧配置里的目录
+    dir: syncDirClean(obj.dir), // v0.6.3：共享位置可配置（老配置里即使有旧值也按用户填的来；留空＝未设置）
     name: syncNameClean(obj.name),
     upload: obj.upload !== false,
     installId,
@@ -3091,8 +3101,24 @@ function saveSyncCfg() {
 }
 function syncCfgReady() {
   if (!syncCfg) { syncCfg = loadSyncCfg(); saveSyncCfg(); }
-  syncCfg.dir = syncShareDir();
   return syncCfg;
+}
+/** v0.6.3：保存共享文件夹位置（留空＝清除＝不参与同步）；返回 { ok, dir, exists, changed } 或 { ok:false, error }
+ *  校验只做「像不像一个完整路径」：局域网共享（两个反斜杠开头）或本机盘符（如 D://文件夹）或 / 开头；能不能打开由 exists 告诉界面（离线共享盘也允许先保存） */
+function syncSetDir(raw) {
+  const c = syncCfgReady();
+  const next = syncDirClean(raw);
+  const winAbs = /^\\\\[^\\/\s]+\\[^\\/\s]/.test(next) || /^[A-Za-z]:[\\/]/.test(next);
+  const posixAbs = /^\/(?:[^\/\s]+)/.test(next);
+  if (next && !winAbs && !posixAbs) return { ok: false, error: '请填写完整路径：局域网共享写成 \\\\服务器名\\共享文件夹，本机文件夹写成 D:\\文件夹名' };
+  if (/[\r\n\t]/.test(next)) return { ok: false, error: '路径里不能有换行或制表符' };
+  const prev = syncDirClean(c.dir);
+  const changed = prev !== next;
+  c.dir = next;
+  // 换了共享位置：上一个位置记着的「已发送 / 已处理」作废，新位置从头收发（否则新文件夹里收不到新东西、也不会再上传）
+  if (changed) { c.sent = {}; c.done = {}; }
+  saveSyncCfg();
+  return { ok: true, dir: next, exists: syncDirOk(next), changed };
 }
 function syncDirOk(dir) {
   try { return !!dir && fs.existsSync(dir) && fs.statSync(dir).isDirectory(); } catch (_) { return false; }
@@ -3165,9 +3191,10 @@ function syncState(onlineOverride) {
   const c = syncCfgReady();
   const dir = syncShareDir();
   const out = {
-    dir, upload: c.upload !== false, name: c.name || defaultSyncName(), lastSyncAt: c.lastSyncAt || 0,
+    dir, configured: !!dir, upload: c.upload !== false, name: c.name || defaultSyncName(), lastSyncAt: c.lastSyncAt || 0,
     online: false, hasUpdate: false, updateAt: 0, pending: 0,
   };
+  if (!dir) return out; // v0.6.3：还没设置共享位置 —— 算离线，不去读目录
   const online = typeof onlineOverride === 'boolean' ? onlineOverride : syncDirOk(dir);
   if (!online) return out;
   const p = syncPendingInfo();
@@ -3209,6 +3236,7 @@ function syncSend(opts) {
   const c = syncCfgReady();
   const all = !!(opts && opts.all);
   const dir = syncShareDir();
+  if (!dir) return { ok: false, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' };
   if (!syncDirOk(dir)) return { ok: false, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
   if (!c.name) { c.name = defaultSyncName(); saveSyncCfg(); }
   const dirty = db.lines.filter((l) => normalizeFolder(l.folder) !== SYNC_FOLDER && (all || c.sent[l.id] !== l.updated_at));
@@ -3401,6 +3429,7 @@ function syncMergeEntry(entry) {
 function syncScan() {
   const c = syncCfgReady();
   const dir = syncShareDir();
+  if (!dir) return { ok: false, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' };
   if (!syncDirOk(dir)) return { ok: false, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { ok: false, error: '读共享文件夹失败：' + (e && e.message ? e.message : '') }; }
@@ -3490,7 +3519,7 @@ module.exports = {
   tagRules, autoTagsFor, createFolder, renameFolder, deleteFolder, renameTag, deleteTag, updateLineMeta, restoreFolder, restoreTag,
   trashLine, trashLines, trashRestore, trashPurge, trashEmpty,
   shareCreate, shareGet, exportShareHtml, shareHtmlName, exportPackTo, comfyExport, buildPackage, buildQueue,
-  syncShareDir, syncState, syncSetUpload, syncSend, syncScan, syncUploadTick, syncUploadDone, syncPendingInfo,
+  syncShareDir, syncDirClean, syncSetDir, syncState, syncSetUpload, syncSend, syncScan, syncUploadTick, syncUploadDone, syncPendingInfo,
   getPaths: () => paths,
   getPersistStatus: () => Object.assign({}, lastPersistResult, {
     failedPacks: lastPersistResult.failedPacks.slice(),

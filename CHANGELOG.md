@@ -3,6 +3,21 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.6.3 团队同步「共享文件夹」改成可配置
+
+> 以前共享位置写死在源码里（一个内网共享路径）；现在代码里不再出现任何固定共享路径，位置由用户在「参数设置 → 团队同步 · 共享文件夹」里自己填，存在本机 `sync-config.json` 的 `dir` 字段；留空＝未设置（只本机使用、不参与同步）。
+
+- **配置与校验（`src/store.js`）**：删除 `SYNC_SHARED_DIR` 常量；新增 `syncDirClean()`（去首尾空白与引号、限长 400）与 `syncSetDir(raw)`：只接受完整路径（`\\服务器名\共享名…`、`D://文件夹…` 或 `/` 开头），相对路径返回 `{ ok:false, error:'请填写完整路径…' }` 不保存；合法路径就写入配置并返回 `{ ok:true, dir, exists, changed }`（共享盘当前离线也允许先保存，`exists:false` 告诉界面打不开）。`syncShareDir()` 优先读环境变量 `PV_SYNC_DIR`（自检用），否则读内存配置 / 配置文件的 `dir`，**不再顺带创建配置对象**（首次落盘交给 `syncCfgReady()`，保证 `installId` 只生成一次并写盘）。`loadSyncCfg()` 恢复读取 `dir`。`syncState()` 返回新增 `configured: !!dir`；未设置时直接返回离线状态（不去读目录）。`syncSend` / `syncScan` 未设置时返回明确错误「还没设置共享文件夹（到「参数设置 → 团队同步」里填写）」。**换位置时重置 `sent` 与 `done`**：新文件夹从头收发，不会漏传也不会被旧位置记录挡住。导出新增 `syncDirClean`、`syncSetDir`。
+- **主进程（`src/main.js` / `src/preload.js`）**：`shareAccessible()` 未设置直接算离线；启动日志只在「已设置但连不上」时才警告。新增 IPC `sync:setDir`（保存并立刻 `sendSyncEvent` 推新状态，返回 `{ ok, dir, exists, changed, state }` 或 `{ ok:false, error, state }`）与 `sync:pickDir`（系统文件夹选择框 `openDirectory` + `createDirectory`，取消返回 `canceled`；自检模式返回 `{ ok:false, selfTest:true }` 不弹窗）；`sync:scan` 未设置时返回 `unset` 错误而不是「连不上」。`preload.js` 新增 `pv.syncSetDir(dir)`、`pv.syncPickDir()`。
+- **参数设置弹窗（`index.html` / `app.css` / `app.js`）**：`.set-body` 与 `.set-foot` 之间新增 `#setSync` 一栏——标题「团队同步 · 共享文件夹」+ 状态字 `#setSyncState`（未设置 / 已连接 / 连不上）、说明小字、路径输入框 `#setSyncDir`（placeholder 为通用示例）、「选择…」`#setSyncPick`、「保存」`#setSyncSave`、提示行 `#setSyncHint`（普通 / 绿色 ok / 红色 warn）。`#setAbout` 仍是弹窗最后一个子元素。交互：点「保存」或回车保存；「选择…」选好后自动保存；清空后保存＝取消共享位置；提示行在保存失败时显示原因并「钉住」（`syncHintSticky`），不被后台定时同步推来的状态刷新冲掉，改输入框 / 再次保存 / 重开设置时解除。每次打开设置都按当前状态回填输入框并刷新状态字。样式新增 `.set-sync*`、`.set-sync-hint.ok/.warn` 与 `.sync-dot.gray`。
+- **底栏状态行 / 开关提示（`app.js`）**：`syncPaintStatus` 改为读取状态对象，新增「未设置」档：**灰点「未设置共享位置 · 点此设置」**，点它直接打开参数设置并聚焦到共享文件夹输入框（不再发起扫描）；已设置但连不上仍是红点「共享地址连不上 · 点此重试」，有更新红点「数据更新 时间」，正常绿点「已更新 时间」。开关 `title` 动态显示 `共享位置：<路径>` 或「未设置（到「参数设置 → 团队同步」里填写）」；`index.html` 里原来写死在 `title` 的内网路径已删除。未设置时打开自动上传开关，提示语改为「同步已开启；不过还没设置共享文件夹…」。
+- **版本与文档**：`package.json` / `package-lock.json` 0.6.2 → 0.6.3；`APP_VERSION '0.6.3'`、`WHATS_NEW['0.6.3']` 4 条、品牌标签与 `#aboutVer` v0.6.3。`tools/gen-manual.mjs` 更新第 10 节（共享位置怎么设置、四种状态灯）、第 11 节（新增「团队同步 · 共享文件夹」一栏说明）、界面总览底栏行；重新生成 `docs/PromptVault-操作手册.html`（v0.6.3，34,080 B）。`README.md`、`docs/ARCHITECTURE.md`（IPC 表补 `sync:setDir` / `sync:pickDir`）同步更新。`CHANGELOG.md` v0.2.26 旧条目里的内网共享路径脱敏为「内网共享文件夹（v0.6.3 起改为自行配置）」。修正 `tools/_disk.js`、`tools/_testdir.js` 残留的旧版权署名。
+- **自检**：新增 `tools/test-v063.js` **25/25**（版本同步 0.6.3 / 源码与手册不再含旧内网路径且无 `SYNC_SHARED_DIR` / 静态接线 / CSS 与 HTML 控件 / 手册更新 / 默认 `dir` 为空且 `configured:false, online:false` / 底栏灰点「未设置共享位置 · 点此设置」与开关提示 / 点状态行打开设置并聚焦输入框 / 设置栏布局（在 `.set-foot` 之前、`#setAbout` 仍最后、不溢出、按钮宽度）/ 相对路径拒绝并标红提示、配置仍为空 / 有效路径保存进 `sync-config.json`、状态「已连接」底栏绿点「已更新」/ 设置提示「已连接：路径」/ 发一份全量包后换到第二个目录（带引号空格）被清洗并保存、`sent`/`done` 重置为空 / 回车保存 / 打不开的路径允许保存但 `exists:false`、状态「连不上」底栏红点「共享地址连不上」/ 「选择…」自检模式返回 `selfTest` / 清空保存回到未设置、提示复原 / 未设置时 `syncScan` 与 `syncSend` 返回「还没设置共享文件夹」/ 重开设置回填。`tools/test-v062.js` 的 `VERSION_SYNCED` 改为「不低于 0.6.2 且各处版本一致」后 **20/20**。回归：`test-sync.js` 47/47、`test-sync-ui.js` 21/21、`test-settings-ui.js` 18/18、`test-v061.js` 22/22、`test-v060.js` 40/40、`test-v052.js` 11/11、`test-v050.js` 34/34、`test-containment.mjs` 23/23、`unit-core.mjs` 34/34；`npm run lint` 0 error（46 条既有 warning）。
+- **截图**：`preview/v0.6.3-01-settings-sync.png`（参数设置弹窗：三项行距 + 「团队同步 · 共享文件夹 已连接」输入框 / 选择… / 保存 / 绿色提示 + 底部开发者信息行）、`preview/v0.6.3-02-statusbar-unset.png`（未设置时底栏右侧：打开数据目录｜同步开｜灰点 未设置共享位置 · 点此设置）。
+- **打包与端到端核查**：`npm run dist` 成功；`tools/verify-ocr-packaged.js dist/win-unpacked/PromptVault.exe` **18/18**（OCR 5 行、2,466 ms；含 `ASAR_HAS_HELP_MANUAL` 手册与仓库逐字节一致）；`tools/verify-help-packaged.js` 在 `dist/win-unpacked` 与交付目录副本各跑一次均 **7/7**（首次启动偶发页面未加载完导致 2 项失败，复跑通过）。交付副本 `verify-containment.js`：程序目录内只新增 `PromptVault-data`、子进程专属 TEMP 为空、AppData 无新增；程序目录外仍是 `D://TEMP` 顶层偶发的其它工具临时文件（与 PromptVault 无关）。
+- **打包交付**：`dist/PromptVault-0.6.3-免安装目录版/`（709 文件 / 898,628,962 B；`PromptVault.exe` 250,925,568 B，SHA-256 `e1c42d27cf76831c56058c4864b924476634ea5f26407a7cd90c4f149d3a62f9`；`resources/app.asar` 53,873,236 B，SHA-256 `0e93bb40166e8c4ff1b43fd6e205e0790d036a36e54b91edb98a0106ddad8f97`；数据沿用 v0.6.2：24 素材包 / 136 图 / 26 Inbox / 8 文件夹；`sync-config.json` 新 `installId pv_e9baefc213`、`dir:""`（升级后先显示「未设置」，每人填一次共享位置）、`upload:false`、`lastSyncAt:0`；`使用说明.txt` 更新为 v0.6.3 并新增第四节）。`dist/PromptVault-0.6.3-免安装目录版.zip` 602,054,229 B，SHA-256 `facfa6b1121fae0a7b816dcbc6a6d1ac0a0de0a34c51a6cf986d71919ccf7529`，1,084 条目 / 709 文件，UTF-8 文件名、CRC 校验通过。
+- **边界**：从旧版升级后，原配置里没有 `dir`（旧版强制写空）→ 首次打开显示「未设置共享位置」，到参数设置里填好共享路径即可恢复团队同步；老版本同事与新版本混用不受影响（同步包格式未变，仍是 `pv_*` 文件夹 + `bundle.json` / `manifest.json`）。
+
 ## v0.6.2 开发者信息（jimmy-白石 · https://github.com/h270009877/）
 
 - **统一署名**：开发者 `jimmy-白石`，联系方式 `https://github.com/h270009877/`；`package.json` 的 `author` 改为 `{ name: "jimmy-白石", url: "https://github.com/h270009877/" }`，`build.copyright` 改为 `Copyright © 2026 jimmy-白石 (https://github.com/h270009877/)`；源码 SPDX 头（`src/**`、`tools/**`、`eslint.config.mjs`，共 80 个文件）由 `PromptVault contributors` 改为 `Copyright (c) 2026 jimmy-白石`。
@@ -443,7 +458,7 @@
 
 ## v0.2.26 团队同步改版：固定共享位置 + 左上角同步开关 + 侧栏状态行
 
-> 共享位置固定为 `\\Sj1\软件共享\TEMP\DC`，不再手动选文件夹；v0.2.25 的「团队同步（回收同事素材）」弹窗入口已去掉，改成「左上角同步开关 + 侧栏底部状态行」两处。
+> 共享位置固定为内网共享文件夹（v0.6.3 起改为在「参数设置 → 团队同步」里自行配置），不再手动选文件夹；v0.2.25 的「团队同步（回收同事素材）」弹窗入口已去掉，改成「左上角同步开关 + 侧栏底部状态行」两处。
 
 - **启动检测**：启动时异步检测共享地址（1.5 秒超时）；能访问继续启动；连不上只写日志、忽略错误，软件照常本地使用，状态行显示红色「共享地址连不上 · 点此重试」。
 - **左上角同步开关**：绿色 = 开（默认），每天 **12:00**、**19:30** 自动把有改动的素材包上传到共享（当天错过时间点后打开软件会补发一次；到点连不上共享不标记，下个周期自动重试）；红色 = 关，不上传，数据只保存在本地电脑。

@@ -1743,23 +1743,52 @@
       return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
     } catch (_) { return ''; }
   }
-  function syncPaintStatus(online, hasUpdate, updateAt, lastSyncAt, dir) {
+  /* v0.6.3：共享位置可配置后，同步状态多了一种「未设置」（configured === false）：灰点提示去设置，不算出错 */
+  function syncPaintStatus(c) {
     const dot = $('#syncStateDot'), txt = $('#syncStateText'), btn = $('#syncState');
     if (!dot || !txt || !btn) return;
-    dot.classList.remove('red', 'green');
-    if (online === false) {
+    dot.classList.remove('red', 'green', 'gray');
+    if (c.configured === false) {
+      dot.classList.add('gray');
+      txt.textContent = '未设置共享位置 · 点此设置';
+      btn.title = '还没设置团队同步的共享文件夹；点这里打开「参数设置 → 团队同步 · 共享文件夹」';
+    } else if (c.online === false) {
       dot.classList.add('red');
       txt.textContent = '共享地址连不上 · 点此重试';
-      btn.title = `连不上 ${dir || ''}（本地照常用）；点击立即重试`;
-    } else if (hasUpdate) {
+      btn.title = `连不上 ${c.dir || ''}（本地照常用）；点击立即重试`;
+    } else if (c.hasUpdate) {
       dot.classList.add('red');
-      txt.textContent = `数据更新 ${syncWhenText(updateAt || Date.now())}`;
+      txt.textContent = `数据更新 ${syncWhenText(c.updateAt || Date.now())}`;
       btn.title = '共享里有同事的新数据，点击立即收取';
     } else {
       dot.classList.add('green');
-      txt.textContent = `已更新 ${syncWhenText(lastSyncAt || Date.now())}`;
+      txt.textContent = `已更新 ${syncWhenText(c.lastSyncAt || Date.now())}`;
       btn.title = '已是最新；点击再检测一次共享是否有更新';
     }
+  }
+  /* v0.6.3：保存失败时的那句原因先「钉」在提示行上（sticky），不被后台定时同步推来的状态刷新冲掉；
+     再次保存、改输入框或重新打开设置时清掉 */
+  let syncHintSticky = '';
+  function setSyncHint(text, kind, sticky) {
+    const hint = $('#setSyncHint');
+    if (!hint) return;
+    hint.textContent = text || '';
+    hint.classList.remove('warn', 'ok');
+    if (kind === 'warn') hint.classList.add('warn');
+    else if (kind === 'ok') hint.classList.add('ok');
+    syncHintSticky = sticky ? String(text || '') : '';
+  }
+  /* v0.6.3：参数设置里的「团队同步 · 共享文件夹」一栏——标题后的状态字、提示语、输入框内容都以当前同步状态为准 */
+  function paintSyncSettings(st) {
+    const c = st || syncStateCache || {};
+    const tag = $('#setSyncState'), input = $('#setSyncDir');
+    if (tag) tag.textContent = c.configured === false ? '未设置' : (c.online ? '已连接' : '连不上');
+    const mask = $('#settingsMask');
+    if (input && (!mask || mask.hidden) && document.activeElement !== input) input.value = c.dir || '';
+    if (syncHintSticky) return; // 保存失败原因还在提示行上，后台状态刷新不覆盖它
+    if (c.configured === false) setSyncHint('现在还没有设置共享位置，软件只在本机使用；填好路径点「保存」即可开始团队同步。', '');
+    else if (!c.online) setSyncHint('已保存：' + (c.dir || '') + '（当前打不开：共享盘没连上 / 没权限 / 路径不对？本地照常用）', 'warn');
+    else setSyncHint('已连接：' + (c.dir || ''), 'ok');
   }
   function renderSyncState(st) {
     if (st) syncStateCache = st;
@@ -1769,11 +1798,12 @@
     if (tg) {
       tg.classList.toggle('on', on);
       tg.setAttribute('aria-pressed', on ? 'true' : 'false');
-      tg.title = `自动上传：${on ? '开（每天 12:00、19:30 上传到共享）' : '关（数据只保存在本地电脑）'}\n共享位置：${c.dir || ''}`;
+      tg.title = `自动上传：${on ? '开（每天 12:00、19:30 上传到共享）' : '关（数据只保存在本地电脑）'}\n共享位置：${c.dir || '未设置（到「参数设置 → 团队同步」里填写）'}`;
       const lbl = $('#syncToggleText');
       if (lbl) lbl.textContent = on ? '同步开' : '同步关';
     }
-    syncPaintStatus(c.online, c.hasUpdate, c.updateAt, c.lastSyncAt, c.dir);
+    syncPaintStatus(c);
+    paintSyncSettings(c);
   }
   async function refreshSyncState() {
     try { renderSyncState(await PV.syncState()); } catch (_) {}
@@ -1787,20 +1817,32 @@
       if (res && res.ok) {
         if (res.state) renderSyncState(res.state);
         else if (syncStateCache) renderSyncState(Object.assign({}, syncStateCache, { upload: res.upload }));
-        toast(!cur ? '同步已开启：每天 12:00、19:30 自动上传到共享' : '同步已关闭：数据只保存在本地电脑');
+        if (!cur) toast((syncStateCache && syncStateCache.configured === false)
+          ? '同步已开启；不过还没设置共享文件夹，到「参数设置 → 团队同步」里填好位置后才会上传'
+          : '同步已开启：每天 12:00、19:30 自动上传到共享');
+        else toast('同步已关闭：数据只保存在本地电脑');
       } else toast('切换失败，请再试一次');
     } catch (_) { toast('切换失败，请再试一次'); }
     finally { syncBusy = false; }
   }
   async function syncCheckNow() {
     if (syncBusy) return;
+    // v0.6.3：还没设置共享位置 → 不扫描，直接把「参数设置」打开到「团队同步 · 共享文件夹」并聚焦输入框
+    if (syncStateCache && syncStateCache.configured === false) {
+      syncHintSticky = '';
+      $('#settingsMask').hidden = false;
+      paintSyncSettings(syncStateCache);
+      const input = $('#setSyncDir');
+      if (input) { input.focus(); if (input.select) input.select(); }
+      return;
+    }
     syncBusy = true;
     const btn = $('#syncState');
     if (btn) btn.disabled = true;
     try {
       // 已知共享里有更新：先把红字「数据更新 [时间]」显示出来，收完再切绿色「已更新 [时间]」
       if (syncStateCache && syncStateCache.online && syncStateCache.hasUpdate) {
-        syncPaintStatus(true, true, syncStateCache.updateAt || Date.now(), 0, syncStateCache.dir);
+        syncPaintStatus({ configured: true, online: true, hasUpdate: true, updateAt: syncStateCache.updateAt || Date.now(), dir: syncStateCache.dir });
       }
       const out = await PV.syncScan();
       const res = (out && out.res) || { ok: false, error: '收取失败' };
@@ -5179,7 +5221,7 @@
   PV.onUiState(onUiState);
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  const APP_VERSION = '0.6.2';
+  const APP_VERSION = '0.6.3';
   const WHATS_NEW = {
     '0.3.11': ['每日自动备份 data.json（保留 7 天）', 'data.json 损坏时自动从备份恢复', '升级到 Electron 45 内核（安全修复）', '卡片小按钮点击区域放大到 28px'],
     '0.4.0': ['搜索新增「模糊」模式：记不全、漏字也能搜到', '新增筛选：出图工具 / 成图比例 / 近 7·30 天，侧栏新增本周统计', '多选可批量打标签 / 移文件夹 / 设定稿 / 复制提示词', '卡片次要按钮收进「⋯」菜单，详情底部新增「相似素材包」', '新增单键快捷键：N 捕获、/ 搜、1-4 切视图、F 定稿、M 多选、? 速查'],
@@ -5197,6 +5239,7 @@
     '0.5.1': ['关闭主窗口（右上角 ✕、Alt+F4、任务栏关闭）现在会彻底退出：悬浮球、托盘图标、定时同步与剪贴板监听一起关闭，不再留在后台', '「收起到桌面悬浮球」（标题栏 — / Esc / 托盘切换）保持不变：只藏界面，后台常驻', '退出时主动销毁托盘图标并停掉同步 / 剪贴板定时器，避免退出瞬间残留托盘或后台任务'],
     '0.5.2': ['桌面悬浮球整体缩小：球体 68 → 48px，外环与星标同步缩小，参照豆包悬浮图标的大小量级，不再挡住画面', '悬浮球窗口同步收窄，悬停放大、角标、拖拽吸边与“打开提示词库”提示都按新尺寸重排', '升级后保留原来的悬浮球位置（按球心换算），不会跳到别处'],
     '0.5.3': ['运行文件全部收在程序目录内：缓存、会话、日志、崩溃转储显式固定在 PromptVault-data，不再写系统 AppData / 临时目录', '首次启动读取旧版数据改为只读复制，不再给旧目录改名或写标记；另存 / 导出对话框默认落在程序目录的 exports 里', '分发改为免安装目录版（不再用每次自解压到系统 TEMP 的单文件便携 EXE），真正做到零外部残留'],
+    '0.6.3': ['团队同步的共享文件夹位置改成可配置：顶栏「参数设置」→「团队同步 · 共享文件夹」里填写，或点「选择…」用系统弹框挑文件夹', '不再写死任何共享路径；留空就是「未设置」，软件只在本机使用、不参与同步，本地功能全部照常', '保存后立刻按新位置检测：连得上就变绿「已更新」，共享里已有同事的新素材会变红提示「数据更新」点一下就收', '底栏状态行在没设置时显示「未设置共享位置 · 点此设置」，点一下直接打开设置里的这一栏'],
     '0.6.2': ['参数设置弹窗底部新增开发者信息：开发者 jimmy-白石 · 版本号 · GitHub 主页入口（点击用默认浏览器打开）', '托盘右键菜单新增「关于 PromptVault」：显示版本、开发者、联系方式与 MIT 许可，可一键访问开发者主页', '使用说明、EXE 右键属性版权栏、README 与 LICENSE 同步标注开发者 jimmy-白石（https://github.com/h270009877/）'],
     '0.6.1': ['顶栏新增「帮助」按钮：点开在独立窗口里看《操作手册》，离线内置、不联网、跟程序一起走', '手册内容自动跟着版本更新：快捷键总表、大图工具栏按钮都从源码解析生成，不怕过时', '重复点「帮助」只会把已打开的手册窗口提到最前面，不会越开越多'],
     '0.6.0': ['大图预览顶部新增悬浮工具栏：旋转（每次顺时针 90°）、裁切（拖框选区域，四角手柄可调）、缩小 / 放大 / 适合 / 1:1、另存为、OCR 识别、打开位置', '旋转与裁切只在预览里生效（库里原图不动），改完点「另存为」选位置保存；工具栏会按状态出现「还原」按钮回到原图', '缩放支持滚轮以光标为中心放大、放大后按住拖拽平移、双击图片在「适合窗口 ↔ 1:1」切换，顶部实时显示百分比', 'OCR 文字识别用 RapidOCR 离线模型（随程序内置，不联网）：识别图片里的文字并自动复制到剪贴板，点一次即可粘贴'],
@@ -5318,6 +5361,54 @@
     syncSettingsInputs();
     toast('已恢复默认行间距');
   });
+  /* v0.6.3 团队同步 · 共享文件夹：保存（留空＝清除）/ 选择…（系统文件夹选择框，选好自动保存）/ 回车保存 */
+  async function saveSyncDir() {
+    const input = $('#setSyncDir');
+    const btn = $('#setSyncSave');
+    if (!input || (btn && btn.disabled)) return;
+    if (btn) btn.disabled = true;
+    try {
+      const r = await PV.syncSetDir(input.value);
+      syncHintSticky = ''; // 这次保存有结果了，先清掉上一次的失败提示
+      if (r && r.state) renderSyncState(r.state);
+      if (!r || !r.ok) {
+        const msg = (r && r.error) || '保存失败';
+        setSyncHint(msg, 'warn', true);
+        toast('共享位置没保存：' + msg, { ms: 6000 });
+        return;
+      }
+      input.value = r.dir || '';
+      if (r.changed) toast(r.dir ? '共享位置已保存' : '已清空共享位置：本机只做本地使用，不再参与团队同步');
+      else if (r.dir) toast('共享位置没有变化');
+    } catch (e) {
+      toast('保存共享位置失败：' + ((e && e.message) || '未知错误'), { ms: 6000 });
+    } finally { if (btn) btn.disabled = false; }
+  }
+  const setSyncSaveBtn = $('#setSyncSave');
+  if (setSyncSaveBtn) setSyncSaveBtn.addEventListener('click', saveSyncDir);
+  const setSyncInputEl = $('#setSyncDir');
+  if (setSyncInputEl) {
+    setSyncInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveSyncDir(); } });
+    // 用户改了输入框：上一次的失败提示作废，提示行回到当前状态说明
+    setSyncInputEl.addEventListener('input', () => { if (syncHintSticky) { syncHintSticky = ''; paintSyncSettings(syncStateCache); } });
+  }
+  const setSyncPickBtn = $('#setSyncPick');
+  if (setSyncPickBtn) setSyncPickBtn.addEventListener('click', async () => {
+    if (setSyncPickBtn.disabled) return;
+    setSyncPickBtn.disabled = true;
+    try {
+      const r = await PV.syncPickDir();
+      if (!r || !r.ok) {
+        if (r && r.error) toast(r.error); // 用户点「取消」：什么都不做
+        return;
+      }
+      if (setSyncInputEl) setSyncInputEl.value = r.path || '';
+      await saveSyncDir(); // 选好文件夹直接保存，不用再点一次
+    } catch (e) {
+      toast('打不开文件夹选择框：' + ((e && e.message) || '未知错误'));
+    } finally { setSyncPickBtn.disabled = false; }
+  });
+
   /* v0.6.1 帮助：主进程开独立窗口加载离线操作手册；已开着就提到最前面（重复点不会多开） */
   $('#btnHelp').addEventListener('click', async () => {
     const btn = $('#btnHelp');
@@ -5332,6 +5423,12 @@
   });
   $('#btnSettings').addEventListener('click', () => {
     syncSettingsInputs();
+    // v0.6.3：每次打开设置都把当前生效的共享位置回填到输入框，并按当前状态刷新提示
+    const cfg = syncStateCache || {};
+    const sd = $('#setSyncDir');
+    if (sd) sd.value = cfg.dir || '';
+    syncHintSticky = '';
+    paintSyncSettings(cfg);
     $('#settingsMask').hidden = false;
   });
 
