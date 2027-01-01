@@ -39,7 +39,13 @@
 
 ## 5. 提交、Actions 与 Release 记录
 
-（最终推送并拿到 runner 结论后回填精确 run id/URL；未绿不发布。）
+- 最终代码提交：**`2a08467`**（`fix(ui): 小视口下大图受顶部安全带约束，避免预览浮层滚动溢出`，位于 `main`）。该提交包含此前迁移的 splitter 类型修复、warning 清零、分支回归、句柄守护、内存优化、CI 配置与文档。
+- **最终 CI：全绿**。run [`53155602563`](https://github.com/h270009877/PromptVault-First-project/actions/runs/53155602563)（head `2a08467`）completed/success：`check` 成功（NOTICES、ESLint、tsc、单元/诊断测试、tools 语法、SBOM），`Electron E2E 全量 + 覆盖率门禁` 成功（全套件通过、行 85% 与分支 65% 门禁通过、覆盖率 artifact 已上传）。
+- 真实 runner 迭代记录：`53140540489`（feb6ff7）暴露 NOTICES 跨平台漂移、Electron 未下载；修复后 `53141746420`（e0e890e）仍暴露 package engines 与安装状态问题；修后 `53151586720`（bf769b3）check 绿，E2E 定位到两个小视口/悬停命中断言；`53154009040`（43127b8）只剩小视口预览高度溢出；最终 `53155602563`（2a08467）**全绿**。所有失败均为真实 CI 发现并修复，没有放宽断言。
+- **GitHub Release**：[`v0.8.0`](https://github.com/h270009877/PromptVault-First-project/releases/tag/v0.8.0)（release id `506596346`，tag 指向最终代码提交）。
+  - 资产 `PromptVault-0.8.0-win-x64-portable.zip`（218,148,130 字节，SHA-256 `ad17467b88e13b8cf149143827386bc198fc380b86cf4fb7395d0ae630d61b0e`）
+  - 资产 `PromptVault-0.8.0-win-x64-portable.zip.sha256`（同一校验值）
+  - 说明：GitHub 在上传时会把中文资产名替换为点号，因此 Release 上的下载名使用 ASCII；本地交付包与仓库 `dist/` 仍为中文文件名，内容字节相同。
 
 ## 6. 官方全量覆盖率门禁
 
@@ -68,4 +74,4 @@ Chromium 对滚出视口的普通 DOM 仍保留布局/绘制相关内存。对 `
 
 ## 8. 最终打包与独立复验
 
-最终 `electron-builder --win dir --x64` 重建，清理测试数据后 `dist/win-unpacked` 为 230 文件 / 490,751,016 字节；加 0.8.0 使用说明的 `dist/PromptVault-0.8.0-免安装目录版-精简版/` 为 **231 文件 / 490,770,517 字节**。同名 zip **218,148,095 字节（208.0 MiB）**，SHA-256 `d05c8d7025c210eefe85746cd8cf13bc6c2f88a83c379a9afc037d7883d2010b`。`7z t` 完整性 OK；解压到独立临时目录后从该 EXE 复验 `verify-ocr-packaged.js` **18 passed / 0 failed (6.8s)**、`verify-help-packaged.js` **7 passed / 0 failed**。`tsc` 0 error；`eslint .` 0 error / 0 warning；NOTICES 与 lockfile 一致（84 个运行时组件）；SBOM PASS（129 个生产组件 / 130 条关系）。
+最终 `electron-builder --win dir --x64` 重建，清理测试数据后 `dist/win-unpacked` 为 230 文件 / 490,751,360 字节；加 0.8.0 使用说明的 `dist/PromptVault-0.8.0-免安装目录版-精简版/` 为 **231 文件 / 490,770,646 字节**。同名 zip **218,148,130 字节（208.0 MiB）**，SHA-256 `ad17467b88e13b8cf149143827386bc198fc380b86cf4fb7395d0ae630d61b0e`。`7z t` 完整性 OK；解压到独立临时目录后从该 EXE 复验 `verify-ocr-packaged.js` **18 passed / 0 failed (12.0s)**、`verify-help-packaged.js` **7 passed / 0 failed**。`tsc` 0 error；`eslint .` 0 error / 0 warning；NOTICES 与 lockfile 一致（84 个运行时组件）；SBOM PASS（129 个生产组件 / 130 条关系）。
