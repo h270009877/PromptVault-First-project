@@ -3,6 +3,14 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.8.1 退出清理修复（2027-01-01）：Windows 通知区域托盘残影
+
+> 用户反馈：软件退出后通知栏里的图标仍然残留，鼠标经过时才消失。根因、修复机制、回归和打包复验见 [docs/BUGFIX-2027-01-01-TRAY-GHOST.md](docs/BUGFIX-2027-01-01-TRAY-GHOST.md)。
+
+- **托盘异步销毁宽限期**：`before-quit` 先 `tray.destroy()` 并解除引用，隐藏自有窗口、清理定时器/快捷键/OCR/句柄守护；拦截首次退出并等待 **300ms**，让 Windows Explorer 处理 `Shell_NotifyIcon(NIM_DELETE)` 后再第二次 `app.quit()`。重复 `app.quit()` 共用同一个定时器，不会提前放行；`will-quit` 再做一次幂等兜底。
+- **可测的修复**：`tools/test-quit.js` 用真实 Electron `Tray` 记录 `destroy()` 与 `will-quit` 时间戳，新增两项断言验证系统关闭（Alt+F4/close）与标题栏退出两条路径都只销毁一次且在销毁后至少 220ms 才真正退出；总回归 **5/5**。隐藏到悬浮球路径仍保持后台常驻。
+- **版本同步**：`0.8.1` 写入 package/lockfile、应用内版本与更新说明、内置手册、第三方声明和 SBOM；数据格式不变，可直接覆盖程序文件并保留 `PromptVault-data`。
+
 ## v0.8.0 正式发布（2027-01-01）：可重复验证的发布候选
 
 > 本轮针对付费项之外的未满分项：真实发布、CI 真跑、类型门禁、覆盖率、警告清理、大数据内存与压力基准。完整验收数据与已知边界见 [docs/RELEASE-0.8.0-2027-01-01.md](docs/RELEASE-0.8.0-2027-01-01.md)。数据格式未迁移；GitHub Release 产物与本工作区最终 zip 同源。

@@ -19,10 +19,17 @@ function check(name, cond, extra) {
 
 function childSource(mode, ud, syncDir) {
   return `
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, Tray } = require('electron');
 app.setPath('userData', ${JSON.stringify(ud)});
 process.env.PV_SYNC_DIR = ${JSON.stringify(syncDir)};
 const mainMod = require(${JSON.stringify(CHILD_MAIN)});
+// v0.8.1 托盘残影回归：记录真实 Tray.destroy 的调用时刻与 will-quit 时刻。
+const originalTrayDestroy = Tray.prototype.destroy;
+Tray.prototype.destroy = function () {
+  console.log('CHILD_TRAY_DESTROY ' + Date.now());
+  return originalTrayDestroy.call(this);
+};
+app.on('will-quit', () => console.log('CHILD_WILL_QUIT ' + Date.now()));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mode = ${JSON.stringify(mode)};
 app.whenReady().then(async () => {
@@ -65,9 +72,13 @@ function runChild(mode, timeoutMs) {
     child.stderr.on('data', (d) => { out += String(d); });
     const timer = setTimeout(() => { killed = true; try { child.kill(); } catch (_) {} }, timeoutMs);
     child.on('close', (code) => {
+      const closeAt = Date.now();
       clearTimeout(timer);
       const readyAt = Number((out.match(/CHILD_READY (\d+)/) || [])[1] || 0);
-      resolve({ code, out, killed, elapsed: readyAt ? Date.now() - readyAt : Date.now() - t0 });
+      const destroyMatches = Array.from(out.matchAll(/CHILD_TRAY_DESTROY (\d+)/g));
+      const willQuitAt = Number((out.match(/CHILD_WILL_QUIT (\d+)/) || [])[1] || 0);
+      const destroyAt = destroyMatches.length ? Number(destroyMatches[0][1]) : 0;
+      resolve({ code, out, killed, closeAt, destroyAt, willQuitAt, destroyCount: destroyMatches.length, elapsed: readyAt ? closeAt - readyAt : closeAt - t0 });
     });
   });
 }
@@ -76,9 +87,14 @@ app.disableHardwareAcceleration(); // 本脚本只负责拉起子进程，不需
 app.whenReady().then(async () => {
   const wm = await runChild('wmclose', 15000);
   check('SYSTEM_CLOSE_QUITS_FULLY', !wm.killed && wm.code === 0 && /CHILD_READY/.test(wm.out) && wm.elapsed < 8000, { code: wm.code, killed: wm.killed, ms: wm.elapsed });
+  // Explorer 处理 Shell_NotifyIcon(NIM_DELETE) 是异步的：销毁托盘后至少让事件循环存活一个宽限期，再真正退出。
+  check('SYSTEM_CLOSE_DISPOSES_TRAY_WITH_GRACE', wm.destroyCount === 1 && wm.destroyAt > 0 && wm.willQuitAt - wm.destroyAt >= 220 && wm.closeAt - wm.destroyAt >= 220,
+    { destroyCount: wm.destroyCount, destroyToWillQuitMs: wm.willQuitAt - wm.destroyAt, destroyToExitMs: wm.closeAt - wm.destroyAt });
 
   const x = await runChild('x', 15000);
   check('TITLEBAR_QUIT_QUITS_FULLY', !x.killed && x.code === 0 && /CHILD_READY/.test(x.out) && x.elapsed < 8000, { code: x.code, killed: x.killed, ms: x.elapsed });
+  check('TITLEBAR_QUIT_DISPOSES_TRAY_WITH_GRACE', x.destroyCount === 1 && x.destroyAt > 0 && x.willQuitAt - x.destroyAt >= 220 && x.closeAt - x.destroyAt >= 220,
+    { destroyCount: x.destroyCount, destroyToWillQuitMs: x.willQuitAt - x.destroyAt, destroyToExitMs: x.closeAt - x.destroyAt });
 
   const hide = await runChild('hide', 15000);
   check('HIDE_TO_BALL_KEEPS_BACKGROUND', !hide.killed && hide.code === 0 && /CHILD_HIDE true/.test(hide.out) && /CHILD_ALIVE/.test(hide.out), { code: hide.code, ms: hide.elapsed });

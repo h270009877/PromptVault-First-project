@@ -198,6 +198,12 @@ const DRAG_INTERVAL = 16; // 约 60fps：原来 setInterval 不传间隔会以 0
 let ballWin = null;
 let mainWin = null;
 let tray = null;
+// v0.8.1：Windows 通知区域按图标身份异步清理，退出流程需要给 Explorer 一个短暂宽限期（见 before-quit）。
+const TRAY_DISPOSE_GRACE_MS = 300;
+let trayDisposePending = false;
+let trayDisposeGracePassed = false;
+let trayDisposeTimer = null;
+let quitCleanupDone = false;
 let drag = null;
 let hideFallback = null;
 let badgeTimer = null;
@@ -1470,6 +1476,40 @@ function buildTray() {
   }
 }
 
+/**
+ * v0.8.1：销毁托盘图标并解除引用。只销毁一次；返回值表示本次是否真的移除了一个托盘对象。
+ * Electron 的 tray.destroy() 最终调用 Shell_NotifyIcon(NIM_DELETE)，Explorer 处理该消息是异步的。
+ */
+function disposeTrayForQuit() {
+  if (!tray) return false;
+  const dying = tray;
+  tray = null;
+  try { dying.removeAllListeners(); } catch (_) {}
+  try { dying.destroy(); } catch (_) {}
+  return true;
+}
+
+/** 退出前的资源清理只跑一次；真正的进程终止由 before-quit 的托盘宽限期决定。 */
+function cleanupRuntimeForQuit() {
+  if (quitCleanupDone) return;
+  quitCleanupDone = true;
+  try { handleGuard.stop(); } catch (_) {}
+  stopCollectWatch();
+  stopDragTimer();
+  drag = null;
+  clearTimeout(hideFallback);
+  hideFallback = null;
+  clearTimeout(badgeTimer);
+  badgeTimer = null;
+  if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+  if (uploadTimer) { clearInterval(uploadTimer); uploadTimer = null; }
+  if (syncBootTimer) { clearTimeout(syncBootTimer); syncBootTimer = null; }
+  if (uploadBootTimer) { clearTimeout(uploadBootTimer); uploadBootTimer = null; }
+  globalShortcut.unregisterAll();
+  // v0.6.0：退出时顺手释放 OCR 引擎（释放失败不影响退出）
+  try { ocr.closeEngine(); } catch (_) {}
+}
+
 // ---------- 安全加固：禁止页面新开窗口 / 跳出渲染层目录 / 挂 webview ----------
 app.on('web-contents-created', (_e, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -1576,26 +1616,39 @@ app.on('second-instance', () => {
   showMain();
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', (event) => {
   appLifecycle.isQuitting = true;
-  try { handleGuard.stop(); } catch (_) {}
-  stopCollectWatch();
-  stopDragTimer();
-  drag = null;
-  clearTimeout(hideFallback);
-  hideFallback = null;
-  clearTimeout(badgeTimer);
-  badgeTimer = null;
-  if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
-  if (uploadTimer) { clearInterval(uploadTimer); uploadTimer = null; }
-  if (syncBootTimer) { clearTimeout(syncBootTimer); syncBootTimer = null; }
-  if (uploadBootTimer) { clearTimeout(uploadBootTimer); uploadBootTimer = null; }
-  globalShortcut.unregisterAll();
-  // v0.6.0：退出时顺手释放 OCR 引擎（释放失败不影响退出）
-  try { ocr.closeEngine(); } catch (_) {}
-  // v0.5.1：退出时立刻销毁托盘图标，避免进程结束前托盘残影
-  try { if (tray) tray.destroy(); } catch (_) {}
-  tray = null;
+  // v0.8.1：先移走托盘图标，再清理其余资源。不要在此处直接退出：Windows Explorer 通过异步消息移除
+  // 通知区域按钮，若进程在同一轮事件循环里结束，旧实现会留下“幽灵图标”，直到鼠标掠过通知区域才消失。
+  if (disposeTrayForQuit()) {
+    trayDisposePending = true;
+    diagnostics.record('quit-tray-disposed', { graceMs: TRAY_DISPOSE_GRACE_MS });
+  }
+  cleanupRuntimeForQuit();
+  if (trayDisposePending && !trayDisposeGracePassed) {
+    // 推迟真正的退出，让 Explorer 有时间处理 NIM_DELETE。期间再次调用 app.quit 也继续等待同一个定时器。
+    event.preventDefault();
+    if (!trayDisposeTimer) {
+      // 先隐藏自有窗口：用户点击退出时界面立即消失，随后只等托盘清理完成。
+      try {
+        for (const win of BrowserWindow.getAllWindows()) {
+          if (win && !win.isDestroyed()) win.hide();
+        }
+      } catch (_) {}
+      trayDisposeTimer = setTimeout(() => {
+        trayDisposeTimer = null;
+        trayDisposeGracePassed = true;
+        diagnostics.record('quit-tray-grace-elapsed', { graceMs: TRAY_DISPOSE_GRACE_MS });
+        try { app.quit(); } catch (_) {}
+      }, TRAY_DISPOSE_GRACE_MS);
+    }
+  }
+});
+
+// 兜底：即使某个退出路径绕过了 before-quit 的宽限期检查，也会在 will-quit 再次确保托盘已移除。
+app.on('will-quit', () => {
+  disposeTrayForQuit();
+  if (trayDisposeTimer) { clearTimeout(trayDisposeTimer); trayDisposeTimer = null; }
 });
 
 app.on('window-all-closed', () => {
