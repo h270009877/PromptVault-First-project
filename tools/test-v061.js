@@ -8,6 +8,7 @@
    E. 复用窗口：重复点「帮助」/ 再调 openHelp 只把已有窗口提到最前，不会多开；关闭后再点会重新打开
    F. 异常路径：手册文件缺失时返回 { ok:false, error }，不弹空白窗口
    所有数据都在系统临时目录里（tools/_testdir），不碰真实数据目录。 */
+const { readAppSource } = require('./source-bundles');
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -51,7 +52,7 @@ app.whenReady().then(async () => {
   try {
     // ---------- A/B 静态检查（不依赖界面） ----------
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcPre = fs.readFileSync(path.join(ROOT, 'src', 'preload.js'), 'utf8');
     const manual = fs.existsSync(HELP_FILE) ? fs.readFileSync(HELP_FILE, 'utf8') : '';

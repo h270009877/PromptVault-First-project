@@ -7,6 +7,7 @@
       - 9 MB 的超大 manifest.json 被跳过，仍照常读小 bundle.json 正常处理
       - acks/ 下 2 MB 的超大签收条被忽略，正常签收条照常读出
    D. 补充文件 id 只认 f_ 安全 id：路径穿越 / 奇怪字符直接返回 null */
+const { readAppSource, readStoreSource } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -36,8 +37,8 @@ function sparse(file, bytes) {
 app.whenReady().then(() => {
   try {
     // ---------- A. 静态：死代码清理 + 网址校验去重 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
-    const srcStore = fs.readFileSync(path.join(ROOT, 'src', 'store.js'), 'utf8');
+    const srcApp = readAppSource();
+    const srcStore = readStoreSource();
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
     check('DEAD_CODE_REMOVED',
       !srcApp.includes('SYN_KEYS') && !srcApp.includes('teamCache') && !srcApp.includes('setCapTarget')
@@ -109,6 +110,65 @@ app.whenReady().then(() => {
       store.findExtraFile('../../data.json') === null && store.findExtraFile('..\\..\\x') === null
       && store.findExtraFile('f_../x') === null && store.findExtraFile('') === null && store.findExtraFile(null) === null,
       { ok: true });
+
+    // ---------- E. 依赖告警回归（v0.7.2 工程优化批：rapidocr-node 传递依赖经 overrides 固定到修复版） ----------
+    // rapidocr-node@0.3.4 把 fastify/zod 锁死在有安全公告的版本上，上游暂未发新版。
+    // 静态断言锁文件与 overrides 一致（离线可跑）；再尝试在线跑一次 npm audit 做兜底。
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
+    const lockVer = (name) => {
+      const entry = lock.packages && lock.packages['node_modules/' + name];
+      return entry && entry.version ? String(entry.version) : '';
+    };
+    const cmpVer = (a, b) => {
+      const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+      for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+      return 0;
+    };
+    const ov = pkg.overrides || {};
+    check('DEPS_AUDIT_OVERRIDES_PRESENT',
+      ov.fastify === '5.12.10' && ov.zod === '4.6.7' && pkg.dependencies['rapidocr-node'] === '0.3.4',
+      { fastify: ov.fastify, zod: ov.zod, rapidocr: pkg.dependencies['rapidocr-node'] });
+    // GHSA-389g-gv7q-r4x8：fastify >=5.12.2 <5.12.6 受影响；GHSA-mrhx-c7xc-m3w5：zod <4.6.6 受影响
+    check('DEPS_FASTIFY_ADVISORY_FIXED',
+      cmpVer(lockVer('fastify'), '5.12.6') >= 0 && lockVer('fastify') === ov.fastify,
+      { fastify: lockVer('fastify') });
+    check('DEPS_ZOD_ADVISORY_FIXED',
+      cmpVer(lockVer('zod'), '4.6.6') >= 0 && lockVer('zod') === ov.zod,
+      { zod: lockVer('zod') });
+    let installedFastify = '', installedZod = '';
+    try { installedFastify = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', 'fastify', 'package.json'), 'utf8')).version; } catch (_) {}
+    try { installedZod = JSON.parse(fs.readFileSync(path.join(ROOT, 'node_modules', 'zod', 'package.json'), 'utf8')).version; } catch (_) {}
+    check('DEPS_INSTALLED_MATCHES_LOCK',
+      installedFastify === lockVer('fastify') && installedZod === lockVer('zod'),
+      { fastify: installedFastify || '(未安装)', zod: installedZod || '(未安装)' });
+    const notices = fs.readFileSync(path.join(ROOT, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+    check('DEPS_NOTICES_UPDATED',
+      notices.includes(`| fastify | ${lockVer('fastify')} |`) && notices.includes(`| zod | ${lockVer('zod')} |`),
+      { fastify: lockVer('fastify'), zod: lockVer('zod') });
+    if (process.env.PV_AUDIT_SKIP_ONLINE !== '1') {
+      const { spawnSync } = require('child_process');
+      // 本地/CI 若没有全局 npm，可用 PV_NPM_CLI 指向 npm-cli.js（借助 Electron 的 Node 运行）
+      const npmCli = process.env.PV_NPM_CLI;
+      const auditOpts = {
+        cwd: ROOT, encoding: 'utf8', timeout: 90000, windowsHide: true, maxBuffer: 16 * 1024 * 1024,
+      };
+      const r = npmCli
+        ? spawnSync(process.execPath, [npmCli, 'audit', '--omit=dev', '--json'], Object.assign({}, auditOpts, {
+          env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' }),
+        }))
+        : spawnSync('npm audit --omit=dev --json', Object.assign({}, auditOpts, { shell: true }));
+      const txt = String(r.stdout || '');
+      let report = null;
+      try { report = JSON.parse(txt.slice(txt.indexOf('{'))); } catch (_) {}
+      if (report && report.metadata && report.metadata.vulnerabilities) {
+        const v = report.metadata.vulnerabilities;
+        check('DEPS_NPM_AUDIT_PROD_CLEAN', Number(v.total || 0) === 0, v);
+      } else {
+        // 离线环境/未安装 npm：不把网络问题算成依赖回归失败，静态检查上面已经跑过
+        console.log('NOTE DEPS_NPM_AUDIT_ONLINE 跳过在线审计（未取得 npm audit 输出）', r.error ? r.error.code : r.status);
+      }
+    }
 
     // 临时大文件清掉（不留在临时目录里占空间）
     rm(bigDir); rm(manDir); rm(ackDir);

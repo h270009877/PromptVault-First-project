@@ -1,0 +1,5022 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:a34e90c6-1fd9-498b-8135-304203a96803",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "prompt-vault-sbom-generator",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "prompt-vault@0.7.2",
+      "name": "prompt-vault",
+      "version": "0.7.2",
+      "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/prompt-vault@0.7.2"
+    },
+    "properties": [
+      {
+        "name": "promptvault:sbom:source",
+        "value": "package-lock.json (lockfileVersion 3)"
+      },
+      {
+        "name": "promptvault:sbom:scope",
+        "value": "production (non-dev, including optional platform packages)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@emnapi/runtime",
+      "name": "@emnapi/runtime",
+      "version": "1.11.3",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@emnapi%2Fruntime@1.11.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@emnapi/runtime/-/runtime-1.11.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@emnapi/runtime"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f3e13a72922ed7caba5b50ad6347502174075a5f2861638959de778ba1d9a1a6e59fcb63c040de41e3ab00894e2588e5c62e41f2a67fea53e8ef7d64826182c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/ajv-compiler",
+      "name": "@fastify/ajv-compiler",
+      "version": "4.0.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fajv-compiler@4.0.9",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/ajv-compiler/-/ajv-compiler-4.0.9.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/ajv-compiler"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "afb97eb46962e6a0b045d6bd454c699bdecfc1e28501042d48d8ea48f680acde89873d22126d4ad4677e7b4ed679c704a99b51dd4a584b7b10e24038534501ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/ajv-compiler/node_modules/fast-uri",
+      "name": "fast-uri",
+      "version": "4.2.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-uri@4.2.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-uri/-/fast-uri-4.2.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/ajv-compiler/node_modules/fast-uri"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "011adcb6822689b586dbb8653ded0673dddde87c190588a9a9df508675f26334b5d35bca9aac7627fd51f24ce19e7613a61d2e9ad26abbdaea22e62d5436803a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/busboy",
+      "name": "@fastify/busboy",
+      "version": "3.2.7",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fbusboy@3.2.7",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/busboy/-/busboy-3.2.7.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/busboy"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "21547e79ca520095f554e9f456c0dc713f1d22a81e92ba73c600eb671759a33f830988773b26326814b9db3b33faabbaaee3de32b168d9f8d9a0cbe9f122d89d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/deepmerge",
+      "name": "@fastify/deepmerge",
+      "version": "3.2.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fdeepmerge@3.2.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/deepmerge/-/deepmerge-3.2.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/deepmerge"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "91cf0642ae605fd451870d2ba2fdc332b37cc12f32465c4945d0f3b18c3074157fc1acee56073fd4aec228bf74b65beedd19476a7e98d11d1a1379c9b41cf679"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/error",
+      "name": "@fastify/error",
+      "version": "4.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Ferror@4.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/error/-/error-4.3.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/error"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9ad21d73847b1e750c3ae5034209c990417e3a6af6a7726b492278e3e44c13f7804394ea743cb932f5c08f37bf472547849724b892a45e732129f3e614c2aac8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/fast-json-stringify-compiler",
+      "name": "@fastify/fast-json-stringify-compiler",
+      "version": "5.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Ffast-json-stringify-compiler@5.2.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/fast-json-stringify-compiler/-/fast-json-stringify-compiler-5.2.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/fast-json-stringify-compiler"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2cf4d5034c38a0f21358702fa31f4d808d6b0d2ae35278f15fa40de4c09bf4563e1eabc3b149a02ee71b8fd7906a4a82f256303bb5209033c71102c9365f6fb6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/forwarded",
+      "name": "@fastify/forwarded",
+      "version": "3.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fforwarded@3.1.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/forwarded/-/forwarded-3.1.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/forwarded"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f3d5a2446fa15b755049f0b08381dbf1be373dec845f5e4ae7e9447ec678114b61fc5c8e8d2fe5bfc1ec56eb3050d5d68929f1306368b84fdfabfd30dd5ba61d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/merge-json-schemas",
+      "name": "@fastify/merge-json-schemas",
+      "version": "0.2.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fmerge-json-schemas@0.2.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/merge-json-schemas/-/merge-json-schemas-0.2.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/merge-json-schemas"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "77f831f6c45b5025601911b399ae3ac0b730898f27a13a8ed8d9a383fbdb4c04711d11396dd8793c82fcb3decbb755fb49c456456e76795631c08a0fc0875550"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/multipart",
+      "name": "@fastify/multipart",
+      "version": "10.1.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fmultipart@10.1.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/multipart/-/multipart-10.1.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/multipart"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9cb668a4b620023fb40617129baba97d3e71e1fc0a0df1a5279d54e01920d4792715a3ba2e37c2736a6ba9b5cc36345d334702573a772f86e392f7eeb932f126"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@fastify/proxy-addr",
+      "name": "@fastify/proxy-addr",
+      "version": "5.1.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fastify%2Fproxy-addr@5.1.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fastify/proxy-addr/-/proxy-addr-5.1.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@fastify/proxy-addr"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a6d808801f9a6c1353b3996c28dbc568a3026ae3da4ce13a6488f126bdc5c422de86661040a606838b2bc30348091f5042516b630e7d8d6028fa2f466a55426b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/colour",
+      "name": "@img/colour",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fcolour@1.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/colour/-/colour-1.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/colour"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4ddefaabb8f9ee8fed2d57604bbe3a7180117d2cb193c8847d1c5ec0bf61e0e3336216d6e1301ca69974993e1ecaa5dd761e8bfe3c2833be66a3b8b16bfa4279"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-darwin-arm64",
+      "name": "@img/sharp-darwin-arm64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-darwin-arm64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-darwin-arm64/-/sharp-darwin-arm64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-darwin-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "411525150d16c6f756caaa86fd6b48de2ba97c3e6b0739821d749d3ec63dd6c02d56d4e8ed0e1c6facce71c67782a12a92bd1fd40b357a12ea984a43b117fe96"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-darwin-x64",
+      "name": "@img/sharp-darwin-x64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-darwin-x64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-darwin-x64/-/sharp-darwin-x64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-darwin-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f81476e794610e5a72814a4e73f25db759d3e834375c6fc4468e706dc74e7f9437db474ab4f08a3cb4752c9b3d5465d168c6bc975b946b4b6408d397880c5953"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-freebsd-wasm32",
+      "name": "@img/sharp-freebsd-wasm32",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-freebsd-wasm32@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-freebsd-wasm32/-/sharp-freebsd-wasm32-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-freebsd-wasm32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "63fcfdd67119e2e2015f95f79df4e8be353d94734a1586cbda5a4708b54d99740ad3754866f5c106dd0ac5b3c6a7649d19217eda6414e1efa141a58eb7cea203"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-darwin-arm64",
+      "name": "@img/sharp-libvips-darwin-arm64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-darwin-arm64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-darwin-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e51f3d9c162245d5254962713e13be195b5a5f35d2c4a9d1bbfc6a327dca4c0dcbf4407d3b2fcff8d9f67f6be584fb94772fd9bac6f60daadbc93a4609f103bb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-darwin-x64",
+      "name": "@img/sharp-libvips-darwin-x64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-darwin-x64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-darwin-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "891d8e287f34ca2d14f9d529972877ff176916fa6ce98902c2c5de9c8271ab1475bfda3ec6d29319b4bd1fb729b3ed95c6373c0758fdea9ef93664c68c886da5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-arm",
+      "name": "@img/sharp-libvips-linux-arm",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-arm@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-arm"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2e646d4ec387baf336fb094ed836f7eddc7932266107416f4ae9dc8b0e3c62374e919cfd2808916e6f2e8de30e03520daa67a2e4d6a91716042b50f565289d9b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-arm64",
+      "name": "@img/sharp-libvips-linux-arm64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-arm64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-arm64/-/sharp-libvips-linux-arm64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6377605ffea513642141bf86c72d166717e0f4c126fc90636a66694b622494fef1210a0a378873026eca70c546b5a543b779de13d38a042eef01fa2703f2ebd4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-ppc64",
+      "name": "@img/sharp-libvips-linux-ppc64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-ppc64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-ppc64/-/sharp-libvips-linux-ppc64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-ppc64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2dee9ba01f136a2d0d8acfa02312292b1ebc50355522a751f138a7e587f5cf62c92502c326f08346a46efa30b6a82a03f9e2289a89e63b0078b26051c5f56961"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-riscv64",
+      "name": "@img/sharp-libvips-linux-riscv64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-riscv64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-riscv64/-/sharp-libvips-linux-riscv64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-riscv64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6879242041cf45d4047a024ddb430b986b71603f51db042bdc2c2975d9eee7e60a32de94cdac7b4bd879829653a3cc32ac6b994a57d0eb739ebcbe664f2382ed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-s390x",
+      "name": "@img/sharp-libvips-linux-s390x",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-s390x@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-s390x/-/sharp-libvips-linux-s390x-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-s390x"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "adafe607a32290448350eed883e322f796c505bf46b0e6d446e8673afdceaa49e319ef6c66b1bcb427bdab4c52206aed2e0be0c3480a9c559c2b86e54a040eb9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linux-x64",
+      "name": "@img/sharp-libvips-linux-x64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linux-x64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linux-x64/-/sharp-libvips-linux-x64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linux-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "189fff4925db9f04837acd36ba60779c324b15c433c3c6b5f15f1fca1aabead579d79b4e10c7489a38f18f502869f311cf9e85dcf1e07ed9e3d5010a494d7393"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linuxmusl-arm64",
+      "name": "@img/sharp-libvips-linuxmusl-arm64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linuxmusl-arm64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-arm64/-/sharp-libvips-linuxmusl-arm64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linuxmusl-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "86fba5170b6351c6a0b22b3a041c47c061705a83598e062650b195ad97327cd6e303c84a20b6d1c46835e7fef0e470f25c75d4a2cfe3e9b6805aa9c2c90d8358"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-libvips-linuxmusl-x64",
+      "name": "@img/sharp-libvips-linuxmusl-x64",
+      "version": "1.3.4",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-or-later"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-libvips-linuxmusl-x64@1.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-libvips-linuxmusl-x64/-/sharp-libvips-linuxmusl-x64-1.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-libvips-linuxmusl-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "eb35ca784fe9dfd2350260377091b7e5ec8118da8d75d2e75178e1c019ec1a314f5aa7f954a903044a9a1243c3a1312d931c22dafbfc4dcaf6983c8fe12a3b16"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-arm",
+      "name": "@img/sharp-linux-arm",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-arm@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-arm/-/sharp-linux-arm-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-arm"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2c46972b659d5d52b9ca4730d1bb96c8f32c98b2cbdafa472c3eb2acd496f891842f70593c0e2da4a37a89a31ce00c534c0a1a5ffb14d6b38be7595c233e3c65"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-arm64",
+      "name": "@img/sharp-linux-arm64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-arm64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-arm64/-/sharp-linux-arm64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2d8571e494ec38cd820739b1ade87e9e5eb8ff71fa5dbd3d8922e49ea1f8ef3d93d83145c437852cfe72e1d2707ba1fbb864251cfc8412d22aca8dc362c47075"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-ppc64",
+      "name": "@img/sharp-linux-ppc64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-ppc64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-ppc64/-/sharp-linux-ppc64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-ppc64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "415c4002af1ebd5448f626b6bea830ae65ae727e437eff89756ce3ef9a43f289872cf48fedff29db43bc8f1ce309cb8211010eb583995265f5864899d2475ebc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-riscv64",
+      "name": "@img/sharp-linux-riscv64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-riscv64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-riscv64/-/sharp-linux-riscv64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-riscv64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "2ed76b79782e69abca3833c87f327891f7f1ed436dd689b0b4ad2b721e0405b6d24d73e7c5699849ac9774b270d1f27343dee41edd602ffca1e2dbd4fa70b245"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-s390x",
+      "name": "@img/sharp-linux-s390x",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-s390x@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-s390x/-/sharp-linux-s390x-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-s390x"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5196ac4ce162633a2d4ec18e0aee3605f5333fa4eee83a3ff78ee2466d51b0b2af965971c06727e11376ecb89b19671e8b1e18f8f9b0de3b274dc0902205a3a8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linux-x64",
+      "name": "@img/sharp-linux-x64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linux-x64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linux-x64/-/sharp-linux-x64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linux-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4b116d2d378922784003d43cdfa92ec76bd935e381404c7ae7caaf6dba1949caf4c08011ca6dc8706996ecaa550f9b1b560d0e8f2fae74541d6b2608672a0da2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linuxmusl-arm64",
+      "name": "@img/sharp-linuxmusl-arm64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linuxmusl-arm64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linuxmusl-arm64/-/sharp-linuxmusl-arm64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linuxmusl-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f476cc725988d7394d90546cdf3f7f781b438df0f4b0696b5f5cfa6f5ab09a2158e449432e1e010b42cf05d569ef3d435c588a9487339dff9996cb99ccbc50aa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-linuxmusl-x64",
+      "name": "@img/sharp-linuxmusl-x64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-linuxmusl-x64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-linuxmusl-x64/-/sharp-linuxmusl-x64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-linuxmusl-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e0a3a986a074df91eb55da8b65f0a0333cc446b4249333b04619783809113b560295d6da163c925cc68ae77e0ca3457e2e776794993eb1b5322de53450bc83d4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-wasm32",
+      "name": "@img/sharp-wasm32",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-wasm32@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-wasm32/-/sharp-wasm32-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-wasm32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3edb206b5b2ee2d431f8b2c5d44092f54ea7cf9926ad72a8e9755bb51e3c29edd9471c6069606eec80ed11ed6aba8f218aea709ba585ab15655da49fec820d19"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-webcontainers-wasm32",
+      "name": "@img/sharp-webcontainers-wasm32",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-webcontainers-wasm32@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-webcontainers-wasm32/-/sharp-webcontainers-wasm32-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-webcontainers-wasm32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "85f845fc59a84324d4900d1b20a14eb70e77e8141278131ee8117a4325a5acfc53ef9e3e4c52da67bb0a2937efbccd322602a06984f09c508867f1ae0f0e5250"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-win32-arm64",
+      "name": "@img/sharp-win32-arm64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND LGPL-3.0-or-later"
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-win32-arm64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-win32-arm64/-/sharp-win32-arm64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-win32-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5f8b7b83eed90390ca6e50811171a352aa9e9a3e2f73320d1bfe6f885c002fc878377a987b28f0742bd12c78b811d39423ed99ed4165a7554cfa9fc0b84b66e9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-win32-ia32",
+      "name": "@img/sharp-win32-ia32",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND LGPL-3.0-or-later"
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-win32-ia32@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-win32-ia32/-/sharp-win32-ia32-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-win32-ia32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e599bcd8ba01738de78703726d9946ed8d4a3bffd986c9f7d3a7d0976f593ae4ad1cb193a370562fcdeaddcce75f4a68c5200cb982f53a7fc11c1c6405e2abe8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@img/sharp-win32-x64",
+      "name": "@img/sharp-win32-x64",
+      "version": "0.35.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 AND LGPL-3.0-or-later"
+        }
+      ],
+      "purl": "pkg:npm/@img%2Fsharp-win32-x64@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@img/sharp-win32-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c7be9e1f4bc488795c310bbc63c21e9e7b5a002b5d7694fa5b4c265ed5ab9ca727288ecc1390dd82a8400fa48458e125d6fdb30ef9190e1140f4a9d4470a5faa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-android-arm64",
+      "name": "@koromix/koffi-android-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-android-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-android-arm64/-/koffi-android-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-android-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b3183f21667d1b9d4d451c5eb81eeab79b89c98aaf60fa47bd523fcf9932a92bc25ec4bca12cc2405685b771a7c90621a2850ee31d7ca33f9619b1c4f303bba7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-android-x64",
+      "name": "@koromix/koffi-android-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-android-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-android-x64/-/koffi-android-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-android-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a54aeba8f6feeb11f8100df6374fe293921c6f29e6729ace95bcf6566288b29c7eff393b1120ebd42e4854966c8ba044f1a2ed0fd1cf3c97f65040c63182cbf0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-darwin-arm64",
+      "name": "@koromix/koffi-darwin-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-darwin-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-darwin-arm64/-/koffi-darwin-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-darwin-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ad0a188e500e015f8d958175887401bba78fa259f4ec016f45f00d080b69121991279970e423264baf9afe9a6305fb716b600157ef82e78818f33fa2c708b9f4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-darwin-x64",
+      "name": "@koromix/koffi-darwin-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-darwin-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-darwin-x64/-/koffi-darwin-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-darwin-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8d6592931698312cbba03abe1b558fdcf4f2384206d3883ca29fdf619e2449de96bebfd2c09b6a1986da3b35d13033a362c18e32f6dd761d8367ad930502a238"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-freebsd-arm64",
+      "name": "@koromix/koffi-freebsd-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-freebsd-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-freebsd-arm64/-/koffi-freebsd-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-freebsd-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b63fcfbbc832a50798b2a15a7ff13f27837398ebdf8ace0ee1a73776695092238da548f375d7cb5d2e910a6f9a7a1367d1f66b7ea863cdb85afd6253c506a836"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-freebsd-ia32",
+      "name": "@koromix/koffi-freebsd-ia32",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-freebsd-ia32@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-freebsd-ia32/-/koffi-freebsd-ia32-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-freebsd-ia32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "935f2c828ffd5fc26c1d5e525e6b435cec1cfe5e92e6689783768ed0ac303b97f8f68afff2ba93982e9173a0483eab358088330759281c841d40da85bcb6e33d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-freebsd-x64",
+      "name": "@koromix/koffi-freebsd-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-freebsd-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-freebsd-x64/-/koffi-freebsd-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-freebsd-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "92577a01b94fa24e5ce4cf62cf3081945993a4d2fa31a613486ce1a7d470c1d269fd297a576ac44cbfa52ae295ce82f74f51b022e5ab1289250fa56c92907760"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-arm",
+      "name": "@koromix/koffi-linux-arm",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-arm@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-arm/-/koffi-linux-arm-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-arm"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "055fef00f09f6c06f6b036efd58561613e2cf0701a395e1b4d16f9f556ad1bfd759be30481db5b9e5016bd86c7cee829dcd79d18d38849e16f7dfe12711610d5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-arm64",
+      "name": "@koromix/koffi-linux-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-arm64/-/koffi-linux-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "59361d43c20621d34ccf376090c52bee77e802ad9942f5b9e15c5dbd610292ac336591236b86d347134b837eb89c7b88f069c2f1b096a389dc3c1e5087b3b1a6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-ia32",
+      "name": "@koromix/koffi-linux-ia32",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-ia32@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-ia32/-/koffi-linux-ia32-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-ia32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5afaf748484c5bac6567472896cef9cb4094d6ad9f56af4e62e5500591b628d01ba76748311080931d4a93092f5301794f65d4384051475cdf7021adc0b11ee0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-loong64",
+      "name": "@koromix/koffi-linux-loong64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-loong64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-loong64/-/koffi-linux-loong64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-loong64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "617638235736ce9bed11ee423e7cd31bd6a899c6fcf43075190c98d9e834db7096b7f47b97da28bddf5fb5a51eb87bb236faf9a9480e88245bd47ef62bbe2468"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-ppc64",
+      "name": "@koromix/koffi-linux-ppc64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-ppc64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-ppc64/-/koffi-linux-ppc64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-ppc64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "46c844961ee5ddc56b1433700d633bd106faf4dcbd1cefd3362ae05d349019631178b31421dc01de661035e58ec808869e3dbafeaa1f21d04890abad3e25af70"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-riscv64",
+      "name": "@koromix/koffi-linux-riscv64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-riscv64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-riscv64/-/koffi-linux-riscv64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-riscv64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0c65321908a5d2fe777947393ac34d8a694b033a9c8bbe06e7b79aa626d10ebfd42cc30d3b60a1c387e73696394ab4ea6e9339967ea59424ae6009ba2aeea9cc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-linux-x64",
+      "name": "@koromix/koffi-linux-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-linux-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-linux-x64/-/koffi-linux-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-linux-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ee1812a6e7984241e7570818319ecc7de3b95772f95c13b10cf3d2b8accd77f691b3c23bb30cbe24810dc1497a3b2dd72c3be036f23ce98d88e80d0d00a190a3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-openbsd-arm64",
+      "name": "@koromix/koffi-openbsd-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-openbsd-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-openbsd-arm64/-/koffi-openbsd-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-openbsd-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4aef08ceb1cad674bde1e36145b51f775b7c7023481dcd6e2cabce8c46b7d979cb0f455532c79b13a32a3f11666905815550b2db81e88d4c2335a73cd78b493e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-openbsd-ia32",
+      "name": "@koromix/koffi-openbsd-ia32",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-openbsd-ia32@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-openbsd-ia32/-/koffi-openbsd-ia32-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-openbsd-ia32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4a1448e785fe1cbb7aea04c3c8063e449b0c7d20689dc9ebe2a875eb1aab2d1bf39b644e1fe4b593c4e09fff32c323b9218b19fcf98c1ed8632225b1bf536f0c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-openbsd-x64",
+      "name": "@koromix/koffi-openbsd-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-openbsd-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-openbsd-x64/-/koffi-openbsd-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-openbsd-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b1af56e3424921d7cd221aa6e047449a5c1f9669e9ae2406477a29a095807a95a7497f4b26562994add317c9712d29b411a165fe0915f341c0fd06daad091632"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-win32-arm64",
+      "name": "@koromix/koffi-win32-arm64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-win32-arm64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-win32-arm64/-/koffi-win32-arm64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-win32-arm64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ab1bc59d6adb0bb4e0d0b6304d61448541d9a3f13ee3363a2a4b04a99227bde0722f29abf6197fd3914029874cac60f6a77e3974b0c9d05ff8d35a1ebc9a2f71"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-win32-ia32",
+      "name": "@koromix/koffi-win32-ia32",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-win32-ia32@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-win32-ia32/-/koffi-win32-ia32-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-win32-ia32"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bc9beff98fb0a38394bfef093d508aa49e4815bb324b8498b5ad6f5747d83c698c22c59edba9daddace73d42504394e9521247c899da52facac04c3b46b6647d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@koromix/koffi-win32-x64",
+      "name": "@koromix/koffi-win32-x64",
+      "version": "3.6.0",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@koromix%2Fkoffi-win32-x64@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@koromix/koffi-win32-x64/-/koffi-win32-x64-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@koromix/koffi-win32-x64"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ecb288696d81676f08cbfd166cdd23099aeb01f989819eb424d55872608fc7f6c286767b31dd590c281a9a13f41af5bbd2d565536c81c3d2c5dc04fd63b90353"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@pinojs/redact",
+      "name": "@pinojs/redact",
+      "version": "0.4.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@pinojs%2Fredact@0.4.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@pinojs/redact/-/redact-0.4.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@pinojs/redact"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "93610d9e606e804febcd07c471d58770263efc533754bcc7f5c604b1b76ca2aaefcc029185465e44d84066f07c3a2b502754c179ddf2a96b5d8f34bac09281c2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/@techstark/opencv-js",
+      "name": "@techstark/opencv-js",
+      "version": "5.0.0-release.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@techstark%2Fopencv-js@5.0.0-release.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@techstark/opencv-js/-/opencv-js-5.0.0-release.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/@techstark/opencv-js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3c89be781d0c16d89e5e8342d8645aa3476fff4dac7a11be36fda7496e43ea9426e89ff85aabc31e6d11ca8a8e9866109baee374689a39d21e4d28426373c852"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/abstract-logging",
+      "name": "abstract-logging",
+      "version": "2.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/abstract-logging@2.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/abstract-logging/-/abstract-logging-2.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/abstract-logging"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d818d14d9c533ef85e3af19b06c94549839492bf928cfb4e9eb2cfdf77fe54858bcdecd0a5972a560ee36b72f87415e6cf38304fe6b4dbd8d1c793c28b726e88"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/adm-zip",
+      "name": "adm-zip",
+      "version": "0.6.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/adm-zip@0.6.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/adm-zip/-/adm-zip-0.6.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/adm-zip"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7f7bdc53b4573307b88fec3242e143ba4752ee29ed61e6855dfbcc7f949f9f18f00a60addd069f106bebb10bce7322bd4963f22465e589be0dcf130f28d6b506"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/ajv",
+      "name": "ajv",
+      "version": "8.20.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/ajv@8.20.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/ajv"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4e16e58be3a53a3fa230f60505505f2773a60809da4b2367e0cd6fcfd4fa1a46b926df5b6bf1c8479ea3a32eb9b58ea4c7f142179557341f35f58eff194ac118"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/ajv-formats",
+      "name": "ajv-formats",
+      "version": "3.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/ajv-formats@3.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ajv-formats/-/ajv-formats-3.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/ajv-formats"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f2252a979d04511fae51c7514371c3a9ae84572a3776870bf20e5627714d7169aeeb621b90652e7bfa44c8b056f1518a2ae7133e0a9e92ce1f214d43038ca8c1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/atomic-sleep",
+      "name": "atomic-sleep",
+      "version": "1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/atomic-sleep@1.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/atomic-sleep/-/atomic-sleep-1.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/atomic-sleep"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "90d3a30ea021ee9c745d6348fb841bce8891fe74e41c058db9ddaebe726ab83d7fc796bb11064c253d00733a8ad109faee863f4d34352db50a6a3669a7723db5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/avvio",
+      "name": "avvio",
+      "version": "9.3.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/avvio@9.3.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/avvio/-/avvio-9.3.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/avvio"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4324ca5bad7faa56daf9c510066fec4fd5fc96b8b851da26a920f00a7ae78f522f2d50d14625d1933e0280145607efdc99f0bb48ae5641cf13d6f49d1af69471"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/bidi-js",
+      "name": "bidi-js",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/bidi-js@1.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/bidi-js/-/bidi-js-1.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/bidi-js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7d7d4e9e4d2d7553c2ee86cf581e446c9d73ecd5612eae26db164bab6617064c7331720646934c53cf27d043e05ac78a975d89ef35eceeaac3c4f2b8b11b367e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/clipper-lib",
+      "name": "clipper-lib",
+      "version": "6.4.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSL-1.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/clipper-lib@6.4.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/clipper-lib/-/clipper-lib-6.4.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/clipper-lib"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "927825863417e6284d8ff5c222ceb3087ad37a676f1d8dcb3d93fd5c1da7ab6ff78a0c98305b9e157b5fa7ce1b689bc413e7fca4ed594b85157848262e7029ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/cookie",
+      "name": "cookie",
+      "version": "2.0.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/cookie@2.0.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/cookie/-/cookie-2.0.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/cookie"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "48bd1c56e11d113129ee937416e65bd35b68737be738311f5540a8a311b5489374c888ab87b24c6fd5fd6ef7c215fd2fcf36d3ebc45d6ca0c7613896cbb6bb8b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/define-data-property",
+      "name": "define-data-property",
+      "version": "1.1.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/define-data-property@1.1.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/define-data-property/-/define-data-property-1.1.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/define-data-property"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ac132f23396903cbfa13e489668a3ef87018aac2eb920ecc49f2229cc3c5866928af0ed7f9d39754942cf904faf731a4cccc9f0e720c3765a2775f8d6cbdd3f8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/define-properties",
+      "name": "define-properties",
+      "version": "1.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/define-properties@1.2.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/define-properties/-/define-properties-1.2.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/define-properties"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f109902aa10048b7799f1d14d41d6890b1256d4baeb6d27f0276264576db6c60d687ab92db4f048c3e17aaafc8f702bbbb4bfa3b4f178535a7b795ed11b47a0e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/dequal",
+      "name": "dequal",
+      "version": "2.0.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/dequal@2.0.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/dequal/-/dequal-2.0.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/dequal"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d237bea8f28710ca21bdf453084a370ab3c6e9c033018826ccacb1462612483912e9e1897725499bb59a600e4409a003f702c1d93e0411eca603968555c61708"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/detect-libc",
+      "name": "detect-libc",
+      "version": "2.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/detect-libc@2.1.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/detect-libc/-/detect-libc-2.1.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/detect-libc"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "06d8f604e38ef37a375b21f9f5ef0c817b3111055c6ab9143a9118aee6c1d2eaf09cdd74c90dfae2bb22072535d67665a966199b4e62fe87fb8a8e26ce2841b5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/es-define-property",
+      "name": "es-define-property",
+      "version": "1.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/es-define-property@1.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/es-define-property/-/es-define-property-1.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/es-define-property"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7b79d17e07d4678acd18bdb7da05205f4e90372c9ecf4e0a76316b17e2d34683979ab3a014a0e0e0109db235bc1274faf5ea9d606991a49c223d560dac2696de"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/es-errors",
+      "name": "es-errors",
+      "version": "1.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/es-errors@1.3.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/es-errors/-/es-errors-1.3.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/es-errors"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "65fe47d8ac6ddb18d3bdb26f3f66562c4202c40ea3fa1026333225ca9cb8c5c060d6f2959f1f3d5b2d066d2fa47f9730095145cdd0858765d20853542d2e9cb3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/escape-string-regexp",
+      "name": "escape-string-regexp",
+      "version": "4.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/escape-string-regexp@4.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/escape-string-regexp"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4eda5c349dd7033c771aaf2c591cc96956a346cd2e57103660091d6f58e6d9890fcf81ba7a05050320379f9bed10865e7cf93959ae145db2ae4b97ca90959d80"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-decode-uri-component",
+      "name": "fast-decode-uri-component",
+      "version": "1.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-decode-uri-component@1.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-decode-uri-component/-/fast-decode-uri-component-1.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-decode-uri-component"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "58a80a5a0e5e531bd1646c16f05bdf6da1fb0174a1d9c2fede3e5f306cd4302c56049ddd5776bb5b3f32d9ffee4347b707a5a6a1d0f7a12e788d343d1d54c822"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-deep-equal",
+      "name": "fast-deep-equal",
+      "version": "3.1.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-deep-equal@3.1.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-deep-equal"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "7f7a90f68432f63d808417bf1fd542f75c0b98a042094fe00ce9ca340606e61b303bb04b2a3d3d1dce4760dcfd70623efb19690c22200da8ad56cd3701347ce1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-json-stringify",
+      "name": "fast-json-stringify",
+      "version": "7.4.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-json-stringify@7.4.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-json-stringify/-/fast-json-stringify-7.4.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-json-stringify"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c97f5d2618a386377cc1e966546f1682f8d162af6ebee27df957e45ccb923646cf55f50ab157d998fcd8b08408a322a24c91aea3ca4ba0e1fb27e262e2e262d0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-json-stringify/node_modules/fast-uri",
+      "name": "fast-uri",
+      "version": "4.2.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-uri@4.2.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-uri/-/fast-uri-4.2.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-json-stringify/node_modules/fast-uri"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "011adcb6822689b586dbb8653ded0673dddde87c190588a9a9df508675f26334b5d35bca9aac7627fd51f24ce19e7613a61d2e9ad26abbdaea22e62d5436803a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-querystring",
+      "name": "fast-querystring",
+      "version": "1.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-querystring@1.1.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-querystring/-/fast-querystring-1.1.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-querystring"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "83a2ae2969855dcd1f203f16587d238ade20d00181a0984290931bd5199bb1211436f43e642f03e82519f86b45f2733348f5e786278fcb2aaa8a9ccd3449c78e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fast-uri",
+      "name": "fast-uri",
+      "version": "3.1.9",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fast-uri@3.1.9",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fast-uri"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "852ff45addd86b4e37a0a5ecd2c231acca4a4084d784c2c8ad500a2978b8828cc60bdbfb6115959d7219ce334f4ced3633d05dc4b096a8ad7245780dce257225"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fastify",
+      "name": "fastify",
+      "version": "5.12.10",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fastify@5.12.10",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fastify/-/fastify-5.12.10.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fastify"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "89e288125b14e057038ffec843dcb75a2bc1f4c298ef3e5cee0dcc90acaca9bfa45b6686e5c43d48f4d8f030fbb0cf2ea96ab5fcf89d153ffa19cce151969a32"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fastify-plugin",
+      "name": "fastify-plugin",
+      "version": "6.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fastify-plugin@6.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fastify-plugin/-/fastify-plugin-6.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fastify-plugin"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e305b84714a6bcf5cbae1e66810122bb8dea5376f0e38376b2ce054e44e44086e9ad4844fbfb38dd05f48ffb6d733b5d58aecf1241ea56d85d73919d1060ef8c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/fastq",
+      "name": "fastq",
+      "version": "1.20.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/fastq@1.20.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/fastq/-/fastq-1.20.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/fastq"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f9dbf98225c9297d0a0eebfcd753d3bf8d30ce6bb0bda9fa81a9ded1525db624e17c74455333c82a9f90f5ed644ffa1a9d40c2823ee9a48a7c5f6136256b7c29"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/find-my-way",
+      "name": "find-my-way",
+      "version": "9.11.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/find-my-way@9.11.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/find-my-way/-/find-my-way-9.11.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/find-my-way"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d8c7ed70e5570ace58208fad5d47522bbd3a001e34f7ed7c84d0de438d1c68cb2bb992ace1510e34879ae55ca459a794ff4023be0ce09361f3952a3792c068d9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/globalthis",
+      "name": "globalthis",
+      "version": "1.0.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/globalthis@1.0.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/globalthis/-/globalthis-1.0.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/globalthis"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0e92ca6cd5385b2969c49ca442e8df09cc185a257f2619b9d06a28d30ad520b02fe633abf5df87f944773e14820f6ac2084220d2e73e1be9ae053c03e782610d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/gopd",
+      "name": "gopd",
+      "version": "1.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/gopd@1.2.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/gopd/-/gopd-1.2.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/gopd"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "65429187afe4505a0089302d4d83d9277870f70371c7e04804e8a39e51bd3e7ac9b027128ecd70cb20fabc9a5a62d827cc3aca6114aa7f738ee917daf77c6c46"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/has-property-descriptors",
+      "name": "has-property-descriptors",
+      "version": "1.0.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/has-property-descriptors@1.0.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/has-property-descriptors/-/has-property-descriptors-1.0.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/has-property-descriptors"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "e7924d2ae216fafab829ed418ce4e333661cb5022f093ec61731f099f64f1a8e709eb82489dd1842d9c095e152aae9999b86b3de7d814be7ab6f2e62a49760ae"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/ipaddr.js",
+      "name": "ipaddr.js",
+      "version": "2.5.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/ipaddr.js@2.5.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ipaddr.js/-/ipaddr.js-2.5.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/ipaddr.js"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6aafade4d01cf9c4baad94105560b6c7df023ea1ad28a4cc0dde066a876fd304a19c8b5d2a0ff9d5d8e4189d61a87f8ecb48af0dfb426d22c24286fcceca34d7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/is-network-error",
+      "name": "is-network-error",
+      "version": "1.3.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/is-network-error@1.3.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/is-network-error/-/is-network-error-1.3.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/is-network-error"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3e1058f3acdac4d654b963fa875dd5bb9a057b45d8ebf5252b342760510bcc6547ca03f73319af4df6121bb18ddda21a6ff896b9d48c8234a71bd0eafa71eb80"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/json-schema-ref-resolver",
+      "name": "json-schema-ref-resolver",
+      "version": "3.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/json-schema-ref-resolver@3.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/json-schema-ref-resolver/-/json-schema-ref-resolver-3.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/json-schema-ref-resolver"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c3e1f08258d7a55c19dc889da14475a8f67148e43e351416b957ba6b9a5ef176c7b0d644e1403054f52fcd96a09fbc8129b26db7a5099d11586cd4d13d9238e5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/json-schema-traverse",
+      "name": "json-schema-traverse",
+      "version": "1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/json-schema-traverse@1.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/json-schema-traverse"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "34cf3f3fd9f75e35e12199f594b86415a0024ce5114178d6855e0103f4673aff31be0aadaa9017f483b89914314b1d51968e2dab37aa6f4b0e96bb9a3b2dddba"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/koffi",
+      "name": "koffi",
+      "version": "3.6.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/koffi@3.6.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/koffi/-/koffi-3.6.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/koffi"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "fd731d413b4ebb49a981d69dd1eaa89cec10bb99104075af237c4955d656745c8cc8c9d6fc66e414dc09be71be0a520e05e5144efea472538dbf91e68896c4c2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/light-my-request",
+      "name": "light-my-request",
+      "version": "6.8.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/light-my-request@6.8.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/light-my-request/-/light-my-request-6.8.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/light-my-request"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "02ced32ba4cb79d496a97c91848489c360475d816cc48ec2ce6b97da7c8962c8774bb191a1583fcd7a4031b978498dcc6acabcc04fd8d27edae524a988da8501"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/object-keys",
+      "name": "object-keys",
+      "version": "1.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/object-keys@1.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/object-keys/-/object-keys-1.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/object-keys"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "36e00449439432b9485ce7c72b30fa6e93eeded62ddf1be335d44843e15e4f494d6f82bc591ef409a0f186e360b92d971be1a39323303b3b0de5992d2267e12c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/on-exit-leak-free",
+      "name": "on-exit-leak-free",
+      "version": "2.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/on-exit-leak-free@2.1.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/on-exit-leak-free/-/on-exit-leak-free-2.1.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/on-exit-leak-free"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "d1e24963a8572c67f5b9d1f07cd7ed06a1fe83bdc4538079d389d978aa73d6c61129a7c0821c31109ba70763bbac36642f83c67ec3159d35d9d848e26dba9cb0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-common",
+      "name": "onnxruntime-common",
+      "version": "1.30.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/onnxruntime-common@1.30.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/onnxruntime-common/-/onnxruntime-common-1.30.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-common"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "edf7555a30080f5755847fc6f2a2b700f011ba7578564045a024003fbaa9e1691a6f49aba2bbe673eb2a893fa62973b30ea7633798fefd9f676f883334f59cc8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-node",
+      "name": "onnxruntime-node",
+      "version": "1.30.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/onnxruntime-node@1.30.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/onnxruntime-node/-/onnxruntime-node-1.30.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-node"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b7086cd42d82fc1164cf5c9ce4e634288536194aba0d444eee10f86f1e50d90cb79c0309c115d6f31537355733136f5503d96894b3987a9a03f1f8d318e7c8ab"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-node/node_modules/global-agent",
+      "name": "global-agent",
+      "version": "4.1.11",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/global-agent@4.1.11",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/global-agent/-/global-agent-4.1.11.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-node/node_modules/global-agent"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "40d4fee812ead1a9782be16c39dfe961d535e9473d5ab4fd4d5d0939ce5c6e796af28bafad14ff8b360c1ba2c3718c541b158d9cc414618167ea2b6351285846"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-node/node_modules/matcher",
+      "name": "matcher",
+      "version": "4.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/matcher@4.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/matcher/-/matcher-4.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-node/node_modules/matcher"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4bac79c267039ac0d1454fdcd9d91c703c103d7a05733739f87a50da538df299ef1e59ef1c01e3e5694b56fc3a9fabcdc87b95ba062b168858c5b4bea6f16929"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-node/node_modules/serialize-error",
+      "name": "serialize-error",
+      "version": "8.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/serialize-error@8.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/serialize-error/-/serialize-error-8.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-node/node_modules/serialize-error"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dcd9ee59f33abc1628cb981916f1e262c55b69fbc8f6f66fffe8e52228059f8a0fe338cd3cadcb85c634c520a079bd5ae4bf233bbd4c8adf4b94da22d947c30d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/onnxruntime-node/node_modules/type-fest",
+      "name": "type-fest",
+      "version": "0.20.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "expression": "(MIT OR CC0-1.0)"
+        }
+      ],
+      "purl": "pkg:npm/type-fest@0.20.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/type-fest/-/type-fest-0.20.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/onnxruntime-node/node_modules/type-fest"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "35ef9e138af4fe25a7a40c43f39db3dc0f8dd01b7944dfff36327045dd95147126af2c317f9bec66587847a962c65e81fb0cfff1dfa669348090dd452242372d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/p-retry",
+      "name": "p-retry",
+      "version": "8.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/p-retry@8.0.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/p-retry/-/p-retry-8.0.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/p-retry"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3408a0caef217ef25eeccb12d7c9a77388acd0c66d6aedd031d06495a24a2b6de80506faa1c70edd43ccdef1e64dc916f0a85fca33196943aa75314462588782"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/pino",
+      "name": "pino",
+      "version": "10.4.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/pino@10.4.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pino/-/pino-10.4.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/pino"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6e4d59313c06fd5ca6c7eccfa1adbc321373b9c16f5c95a9ddcb2b4aec6e1cf48c7947adb5a0a843926f834ee6b42e0918da5c7d3c33e35a150a736004af7ebc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/pino-abstract-transport",
+      "name": "pino-abstract-transport",
+      "version": "3.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/pino-abstract-transport@3.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pino-abstract-transport/-/pino-abstract-transport-3.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/pino-abstract-transport"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c257d473353e9fb1f2fc76b98fd6bf819372ed67b9f9c5e9f182fe5fe3c6f12d0a5f1c3b9ff257037738e98d334339c827cdd44498b0cbb2e1e7a58ba2436ec6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/pino-std-serializers",
+      "name": "pino-std-serializers",
+      "version": "7.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/pino-std-serializers@7.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/pino-std-serializers/-/pino-std-serializers-7.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/pino-std-serializers"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "06774f1faeff271184c518225f5757d30d45bd9724e566b869a97dd7df12ad18598c7dc6c4a4142880676094dd8f61c3377510012d3a1e57dc49b423d8e1e66b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/process-warning",
+      "name": "process-warning",
+      "version": "5.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/process-warning@5.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/process-warning/-/process-warning-5.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/process-warning"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "a0290d563e0e2a728472871505c0df888ba0375fdc13aae07d3de70adcdea993c0f3eac8c4c690d315f322418ff068f6a9468fd5447bba1275543f25502a730a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/quick-format-unescaped",
+      "name": "quick-format-unescaped",
+      "version": "4.0.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/quick-format-unescaped@4.0.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/quick-format-unescaped/-/quick-format-unescaped-4.0.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/quick-format-unescaped"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b580b5435860c91b87825a15fd85ecdb0d79ba73d587ca9fbbfa824df85361a99ac3b7f286e98a6b6c86a5d4a8f3bbd8df6ac87258fee1f59841750cb3d107be"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/rapidocr-node",
+      "name": "rapidocr-node",
+      "version": "0.3.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/rapidocr-node@0.3.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/rapidocr-node/-/rapidocr-node-0.3.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/rapidocr-node"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "74c06ee6d5002fe9f688b7d3461fe74647b7b832f47f2019d798381a868ddc55f79d2d9ad0640ec3faeb10ebc8483b43f3fbe338c23d99daca2cc9c7fb6f7ad9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/rapidocr-node/node_modules/commander",
+      "name": "commander",
+      "version": "14.0.3",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/commander@14.0.3",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/commander/-/commander-14.0.3.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/rapidocr-node/node_modules/commander"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1fecb4268fd3d5167da8f3f8121d6991c41c2d1825ada25a48ba323ad1f1bba01aa648d6542cb64a2b75410e31dc39e0f2a0e54ac6447adee0e4fab4e8cbd383"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/real-require",
+      "name": "real-require",
+      "version": "1.0.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/real-require@1.0.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/real-require/-/real-require-1.0.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/real-require"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3f89db41841f78f271452998faffca20dc55b9c9b8345de9decee926f78c4eda26e76151e181a5b5440b07c89d0d7c030d65be798ad60c56eecd49e3a161c5ee"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/require-from-string",
+      "name": "require-from-string",
+      "version": "2.0.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/require-from-string@2.0.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/require-from-string"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "5dfd2759ee91b1ece214cbbe029f5b8a251b9a996ae92f7fa7eef0ed85cffc904786b5030d48706bebc0372b9bbaa7d9593bde53ffc36151ac0c6ed128bfef13"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/ret",
+      "name": "ret",
+      "version": "0.5.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/ret@0.5.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/ret/-/ret-0.5.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/ret"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "67f9f2bc00707119d10f698c3fb2b3e86d5d15966a5f598d12b3a7c45e3638240a134edbf64f612bd490c472f72c511951dcd068b33874877513f13a566e1684"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/reusify",
+      "name": "reusify",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/reusify@1.1.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/reusify/-/reusify-1.1.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/reusify"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "83a4147dfd38a19a47b34786e69f37ac52e11de574d2e83f61ff6764ce9f2de52b3e0b814e44d039da40596b29321e794d97d54033da37735025f6d5440c5d23"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/rfdc",
+      "name": "rfdc",
+      "version": "1.4.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/rfdc@1.4.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/rfdc/-/rfdc-1.4.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/rfdc"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "ab56f737942445459497b8b2ca569a8f790ea484f43768bd32a2044173fbdc656c37d730ddf771f17eb77049968491a2d8f3c2176dc88e9ee4b66777f6b6b020"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/safe-regex2",
+      "name": "safe-regex2",
+      "version": "5.1.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/safe-regex2@5.1.2",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/safe-regex2/-/safe-regex2-5.1.2.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/safe-regex2"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b40b421853cf3f4d95ae80d5ce9e1d6868ba6c2ee3586fb8d43e3b18a7f5f05787fee6ef2901d3f559a1024bed8cd3a6270aad029cd6794a44864c846142ef9b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/safe-stable-stringify",
+      "name": "safe-stable-stringify",
+      "version": "2.5.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/safe-stable-stringify@2.5.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/safe-stable-stringify/-/safe-stable-stringify-2.5.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/safe-stable-stringify"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6f7ae9a532a6f53f8fb1508110e511e3a19623b7dd3acd3454a675fbd7351160da0ccbe341cead530b85c88a6b806813716a151d22ab53c1f7d591c0d9ed111c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/secure-json-parse",
+      "name": "secure-json-parse",
+      "version": "4.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/secure-json-parse@4.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/secure-json-parse/-/secure-json-parse-4.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/secure-json-parse"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "96777cd4c40464a8e15bf19dd9342a75de173fa41835d0d6fc43fe23b9d3ac51cff72d8b99a18f20793dc6c9f370e884af5737f5cfdef38c45806be240a05347"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/semver",
+      "name": "semver",
+      "version": "7.8.6",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/semver@7.8.6",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/semver"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "f65a52494e0c972de6aedaeec0bb3578b2bafa0cdbcea78117044d8c88c4fbd2ee0e959d61cb6b4254377a3d489608bb8249e9b134673e82cff03a421ea1c827"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/set-cookie-parser",
+      "name": "set-cookie-parser",
+      "version": "4.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/set-cookie-parser@4.1.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-4.1.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/set-cookie-parser"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "0efe39d4e8e7ae9dd3d9a91fa8e957d9b030309451efa6471b383f335e3fecdf6cd7fe3ac9cf9a7ee5a405fd17e939b5981c64f569e7a230668b3b8d1cd4bcda"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/sharp",
+      "name": "sharp",
+      "version": "0.35.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/sharp@0.35.5",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/sharp/-/sharp-0.35.5.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/sharp"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6309f83a7cc6ba4a7b08332ba74f11439d182a6bb01b8edbad980854f4ef05a6807d095197282b46a4abc5d0a22fd33e2e5ccb06227af0847542abf31f28c2ee"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/sonic-boom",
+      "name": "sonic-boom",
+      "version": "4.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/sonic-boom@4.2.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/sonic-boom/-/sonic-boom-4.2.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/sonic-boom"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "c3a031b6e6d76b6c135c052c64c316111aec21101dacad1273e154cad5af60084124bcae238965acc202d43b65352748f7d108f3a299ba6d8c32adc4019945f5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/split2",
+      "name": "split2",
+      "version": "4.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/split2@4.2.0",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/split2"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "51c8dc24e5a49eb36417a3cb5fcdea70733a28781528d915eb663c6b9b980d5bfdc9d19057000730aa877498ded554d6a658c6d1662908386b09d00e607e135a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/thread-stream",
+      "name": "thread-stream",
+      "version": "4.2.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/thread-stream@4.2.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/thread-stream/-/thread-stream-4.2.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/thread-stream"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "4ad83a79d2570bfebfc6a1b0497c05a24ad4842849d7c6a6123a4a1fcf56ad0434a1514317ea5451c4e98b05a1154ac4f3d55fd7a1413a5c216b0fa57ac73131"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/toad-cache",
+      "name": "toad-cache",
+      "version": "3.7.4",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/toad-cache@3.7.4",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/toad-cache/-/toad-cache-3.7.4.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/toad-cache"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "9b54dd47faef4fb920189661b2936d5ddb1d624d1f75d1692491651b9b3e5243c5a3a9642e867760b39aa2f3d88ead51ef934fe497de4e548768eb04d3da5e0a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/tslib",
+      "name": "tslib",
+      "version": "2.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tslib@2.9.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/tslib/-/tslib-2.9.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/tslib"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6b8531f552ae20c1ec392ec435b12aea12b66466084f6ed1b65d04e1e0fd2aac3184a89078c644ffdc5bdc8758c166923b220140b1318508170d3628882c6758"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/yaml",
+      "name": "yaml",
+      "version": "2.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/yaml@2.9.1",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/yaml"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "dcdc4df3eefc39dcdb4fb0bf5a31acc9f3c0b4968ddc5343b16c6fed8ee6703b13fe83a6816f01a72410145067bd91378fd63649dcf550b14b7b32fb11bdb217"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "node_modules/zod",
+      "name": "zod",
+      "version": "4.6.7",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/zod@4.6.7",
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "promptvault:installPath",
+          "value": "node_modules/zod"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "prompt-vault@0.7.2",
+      "dependsOn": [
+        "node_modules/koffi",
+        "node_modules/rapidocr-node"
+      ]
+    },
+    {
+      "ref": "node_modules/@emnapi/runtime",
+      "dependsOn": [
+        "node_modules/tslib"
+      ]
+    },
+    {
+      "ref": "node_modules/@fastify/ajv-compiler",
+      "dependsOn": [
+        "node_modules/@fastify/ajv-compiler/node_modules/fast-uri",
+        "node_modules/ajv",
+        "node_modules/ajv-formats"
+      ]
+    },
+    {
+      "ref": "node_modules/@fastify/ajv-compiler/node_modules/fast-uri",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@fastify/busboy",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@fastify/deepmerge",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@fastify/error",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@fastify/fast-json-stringify-compiler",
+      "dependsOn": [
+        "node_modules/fast-json-stringify"
+      ]
+    },
+    {
+      "ref": "node_modules/@fastify/forwarded",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@fastify/merge-json-schemas",
+      "dependsOn": [
+        "node_modules/dequal"
+      ]
+    },
+    {
+      "ref": "node_modules/@fastify/multipart",
+      "dependsOn": [
+        "node_modules/@fastify/busboy",
+        "node_modules/@fastify/deepmerge",
+        "node_modules/@fastify/error",
+        "node_modules/fastify-plugin",
+        "node_modules/secure-json-parse"
+      ]
+    },
+    {
+      "ref": "node_modules/@fastify/proxy-addr",
+      "dependsOn": [
+        "node_modules/@fastify/forwarded",
+        "node_modules/ipaddr.js"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/colour",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-darwin-arm64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-darwin-arm64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-darwin-x64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-darwin-x64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-freebsd-wasm32",
+      "dependsOn": [
+        "node_modules/@img/sharp-wasm32"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-darwin-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-darwin-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-arm",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-ppc64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-riscv64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-s390x",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linux-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linuxmusl-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-libvips-linuxmusl-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-arm",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-arm"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-arm64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-arm64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-ppc64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-ppc64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-riscv64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-riscv64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-s390x",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-s390x"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linux-x64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linux-x64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linuxmusl-arm64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linuxmusl-arm64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-linuxmusl-x64",
+      "dependsOn": [
+        "node_modules/@img/sharp-libvips-linuxmusl-x64"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-wasm32",
+      "dependsOn": [
+        "node_modules/@emnapi/runtime"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-webcontainers-wasm32",
+      "dependsOn": [
+        "node_modules/@img/sharp-wasm32"
+      ]
+    },
+    {
+      "ref": "node_modules/@img/sharp-win32-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-win32-ia32",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@img/sharp-win32-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-android-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-android-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-darwin-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-darwin-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-freebsd-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-freebsd-ia32",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-freebsd-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-arm",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-ia32",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-loong64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-ppc64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-riscv64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-linux-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-openbsd-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-openbsd-ia32",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-openbsd-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-win32-arm64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-win32-ia32",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@koromix/koffi-win32-x64",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@pinojs/redact",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/@techstark/opencv-js",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/abstract-logging",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/adm-zip",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/ajv",
+      "dependsOn": [
+        "node_modules/fast-deep-equal",
+        "node_modules/fast-uri",
+        "node_modules/json-schema-traverse",
+        "node_modules/require-from-string"
+      ]
+    },
+    {
+      "ref": "node_modules/ajv-formats",
+      "dependsOn": [
+        "node_modules/ajv"
+      ]
+    },
+    {
+      "ref": "node_modules/atomic-sleep",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/avvio",
+      "dependsOn": [
+        "node_modules/@fastify/error",
+        "node_modules/fastq"
+      ]
+    },
+    {
+      "ref": "node_modules/bidi-js",
+      "dependsOn": [
+        "node_modules/require-from-string"
+      ]
+    },
+    {
+      "ref": "node_modules/clipper-lib",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/cookie",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/define-data-property",
+      "dependsOn": [
+        "node_modules/es-define-property",
+        "node_modules/es-errors",
+        "node_modules/gopd"
+      ]
+    },
+    {
+      "ref": "node_modules/define-properties",
+      "dependsOn": [
+        "node_modules/define-data-property",
+        "node_modules/has-property-descriptors",
+        "node_modules/object-keys"
+      ]
+    },
+    {
+      "ref": "node_modules/dequal",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/detect-libc",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/es-define-property",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/es-errors",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/escape-string-regexp",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fast-decode-uri-component",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fast-deep-equal",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fast-json-stringify",
+      "dependsOn": [
+        "node_modules/@fastify/merge-json-schemas",
+        "node_modules/ajv",
+        "node_modules/ajv-formats",
+        "node_modules/fast-json-stringify/node_modules/fast-uri",
+        "node_modules/json-schema-ref-resolver",
+        "node_modules/rfdc"
+      ]
+    },
+    {
+      "ref": "node_modules/fast-json-stringify/node_modules/fast-uri",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fast-querystring",
+      "dependsOn": [
+        "node_modules/fast-decode-uri-component"
+      ]
+    },
+    {
+      "ref": "node_modules/fast-uri",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fastify",
+      "dependsOn": [
+        "node_modules/@fastify/ajv-compiler",
+        "node_modules/@fastify/error",
+        "node_modules/@fastify/fast-json-stringify-compiler",
+        "node_modules/@fastify/proxy-addr",
+        "node_modules/abstract-logging",
+        "node_modules/avvio",
+        "node_modules/fast-json-stringify",
+        "node_modules/find-my-way",
+        "node_modules/light-my-request",
+        "node_modules/pino",
+        "node_modules/process-warning",
+        "node_modules/rfdc",
+        "node_modules/secure-json-parse",
+        "node_modules/semver",
+        "node_modules/toad-cache"
+      ]
+    },
+    {
+      "ref": "node_modules/fastify-plugin",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/fastq",
+      "dependsOn": [
+        "node_modules/reusify"
+      ]
+    },
+    {
+      "ref": "node_modules/find-my-way",
+      "dependsOn": [
+        "node_modules/fast-deep-equal",
+        "node_modules/fast-querystring",
+        "node_modules/safe-regex2"
+      ]
+    },
+    {
+      "ref": "node_modules/globalthis",
+      "dependsOn": [
+        "node_modules/define-properties",
+        "node_modules/gopd"
+      ]
+    },
+    {
+      "ref": "node_modules/gopd",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/has-property-descriptors",
+      "dependsOn": [
+        "node_modules/es-define-property"
+      ]
+    },
+    {
+      "ref": "node_modules/ipaddr.js",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/is-network-error",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/json-schema-ref-resolver",
+      "dependsOn": [
+        "node_modules/dequal"
+      ]
+    },
+    {
+      "ref": "node_modules/json-schema-traverse",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/koffi",
+      "dependsOn": [
+        "node_modules/@koromix/koffi-android-arm64",
+        "node_modules/@koromix/koffi-android-x64",
+        "node_modules/@koromix/koffi-darwin-arm64",
+        "node_modules/@koromix/koffi-darwin-x64",
+        "node_modules/@koromix/koffi-freebsd-arm64",
+        "node_modules/@koromix/koffi-freebsd-ia32",
+        "node_modules/@koromix/koffi-freebsd-x64",
+        "node_modules/@koromix/koffi-linux-arm",
+        "node_modules/@koromix/koffi-linux-arm64",
+        "node_modules/@koromix/koffi-linux-ia32",
+        "node_modules/@koromix/koffi-linux-loong64",
+        "node_modules/@koromix/koffi-linux-ppc64",
+        "node_modules/@koromix/koffi-linux-riscv64",
+        "node_modules/@koromix/koffi-linux-x64",
+        "node_modules/@koromix/koffi-openbsd-arm64",
+        "node_modules/@koromix/koffi-openbsd-ia32",
+        "node_modules/@koromix/koffi-openbsd-x64",
+        "node_modules/@koromix/koffi-win32-arm64",
+        "node_modules/@koromix/koffi-win32-ia32",
+        "node_modules/@koromix/koffi-win32-x64"
+      ]
+    },
+    {
+      "ref": "node_modules/light-my-request",
+      "dependsOn": [
+        "node_modules/@fastify/deepmerge",
+        "node_modules/cookie",
+        "node_modules/process-warning",
+        "node_modules/set-cookie-parser"
+      ]
+    },
+    {
+      "ref": "node_modules/object-keys",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/on-exit-leak-free",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/onnxruntime-common",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/onnxruntime-node",
+      "dependsOn": [
+        "node_modules/adm-zip",
+        "node_modules/onnxruntime-common",
+        "node_modules/onnxruntime-node/node_modules/global-agent"
+      ]
+    },
+    {
+      "ref": "node_modules/onnxruntime-node/node_modules/global-agent",
+      "dependsOn": [
+        "node_modules/globalthis",
+        "node_modules/onnxruntime-node/node_modules/matcher",
+        "node_modules/onnxruntime-node/node_modules/serialize-error",
+        "node_modules/semver"
+      ]
+    },
+    {
+      "ref": "node_modules/onnxruntime-node/node_modules/matcher",
+      "dependsOn": [
+        "node_modules/escape-string-regexp"
+      ]
+    },
+    {
+      "ref": "node_modules/onnxruntime-node/node_modules/serialize-error",
+      "dependsOn": [
+        "node_modules/onnxruntime-node/node_modules/type-fest"
+      ]
+    },
+    {
+      "ref": "node_modules/onnxruntime-node/node_modules/type-fest",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/p-retry",
+      "dependsOn": [
+        "node_modules/is-network-error"
+      ]
+    },
+    {
+      "ref": "node_modules/pino",
+      "dependsOn": [
+        "node_modules/@pinojs/redact",
+        "node_modules/atomic-sleep",
+        "node_modules/on-exit-leak-free",
+        "node_modules/pino-abstract-transport",
+        "node_modules/pino-std-serializers",
+        "node_modules/process-warning",
+        "node_modules/quick-format-unescaped",
+        "node_modules/real-require",
+        "node_modules/safe-stable-stringify",
+        "node_modules/sonic-boom",
+        "node_modules/thread-stream"
+      ]
+    },
+    {
+      "ref": "node_modules/pino-abstract-transport",
+      "dependsOn": [
+        "node_modules/split2"
+      ]
+    },
+    {
+      "ref": "node_modules/pino-std-serializers",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/process-warning",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/quick-format-unescaped",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/rapidocr-node",
+      "dependsOn": [
+        "node_modules/@fastify/multipart",
+        "node_modules/@techstark/opencv-js",
+        "node_modules/bidi-js",
+        "node_modules/clipper-lib",
+        "node_modules/fastify",
+        "node_modules/onnxruntime-node",
+        "node_modules/p-retry",
+        "node_modules/rapidocr-node/node_modules/commander",
+        "node_modules/sharp",
+        "node_modules/yaml",
+        "node_modules/zod"
+      ]
+    },
+    {
+      "ref": "node_modules/rapidocr-node/node_modules/commander",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/real-require",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/require-from-string",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/ret",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/reusify",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/rfdc",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/safe-regex2",
+      "dependsOn": [
+        "node_modules/ret"
+      ]
+    },
+    {
+      "ref": "node_modules/safe-stable-stringify",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/secure-json-parse",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/semver",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/set-cookie-parser",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/sharp",
+      "dependsOn": [
+        "node_modules/@img/colour",
+        "node_modules/@img/sharp-darwin-arm64",
+        "node_modules/@img/sharp-darwin-x64",
+        "node_modules/@img/sharp-freebsd-wasm32",
+        "node_modules/@img/sharp-libvips-darwin-arm64",
+        "node_modules/@img/sharp-libvips-darwin-x64",
+        "node_modules/@img/sharp-libvips-linux-arm",
+        "node_modules/@img/sharp-libvips-linux-arm64",
+        "node_modules/@img/sharp-libvips-linux-ppc64",
+        "node_modules/@img/sharp-libvips-linux-riscv64",
+        "node_modules/@img/sharp-libvips-linux-s390x",
+        "node_modules/@img/sharp-libvips-linux-x64",
+        "node_modules/@img/sharp-libvips-linuxmusl-arm64",
+        "node_modules/@img/sharp-libvips-linuxmusl-x64",
+        "node_modules/@img/sharp-linux-arm",
+        "node_modules/@img/sharp-linux-arm64",
+        "node_modules/@img/sharp-linux-ppc64",
+        "node_modules/@img/sharp-linux-riscv64",
+        "node_modules/@img/sharp-linux-s390x",
+        "node_modules/@img/sharp-linux-x64",
+        "node_modules/@img/sharp-linuxmusl-arm64",
+        "node_modules/@img/sharp-linuxmusl-x64",
+        "node_modules/@img/sharp-webcontainers-wasm32",
+        "node_modules/@img/sharp-win32-arm64",
+        "node_modules/@img/sharp-win32-ia32",
+        "node_modules/@img/sharp-win32-x64",
+        "node_modules/detect-libc",
+        "node_modules/semver"
+      ]
+    },
+    {
+      "ref": "node_modules/sonic-boom",
+      "dependsOn": [
+        "node_modules/atomic-sleep"
+      ]
+    },
+    {
+      "ref": "node_modules/split2",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/thread-stream",
+      "dependsOn": [
+        "node_modules/real-require"
+      ]
+    },
+    {
+      "ref": "node_modules/toad-cache",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/tslib",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/yaml",
+      "dependsOn": []
+    },
+    {
+      "ref": "node_modules/zod",
+      "dependsOn": []
+    }
+  ]
+}

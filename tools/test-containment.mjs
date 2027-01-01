@@ -16,6 +16,7 @@ import { createRequire } from 'node:module';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
 const require = createRequire(import.meta.url);
+const { readAppSource, readStoreSource } = require('./source-bundles');
 const PKG = require('../package.json');
 const dd = require('../src/datadir.js');
 
@@ -26,10 +27,10 @@ function ok(cond, name, extra) {
 }
 
 const mainSrc = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-const storeSrc = fs.readFileSync(path.join(ROOT, 'src', 'store.js'), 'utf8');
+const storeSrc = readStoreSource();
 const preloadSrc = fs.readFileSync(path.join(ROOT, 'src', 'preload.js'), 'utf8');
 const datadirSrc = fs.readFileSync(path.join(ROOT, 'src', 'datadir.js'), 'utf8');
-const appSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+const appSrc = readAppSource();
 const htmlSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
 
 // A. 版本

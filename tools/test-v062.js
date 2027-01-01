@@ -5,6 +5,7 @@
    C. 托盘关于：菜单模板含「关于 PromptVault（开发者：jimmy-白石）」；about 弹窗内容（版本 / 开发者 / 联系方式 / 版权 / MIT）
    D. 关于框「访问开发者主页」按钮：response 0 时用默认浏览器打开（自检下只记录 URL）
    所有数据都在系统临时目录里（tools/_testdir），不碰真实数据目录。 */
+const { readAppSource } = require('./source-bundles');
 const { app, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -36,7 +37,7 @@ app.whenReady().then(async () => {
   try {
     // ---------- A. 静态署名 ----------
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const license = fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8');

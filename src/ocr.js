@@ -75,6 +75,8 @@ async function createEngine() {
     dictionaryPath: p.dictionaryPath,
     autoDownloadModels: false,
     autoDownloadFonts: false,
+    // 只走 CPU 执行后端：发行包裁掉了 DirectML / DX 编译器 DLL（约 38 MB），离线 OCR 不依赖显卡。
+    executionProviders: ['cpu'],
     logLevel: 'error',
   });
 }

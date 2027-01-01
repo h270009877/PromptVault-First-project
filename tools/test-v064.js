@@ -5,6 +5,7 @@
    C. 卡片封面不再显示左上角出图工具角标（即梦 / SD 等）与右上角「定」标记（display:none，不占位）；右上角「⋯」仍在右侧
    D. 定稿入口仍然可用：卡片下方「最终定稿 / 已最终定稿」按钮可见，点一下弹出「设为最终定稿」，再次点击提示「已是最终定稿」
    所有数据都在系统临时目录里（tools/_testdir），不碰真实数据目录。 */
+const { readAppSource } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -32,7 +33,7 @@ function check(name, cond, extra) {
 app.whenReady().then(async () => {
   try {
     // ---------- A. 静态检查 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');

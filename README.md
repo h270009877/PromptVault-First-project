@@ -156,7 +156,8 @@ prompt-vault/
     ├── main.js                # 主进程：窗口 / 托盘 / 快捷键 / IPC / 文件夹对话框
     ├── preload.js             # window.pv：白名单 IPC 桥（统一错误信封）
     ├── share-preload.js       # 只读分享页的最小权限桥
-    ├── store.js               # 本地 JSON 库：读写 / 备份 / 自愈 / 回收站 / 同步 / 导出
+    ├── store.js               # 数据层 CommonJS 兼容门面（require('./store/index.js')，对外 API 不变）
+    ├── store/                 # 数据层原生 ES Module：base / state / persistence / library / catalog / rounds / sharing / sync
     ├── datadir.js             # 数据目录定位与旧数据只读迁移
     ├── diff.js                # 中文片段级差异对比 + 改动方向规则
     ├── templates.js           # 各工具调用模板与 ComfyUI 工作流
@@ -164,6 +165,8 @@ prompt-vault/
     ├── ocr.js                 # 离线 OCR 引擎封装（rapidocr-node 懒加载单例）
     ├── ocr-models/            # PP-OCRv4 mobile 模型与 Apache-2.0 许可文本
     └── renderer/              # 界面层：index.html / app.css / app.js 等（无打包器）
+        ├── app.js              # 主界面入口（原生 ES Module：装配 hooks → init* → boot）
+        ├── app/                # 主界面按职责拆分的 9 个 ES Module（core / gallery / dialogs / sync / browsing / editor / media / capture / shell）
         ├── ball.html / ball.js         # 悬浮球
         ├── share.html / share.js       # 只读分享页
         ├── keywords.js / search-core.js / collect-core.js
@@ -174,9 +177,19 @@ prompt-vault/
 
 ```bash
 npm run lint         # ESLint 静态检查
+npm run typecheck    # TypeScript checkJs 渐进类型门禁（noEmit，不引入编译步骤）
 npm run test:unit    # 纯 Node 单元测试（几秒）
+npm run test:diagnostics # 诊断日志/崩溃恢复状态机（纯 Node）
 npm test             # 全量自检（Electron 真实窗口 + Node 单测，约 15 分钟）
 npm test -- v060     # 只跑文件名含 v060 的自检
+npm run test:resilience # 渲染进程崩溃后自动重载/冷却抑制的真实 Electron 回归
+npm run test:guard   # 主进程句柄守护：指纹/老化/基线安全纯逻辑 + 真实 Win32 句柄清理回归
+npm run bench:startup  # 启动时间/内存基准（临时 userData；默认 1 次预热+3 次采样，可加 -- --runs 5 --out 文件）
+npm run bench:compare -- docs/benchmarks/基线.json 新采样.json # 对比基准；加 --fail-on-regression 可按阈值返回非零
+npm run coverage:e2e   # 全量自动发现测试 + V8 覆盖率（HTML/lcov/summary，产物在 coverage/）
+npm run coverage:e2e -- --fail-on-coverage --min-lines 85   # 同时以总行覆盖率阈值做门禁
+npm run sbom           # 生成 CycloneDX 1.5 生产依赖 SBOM（docs/sbom.cdx.json）
+npm run sbom:check     # CI 校验 SBOM 与 lockfile 一致
 npm run notices      # 依赖变化后重新生成 THIRD-PARTY-NOTICES.md
 npm run manual       # 重新生成操作手册 docs/PromptVault-操作手册.html（快捷键 / 工具栏自动取自源码）
 npm run dist         # 打包 Windows x64 免安装目录版
@@ -184,6 +197,10 @@ npm run dist         # 打包 Windows x64 免安装目录版
 
 - 自检脚本在 `tools/` 下，**每次使用系统临时目录里的独立数据目录与隔离同步目录**，不碰你正在用的 `PromptVault-data/`；完整日志写到 `tools/_run-all.log`。
 - 打包产物验证（可选）：`node tools/verify-ocr-packaged.js`（打包后 EXE 内 OCR 端到端）、`node tools/verify-help-packaged.js`（打包后 EXE 点顶栏「帮助」真实打开离线手册）、`node tools/verify-containment.js`（程序目录外零写入）。
+- 发版前的人工检查、启动/内存基准的读法与记录表见 [docs/MANUAL-TEST-CHECKLIST.md](docs/MANUAL-TEST-CHECKLIST.md)。基准脚本 `tools/bench-startup.js` 每次拉起全新 Electron 进程并自动清理临时数据，输出启动各阶段中位数、主进程 RSS 和全部进程 working set；本批实测明细在 `docs/benchmarks/`。
+- 自动化稳定性：`test-v041.js`（图片池）与 `test-trash.js` 已由固定等待/2px 容差改为事件与布局事实驱动（`tools/_e2e-events.js`、产品 `pv:booted` 就绪事件），不再依赖 `sleep` 猜时机。
+- 稳定性与供应链：主进程写滚动 JSONL 诊断日志（位于 `PromptVault-data/logs/diagnostics/`，只记事件与受控长度错误摘要，不记录素材/剪贴板内容）；渲染进程异常退出后自动重载（30 秒冷却，避免崩溃循环），详见 [架构说明](docs/ARCHITECTURE.md)。GitHub Actions 的 `ci.yml` 在每次 PR 上执行 lint、typecheck、单元/诊断测试、工具语法和 SBOM 校验，并跑全量 E2E + 覆盖率门禁（总行覆盖率 ≥ 85%）；夜间任务同样跑全量 E2E、采集并门禁覆盖率。
+- Windows 长时稳定性：针对本机万能五笔 TSF 注入造成的自身 `Process(0x1400)` / `Token(0x8)` 句柄泄漏，主进程内置 `src/handle-guard.js` 守护（30 秒扫描；只清启动基线之后、存活满 45 秒且两类各自达到 64 个的精确指纹句柄，关闭后 forget 防号码复用）。诊断日志记录 `handle-guard-*` 事件；`PROMPTVAULT_DISABLE_HANDLE_GUARD=1` 可停用。完整取证与实测见 [docs/BUGFIX-2027-01-01-HANDLE-GUARD.md](docs/BUGFIX-2027-01-01-HANDLE-GUARD.md)。
 - 开发约定、提交规范与 PR 清单见 [CONTRIBUTING.md](CONTRIBUTING.md)；架构说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 已知限制

@@ -1,6 +1,6 @@
 # 第三方开源组件声明（Third-Party Notices）
 
-> 适用于 PromptVault v0.6.0 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
+> 适用于 PromptVault v0.7.2 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
 
 PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序运行与构建过程中使用了以下第三方开源组件，其版权归各自作者所有，并分别遵循各自的许可证。
 
@@ -12,7 +12,7 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 
 | 组件 | 版本 | 许可证 | 作者 | 主页 |
 | --- | --- | --- | --- | --- |
-| @emnapi/runtime | 1.11.3 | MIT | toyobayashi | <https://github.com/toyobayashi/emnapi#readme> |
+| @emnapi/runtime | 1.11.3 | MIT | - | - |
 | @fastify/ajv-compiler | 4.0.9 | MIT | Manuel Spigolon | <https://github.com/fastify/ajv-compiler#readme> |
 | @fastify/busboy | 3.2.7 | MIT | Brian White | <https://github.com/fastify/busboy#readme> |
 | @fastify/deepmerge | 3.2.4 | MIT | Aras Abbasi | <https://github.com/fastify/deepmerge#readme> |
@@ -24,6 +24,26 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 | @fastify/proxy-addr | 5.1.3 | MIT | Douglas Christopher Wilson | <https://github.com/fastify/proxy-addr#readme> |
 | @img/colour | 1.1.0 | MIT | - | <https://github.com/lovell/colour> |
 | @img/sharp-win32-x64 | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later | Lovell Fuller | <https://sharp.pixelplumbing.com> |
+| @koromix/koffi-android-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-android-x64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-darwin-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-darwin-x64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-freebsd-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-freebsd-ia32 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-freebsd-x64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-arm | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-ia32 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-loong64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-ppc64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-riscv64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-linux-x64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-openbsd-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-openbsd-ia32 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-openbsd-x64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-win32-arm64 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-win32-ia32 | 3.6.0 | MIT | - | - |
+| @koromix/koffi-win32-x64 | 3.6.0 | MIT | Niels Martignène | <https://koffi.dev/> |
 | @pinojs/redact | 0.4.0 | MIT | Matteo Collina | <https://github.com/pinojs/redact#readme> |
 | @techstark/opencv-js | 5.0.0-release.1 | Apache-2.0 | Wilson | <https://github.com/TechStark/opencv-js#readme> |
 | abstract-logging | 2.0.1 | MIT | James Sumners | <https://github.com/jsumners/abstract-logging#readme> |
@@ -50,7 +70,7 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 | fast-uri | 4.2.4 | BSD-3-Clause | Vincent Le Goff | <https://github.com/fastify/fast-uri> |
 | fast-uri | 4.2.4 | BSD-3-Clause | Vincent Le Goff | <https://github.com/fastify/fast-uri> |
 | fast-uri | 3.1.9 | BSD-3-Clause | Vincent Le Goff | <https://github.com/fastify/fast-uri> |
-| fastify | 5.12.5 | MIT | Matteo Collina | <https://fastify.dev/> |
+| fastify | 5.12.10 | MIT | Matteo Collina | <https://fastify.dev/> |
 | fastify-plugin | 6.0.1 | MIT | Tomas Della Vedova - @delvedor | <https://github.com/fastify/fastify-plugin#readme> |
 | fastq | 1.20.5 | ISC | Matteo Collina | <https://github.com/mcollina/fastq#readme> |
 | find-my-way | 9.11.0 | MIT | Tomas Della Vedova - @delvedor | <https://github.com/delvedor/find-my-way#readme> |
@@ -62,6 +82,7 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 | is-network-error | 1.3.2 | MIT | Sindre Sorhus | <sindresorhus/is-network-error> |
 | json-schema-ref-resolver | 3.0.1 | MIT | Ivan Tymoshenko | <https://github.com/fastify/json-schema-ref-resolver#readme> |
 | json-schema-traverse | 1.0.0 | MIT | Evgeny Poberezkin | <https://github.com/epoberezkin/json-schema-traverse#readme> |
+| koffi | 3.6.0 | MIT | Niels Martignène | <https://koffi.dev/> |
 | light-my-request | 6.8.4 | BSD-3-Clause | Tomas Della Vedova - @delvedor | <https://github.com/fastify/light-my-request#readme> |
 | matcher | 4.0.0 | MIT | Sindre Sorhus | <sindresorhus/matcher> |
 | object-keys | 1.1.1 | MIT | Jordan Harband | <git://github.com/ljharb/object-keys> |
@@ -94,7 +115,7 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 | tslib | 2.9.1 | 0BSD | Microsoft Corp. | <https://www.typescriptlang.org/> |
 | type-fest | 0.20.2 | (MIT OR CC0-1.0) | Sindre Sorhus | <sindresorhus/type-fest> |
 | yaml | 2.9.1 | ISC | Eemeli Aro | <https://eemeli.org/yaml/> |
-| zod | 4.6.5 | MIT | Colin McDonnell | <https://zod.dev> |
+| zod | 4.6.7 | MIT | Colin McDonnell | <https://zod.dev> |
 
 ### 需要特别说明的组件
 

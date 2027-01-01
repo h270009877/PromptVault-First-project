@@ -307,7 +307,7 @@
    * 提取关键词
    * @param {string} raw 正向提示词（或标题）
    * @param {object} opts { level:'light'|'std'|'strong', structure, dup, contra, missing }
-   * @returns {{level, byCat, has, missing, missCats, notes, contradictions, dups, fillers, structure}}
+   * @returns {{level, byCat, has, missing, missCats, notes, contradictions, dups, fillers, structure, empty: boolean}}
    */
   function extract(raw, opts) {
     const o = Object.assign({ level: 'std', structure: true, dup: true, contra: true, missing: true }, opts || {});

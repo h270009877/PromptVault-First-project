@@ -9,6 +9,7 @@
    F. 保存一个当前打不开的路径：允许保存但 exists=false → 底栏红点「共享地址连不上」+ 提示「已保存…打不开」；「选择…」在自检模式不弹系统框
    G. 清空保存 → 回到「未设置」；未设置时 syncScan / syncSend 返回明确错误，不崩溃
    全程不设 PV_SYNC_DIR（走配置这条路）；数据都在系统临时目录里，不碰真实数据目录。 */
+const { readAppSource, readStoreSource, appSourceFiles, storeSourceFiles, relPaths } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -44,9 +45,9 @@ app.whenReady().then(async () => {
   try {
     // ---------- A. 静态 ----------
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-    const srcStore = fs.readFileSync(path.join(ROOT, 'src', 'store.js'), 'utf8');
+    const srcStore = readStoreSource();
     const srcPreload = fs.readFileSync(path.join(ROOT, 'src', 'preload.js'), 'utf8');
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
@@ -61,7 +62,7 @@ app.whenReady().then(async () => {
     const legacyPath = ['Sj1', '软件共享'].join('|');
     const legacyRe = new RegExp(legacyPath);
     const hinting = [];
-    for (const f of ['src/store.js', 'src/main.js', 'src/preload.js', 'src/renderer/index.html', 'src/renderer/app.js', 'src/renderer/app.css']) {
+    for (const f of [...relPaths(storeSourceFiles()), ...relPaths(appSourceFiles()), 'src/main.js', 'src/preload.js', 'src/renderer/index.html', 'src/renderer/app.css']) {
       if (legacyRe.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))) hinting.push(f);
     }
     if (legacyRe.test(manual)) hinting.push('docs/PromptVault-操作手册.html');

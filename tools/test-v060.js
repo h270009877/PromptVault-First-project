@@ -10,6 +10,7 @@
    G. 另存为：编辑后另存 PNG / JPEG（按扩展名编码）、取消另存、还原为原图、未编辑直接拷贝原图、打开位置
    H. OCR：离线 RapidOCR 识别夹具图中的中文并写入剪贴板；裁切后的图（dataURL）同样能识别
    所有数据都在系统临时目录里（tools/_testdir），不碰真实数据目录。 */
+const { readAppSource } = require('./source-bundles');
 const { app, clipboard, nativeImage, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -126,7 +127,7 @@ app.whenReady().then(async () => {
     }
 
     // ---------- B. 版本同步 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     check('VERSION_SYNCED', /^\d+\.\d+\.\d+$/.test(PKG.version) && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")
       && srcApp.includes("'" + PKG.version + "': [") && srcHtml.includes('提示词库 v' + PKG.version)

@@ -6,6 +6,7 @@
    C. 球体 / 提示文字都在窗口范围内（不裁切、不溢出）
    D. 旧版 ball-pos.json（112×118 坐标）按球心换算，升级后位置不跳
    E. 主界面贴球弹出位置按新球心计算 */
+const { readAppSource } = require('./source-bundles');
 const { app, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -44,7 +45,7 @@ app.whenReady().then(async () => {
       w: window.innerWidth, h: window.innerHeight,
       tip: (document.querySelector('.tip') || {}).textContent || '',
     }))()`, true);
-    const srcApp = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'index.html'), 'utf8');
     check('VERSION_SYNCED', /^\d+\.\d+\.\d+$/.test(PKG.version) && srcApp.includes("const APP_VERSION = '" + PKG.version + "'") && srcApp.includes("'" + PKG.version + "': [") && srcHtml.includes('提示词库 v' + PKG.version) && ver.w === 92 && ver.h === 86, { pkg: PKG.version, win: [ver.w, ver.h] });
 

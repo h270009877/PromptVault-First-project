@@ -3,6 +3,56 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.7.2 稳定性修复（2027-01-01 第三轮）：输入法 TSF 注入句柄泄漏 · 主进程句柄守护
+
+> 用户反馈「每隔约 10–15 分钟自动关闭软件」。详细取证、对照实验、安全边界与最终验收见 [docs/BUGFIX-2027-01-01-HANDLE-GUARD.md](docs/BUGFIX-2027-01-01-HANDLE-GUARD.md)。版本仍为 0.7.2，不迁移用户数据。
+
+- **根因定位**：主进程启动约 25 秒后开始以约 32 个/秒持续泄漏自身 `Process`（访问掩码 `0x1400`）与 `Token`（`0x8`）句柄；无干预 15 分钟浸泡主进程句柄达 30,273 个。对照发现同机经典 Win32 程序（Notepad、charmap）出现同样成对增长，而纯 Node 不增长；Electron 版本、GPU/沙箱/崩溃上报/IME 开关均不能阻止，结合已加载的万能五笔 `wnTSF`，判断为本机输入法 TSF 注入导致的 GUI 进程句柄泄漏。原始“自动关闭”没有留下崩溃日志，15 分钟内实验进程仍存活，因此本修复消除已证实的资源枯竭根因并做软件侧兜底。
+- **主进程自愈守护**：新增 `src/handle-guard.js`（koffi `3.6.0` 调用 `NtQueryInformationProcess` / `NtQueryObject`），每 30 秒清理**仅匹配泄漏指纹**的句柄：启动基线句柄永久豁免、存活满 45 秒、Process/Token 两类各自达到 64 个、每轮最多 2,048 个；关闭后从跟踪表移除防止句柄号复用误伤。`src/main.js` 启动时 `start()`、退出时 `stop()`；事件写既有诊断日志；设置 `PROMPTVAULT_DISABLE_HANDLE_GUARD=1` 可关闭。非 Windows / 原生库不可用会安静降级，不阻塞启动。
+- **回归与构建**：`tools/test-handle-guard.mjs`（`npm run test:guard`）纯逻辑 + 真实 Win32 API **6/6** 通过（真实打开 80 对同指纹句柄并全部清除）。打包版实测第 90 秒清除 274 个、第 150 秒清除 966 个，失败 0，进程继续响应；开发态 171 秒内三次清理 284 / 1,103 / 1,405 个，句柄由线性增长变为约 2,600–3,900 的有界锯齿。koffi 原生模块已加入 `asarUnpack` 并进入最终包。
+- **依赖与物料**：`koffi@3.6.0` 为 MIT 生产依赖；`npm run notices` 重建第三方声明（运行时组件 104 个），`npm run sbom` 重建 `docs/sbom.cdx.json`（129 个组件、130 条关系）并通过 `--check`。
+- **最终验证与交付**：修复后实例连续运行 15 分 33 秒，29 次清理共关闭 28,087 个泄漏句柄、失败 0，主进程结束时句柄 3,222；ESLint 0 errors / 39 个原有 warning，`typecheck` 与 `lint:tools`（71 个脚本）通过。重建后打包态 OCR 18/18、帮助 7/7。最终 zip **218,964,582 字节（208.8 MiB）**、231 个文件，解压目录 490,768,969 字节 / 231 个文件；SHA-256 `766b0674b619b45ef388294b69748fbe77959bde0e3f57395b7c791db30adbd2`。已从最终 zip 独立解压复验 OCR 18/18、帮助 7/7。
+
+## v0.7.2 质量门禁补齐（2027-01-01 第二轮）：类型门禁 · 崩溃诊断与自愈 · 全量覆盖率 · SBOM · 基准对比
+
+> 针对上轮评分中未满分项目；不改变用户数据格式、界面行为或对外 API，版本仍为 0.7.2。完整数据见 [docs/QUALITY-GATE-REPORT-2027-01-01.md](docs/QUALITY-GATE-REPORT-2027-01-01.md)。
+
+- **工程架构·类型门禁真正可执行**：新增 TypeScript `5.9.3` 开发依赖、`tsconfig.json`（`allowJs`+`checkJs`+`noEmit`）与 `src/types.d.ts`，`npm run typecheck` 把 `src/**/*.js`（旧拆解台 splitter 暂除外）纳入静态检查；修复 store 可选值展开、main/renderer 空值、事件参数等类型问题，不关闭 checkJs、不用 `@ts-nocheck`。`tsc` 退出码 0 / 0 条错误；CI 与夜间 workflow 均接入。
+- **稳定性·本地诊断日志**：新增 `src/diagnostics.js`，在隔离的 `PromptVault-data/logs/diagnostics/diagnostics.log` 写 JSON 行（默认 1 MiB 轮转、保留 3 份历史、写入失败吞掉、不含素材/剪贴板/提示词正文）；`src/main.js` 接入 `uncaughtExceptionMonitor`、`unhandledRejection`、`child-process-gone`、IPC 失败、`did-fail-load` 与关键启动失败记录。
+- **稳定性·渲染进程自动恢复**：`render-process-gone` 记录原因/退出码，窗口同一 `webContents` 30 秒冷却内最多自动 `reload()` 一次，避免崩溃循环；`unresponsive`/`responsive` 留作卡顿取证。`tools/test-diagnostics.mjs` **22/22**；真实 Electron 的 `tools/test-resilience.js` 崩溃后自动恢复 **14/14**。
+- **测试质量·全量覆盖率与门禁**：`npm run coverage:e2e` 默认自动发现并运行全部 **55/55** 套件（914 秒，56 个进程的 V8 数据），最终总覆盖率 **行/语句 87.30%（13,869/15,886）、函数 89.07%（832/934）、分支 63.43%（3,886/6,126）**。`run-e2e-coverage.js` 新增 `--fail-on-coverage` / `--min-lines`（默认 85），实测低于阈值返回 1、达标返回 0；PR `ci.yml` 的 Windows E2E 启用 ≥85% 行覆盖率门禁并上传报告，夜间任务默认全量、超时 60 分钟并加 typecheck。
+- **安全与合规·可校验 SBOM**：新增 `tools/gen-sbom.mjs` 与 `npm run sbom` / `sbom:check`，由 lockfile 生产依赖闭包生成 CycloneDX 1.5 `docs/sbom.cdx.json`：根 `prompt-vault@0.7.2`、108 个组件（required 81 / optional 27）、PURL、licenses、SHA-512 哈希、externalReferences、properties 安装路径及 109 条依赖关系；稳定可复现，CI 校验与 lockfile 一致；`npm audit --omit=dev` 仍 0。
+- **性能与分发·基准可对比**：新增 `tools/bench-compare.mjs`（`npm run bench:compare -- 基线.json 新.json`），逐项比较启动/可见/主进程与全进程内存等 11 项中位数的差值与百分比；默认只报告，`--json` 可机读，`--fail-on-regression --max-startup-pct 20 --max-memory-pct 15` 可选门禁。基线自比较 0.0% 通过；与 `docs/MANUAL-TEST-CHECKLIST.md` 中同机基线对比、异常 20% 人工复查线和 `npm run bench:startup` 配合。
+- **最终验证与重打包**：ESLint **0 errors / 39 个原有 warning**，`lint:tools` 检查 70 个脚本 0 语法错误；重新构建 `win-unpacked` 后 OCR **18/18**、帮助手册 **7/7**；最终精简包 **218,240,096 B（208.1 MiB）**、解压 **488,182,120 B / 156 文件**（不含测试数据），SHA-256 `50721939a3227c9b8b32c2b66cd6f4964f1950ee7b75bd5b9c3686e2d98395d6`；从最终 zip 独立解压再验 OCR 18/18、帮助 7/7。
+
+## v0.7.2 工程优化批（2027-01-01）：依赖零告警 · E2E 夜间覆盖率 · 原生 ESM 模块化 · 体积瘦身
+
+> 按优化参考图的 4 项路线图实施，均为工程/分发层改动，**不改用户数据格式、界面行为与对外 API**。
+
+- **P0 依赖告警清零（安全与合规）**：`rapidocr-node@0.3.4` 的传递依赖 `fastify`（头部校验，1 low）与 `zod`（集合校验内存，2 high）不改 OCR 引擎、不降级 `rapidocr-node`；`package.json` 新增 `overrides: { "fastify": "5.12.10", "zod": "4.6.7" }`，`npm install --ignore-scripts` 重算锁文件，`THIRD-PARTY-NOTICES.md` 重新生成。`npm audit --omit=dev` 由 3 条降为 **0 条**（info/low/moderate/high/critical 全 0）；`tools/test-audit.js` 由 10 项扩到 **15/15**，回归依赖声明、锁文件/声明一致性，并把 `rapidocr-node` 加载与 OCR 冒烟一起纳入。
+- **P0 CI 夜间/手动 E2E 子集 + 覆盖率（测试与质量保障）**：
+  - 新增 `.github/workflows/e2e-nightly.yml`：`schedule` 每天 18:00 UTC（北京时间 02:00）+ `workflow_dispatch`（可填逗号分隔的子集，留空默认 `test-v072.js,test-audit.js,test-sync.js`），Node 22 `npm ci`（完整安装，不能跳过 Electron 二进制），45 分钟超时，汇总写 Actions Summary，`coverage/` 以 artifact 上传保留 14 天。
+  - `tools/run-e2e-coverage.js`：对子集收集 Electron 主进程 + 渲染进程 V8 精确覆盖率（`tools/coverage-preload.cjs` 经 `NODE_OPTIONS=--require` 注入，主进程退出前和渲染窗口经 CDP `Profiler.takePreciseCoverage` 落盘 `coverage/.v8`），`c8 report` 生成 `coverage/index.html`、`lcov.info`、`coverage-summary.json`；`tools/coverage-summary.js` 输出汇总。修复 Windows `NODE_OPTIONS` 反斜杠转义路径问题（预加载路径改正斜杠），默认子集最终实测 **3/3 通过、101 秒、采集到 4 个进程的 V8 覆盖率**：语句/行覆盖 **46.58%**（6242/13398）、函数 31.63%（254/803）、分支 53.71%（564/1050），`coverage/` 报告齐全。
+  - `package.json` 脚本：`test:e2e`（run-all 子集）、`coverage:e2e`、`lint:tools`；`tools/check-tools.js` 检查工具脚本语法/引用。
+- **P1 原生 ES Module 拆分（工程架构）**：
+  - `src/renderer/app.js` 由 5,785 行单文件 IIFE 改为 **47 行原生 ESM 入口**（`<script type="module">`），职责拆到 `src/renderer/app/` 下 9 个模块：`core`（公共状态/工具/`coreHooks`）、`gallery`、`dialogs`、`sync`、`browsing`、`editor`、`media`、`capture`、`shell`（`boot()`）。全部 `// @ts-check` + JSDoc 渐进类型；ESLint flat config 增加渲染层 ESM 区块（`sourceType: module`，`no-undef` 等浏览器全局正常），`npx eslint .` **0 error**（仅原有 warning）。无需打包器。
+  - `src/store.js` 由 195.9 KB / 3,903 行 CJS 单文件改为 **27 行 CommonJS 兼容门面**（`require('./store/index.js')`），原 `module.exports` 的 72 个 API 与调用方（`src/main.js`、全部测试）不变；实现按职责拆成 `src/store/` 8 个业务模块 + `index.js` 汇总：`base`、`state`、`persistence`、`library`、`catalog`、`rounds`、`sharing`、`sync`（共 10 个 JS 文件）。Node 22+/Electron 45 的 `require(esm)` 加载；`base.js` 用 `createRequire` 加载 Electron/内建模块与 `./diff`/`./templates`。
+  - 循环引用治理：ESM 导入绑定只读，跨模块重新赋值走声明模块导出的 `__set_*`；各渲染模块的顶层事件注册/订阅集中到导出的 `init*()`，入口在全部模块求值完成后按 `initDialogs → initSync → initBrowsing → initEditor → initMedia → initCapture → initShell → boot` 顺序调用；原 core 直接回调 gallery/media 的两处改为入口注入 `coreHooks`，避免模块顶层读取尚未初始化的 const（TDZ）。变量初始化顺序经脚本分析，`gallery` 无顶层副作用无需 init。
+  - 测试/工具静态读取：新增 `tools/source-bundles.js`（`appSourceFiles()`/`storeSourceFiles()`/`readSourceBundle()`，按原顺序拼回等价源码供仅做文本断言的测试）；`test-audit.js`、`test-v052/v060/v061/v062/v063/v064/v070/v071/v072.js`、`test-containment.mjs`、`test-v063` 循环、`verify-ocr-packaged.js` 等改用它或列出新源码文件；运行时断言没放宽。测试通过 `require('../src/store.js')` 的入口无需改。
+  - 文档：`README.md` 结构树、`CONTRIBUTING.md` 模块体系/跨模块状态约定、`docs/ARCHITECTURE.md` 第 4/5/9 节同步；原 `app.js` / `store.js` 源文件备份仅在 `_tools`（不交付）。
+- **P1 体积瘦身（性能、体积与分发）**：
+  - `build.files` 排除 `onnxruntime-node` 的 darwin/linux/win32-arm64 平台二进制及 win32-x64 用不到的 DirectML 执行后端（`DirectML.dll`/`dxcompiler.dll`/`dxil.dll`，CPU 后端保留）；`@img` 只保留 `sharp-win32-x64` 与 `sharp-libvips-win32-x64`，排除 darwin/linux/linuxmusl/freebsd/wasm32/win32-arm64/win32-ia32。
+  - 三个 OCR ONNX 模型量化（`tools/quantize-ocr-models.py`；det/cls 用全量 QUInt8 per-channel，识别模型只量化对精度敏感的 MatMul 为 QUInt8、其余保留 FP32；覆盖原文件保留字典/许可，`src/ocr-models/README.md` 写明来源、方法与复现）；`src/ocr.js` 适配量化模型（`autoDownloadModels/Fonts:false` 仍离线）；量化后 3 个模型文件共 9,334,325 B（量化前 16,189,007 B，−42.3%），包内 `assets/seed` 素材种子原样未动。
+  - 实测（本机，2027-01-01）：优化前 zip **602,074,784 B（约 574.2 MiB，含旧测试运行生成的 PromptVault-data）**；优化后 `dist/win-unpacked` 约 **465.6 MiB / 488,182,120 B，156 个文件**（`app.asar` 约 51.5 MB，解包资源仅 win32-x64 onnxruntime 2 文件 + sharp 1 平台 + 量化模型 3 文件），最终交付包 `dist/PromptVault-0.7.2-免安装目录版-精简版.zip` 为 **208.1 MiB / 218,240,096 B**，比基线 −63.8%，**满足 < 300 MB 目标**。保留全功能：win32-x64 onnxruntime + CPU OCR + sharp + OCR 授权文件。
+  - 打包后验证：P2 后重新执行 `npm run dist` 生成最终目录版；`dist/win-unpacked/PromptVault.exe` 上 `tools/verify-ocr-packaged.js` **18/18 通过**（真实中文 OCR 5 行文本正确、模型来自 unpacked、仅 win32-x64 二进制、ASAR 与工作区源码一致）、`tools/verify-help-packaged.js` **7/7 通过**；清理旧精简目录残留与运行数据后重新压缩，再从最终 zip 的独立解压目录复验同样 **18/18、7/7**。`THIRD-PARTY-NOTICES.md` 随依赖覆盖更新，版权/许可保留。
+- **回归**：`tools/run-all.js` 全量 **53/53 项通过，877 秒，退出码 0**（含 `test-audit 15/15`、`test-v070 47/47`、`test-v072 19/19`、`unit-core 34/34`、`test-storage 30/30`、`test-sync 47/47`、`test-cap-extra 18/18` 等）；`npx eslint .` 0 error（39 条既有 warning）；`npm audit --omit=dev` 0 条；`npm run lint:tools` 检查 66 脚本 0 语法错误。最终打包/zip/覆盖率结果见 `docs/OPTIMIZATION-REPORT-2027-01-01.md`。
+- **P2 稳定性与测试质量（2027-01-01 追加）**：
+  - **就绪事件**：`src/renderer/app/shell.js` 的 `boot()` 末尾在 `renderAll({forceTop:true})` 完成且版本说明处理完毕后设 `document.documentElement.dataset.pvBooted = '1'` 并派发 `pv:booted`，只作测试协调信号，不改变界面行为。
+  - **事件驱动等待工具**：新增 `tools/_e2e-events.js`（`waitEvent`、`waitForMainWindow`、`waitForLoad`、`reloadAndWait`、`nextPaint`、`waitFor`、`waitForBoot`）。`waitFor` 页面内 `MutationObserver` + `pv:booted` 监听，条件满足即返回；`setTimeout` 只作超时失败保护；主窗口用 `browser-window-created` 事件 + `setImmediate(getter)`，重载用 `did-finish-load` → `pv:booted`。
+  - **两处 flaky 根治**：`tools/test-v041.js` 全部固定 `sleep` / 定时轮询改为 `waitForMainWindow` + `waitForBoot` + `waitFor` + `nextPaint` + 直接 `await` 产品 API Promise；图片池行分组改 `offsetTop` / `offsetParent`（不受 `:hover { transform: translateY(-1px) }` 影响）并删掉 2px 容差。全量实跑时又发现后台团队自动上传 toast 可能覆盖刚出现的图片池提示，故 toast 断言改为页面内 `MutationObserver` 记录本次出现的所有提示（`window.__pvToastLog`），按槽位/行数条件等待再断言目标提示出现过，不依赖瞬时 toast 始终保持。`tools/test-trash.js` 同步改为 `waitForMainWindow`、`reloadAndWait`、`waitFor` 等待真实 DOM/落盘状态；两文件不再有成功路径上的固定毫秒等待。逐项连跑 3 轮均通过、最终全量 53/53 通过，未改断言期望与产品行为。
+  - **启动时间/内存基准**：新增 `tools/bench-startup.js`（`npm run bench:startup`），`ELECTRON_RUN_AS_NODE=1` 直接拉起全新 Electron 自检实例并隔离临时 `userData`；默认 1 次预热 + 3 次正式采样，可 `--runs/--warmup/--json/--out`；采集 `app ready / DOM ready / did-finish-load / pv:booted / 首次可见帧`、主进程 RSS、各 renderer working set 与全部进程合计。2027-01-01 基线（5 次正式采样中位数）：`startupMs` **2178.8**、`visibleMs` 2309.2、`mainRssMB` 192.5、`mainWindowWorkingSetMB` 129.5、`ballWindowWorkingSetMB` 90、`rendererWorkingSetMB` 219.9、`totalWorkingSetMB` **626.3**；明细存档 `docs/benchmarks/startup-baseline-2027-01-01.json`。
+  - **手动测试清单**：新增 `docs/MANUAL-TEST-CHECKLIST.md`（发版前自动化、基准步骤/读法/20% 人工复查线、基线表与记录表、安装启动、核心功能、图片与 OCR、同步异常、打包复核）。`README.md`、`CONTRIBUTING.md`、`docs/ARCHITECTURE.md` 已同步脚本、事件驱动约定与基准说明。
+
 ## v0.7.2 参数设置默认 10px + 版式微调 + 团队面板自动同步联动（附端到端体检修复）
 
 > 按用户截图把参数设置三项行间距默认统一为 10px、「恢复默认 / 提示 / 完成」一行上移到「团队同步」上面；团队协作面板的「自动同步」说明改为与底栏「同步开 / 同步关」同一个开关；同时做了一轮端到端代码体检（精简 + 排错 + 加固）。

@@ -14,6 +14,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
+const { appSourceFiles, storeSourceFiles, relPaths } = require('./source-bundles');
 const EXE = path.resolve(process.argv[2] || path.join(ROOT, 'dist', 'win-unpacked', 'PromptVault.exe'));
 if (!fs.existsSync(EXE)) { console.error('EXE 不存在：' + EXE); process.exit(2); }
 const RES = path.join(path.dirname(EXE), 'resources');
@@ -68,8 +69,10 @@ if (asarFiles.length) {
   const crypto = require('crypto');
   const h = (b) => crypto.createHash('sha256').update(b).digest('hex');
   const same = (rel) => { try { return h(asar.extractFile(ASAR, rel.split('/').join(path.sep))) === h(fs.readFileSync(path.join(ROOT, rel))); } catch (_) { return false; } };
-  ok(same('src/ocr.js') && same('src/imgedit.js') && same('src/main.js') && same('src/preload.js') && same('src/renderer/app.js') && same('src/renderer/index.html') && same('src/renderer/app.css'),
-    'ASAR_SRC_MATCHES_WORKTREE');
+  const mirrored = ['src/ocr.js', 'src/imgedit.js', 'src/main.js', 'src/preload.js', 'src/renderer/index.html', 'src/renderer/app.css',
+    ...relPaths(appSourceFiles()), ...relPaths(storeSourceFiles())];
+  const drifted = mirrored.filter((rel) => !same(rel));
+  ok(drifted.length === 0, 'ASAR_SRC_MATCHES_WORKTREE', drifted.length ? drifted : undefined);
   // v0.6.1：离线操作手册随包分发（app.asar 内 docs/PromptVault-操作手册.html），且与仓库版本逐字节一致
   const manualRel = path.join('docs', 'PromptVault-操作手册.html');
   ok(has(/^[\\/]docs[\\/]PromptVault-操作手册\.html$/) && same(manualRel.split('/').join(path.sep)) && same('src/main.js'),

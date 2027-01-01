@@ -27,9 +27,20 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json --pretty false",
     "test": "node tools/run-all.js",
     "test:unit": "node tools/unit-core.mjs",
+    "test:diagnostics": "node tools/test-diagnostics.mjs",
     "test:all": "node tools/run-all.js",
+    "test:e2e": "node tools/run-all.js test-v072.js test-audit.js test-sync.js",
+    "coverage:e2e": "node tools/run-e2e-coverage.js",
+    "bench:startup": "node tools/bench-startup.js",
+    "bench:compare": "node tools/bench-compare.mjs",
+    "sbom": "node tools/gen-sbom.mjs",
+    "sbom:check": "node tools/gen-sbom.mjs --check",
+    "test:resilience": "electron tools/test-resilience.js",
+    "test:guard": "node tools/test-handle-guard.mjs",
+    "lint:tools": "node tools/check-tools.js",
     "notices": "node tools/gen-third-party-notices.mjs",
     "manual": "node tools/gen-manual.mjs",
     "dist": "electron-builder --win dir --x64",
@@ -38,10 +49,12 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "c8": "^10.1.3",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "10.17.0",
-    "globals": "17.15.1"
+    "globals": "17.15.1",
+    "typescript": "5.9.3"
   },
   "build": {
     "appId": "com.promptvault.desktop",
@@ -64,6 +77,16 @@
       "!node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
       "!node_modules/onnxruntime-node/bin/napi-v6/linux/**",
       "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+      "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxil.dll",
+      "!node_modules/@img/sharp-darwin-*/**",
+      "!node_modules/@img/sharp-linux-*/**",
+      "!node_modules/@img/sharp-linuxmusl-*/**",
+      "!node_modules/@img/sharp-freebsd-*/**",
+      "!node_modules/@img/sharp-libvips-*/**",
+      "!node_modules/@img/sharp-win32-arm64/**",
+      "!node_modules/@img/sharp-win32-ia32/**",
       "!node_modules/@img/sharp-wasm32/**"
     ],
     "asar": true,
@@ -71,6 +94,8 @@
       "node_modules/onnxruntime-node/**",
       "node_modules/sharp/**",
       "node_modules/@img/**",
+      "node_modules/koffi/**",
+      "node_modules/@koromix/**",
       "src/ocr-models/**"
     ],
     "win": {
@@ -89,6 +114,11 @@
     }
   },
   "dependencies": {
+    "koffi": "3.6.0",
     "rapidocr-node": "0.3.4"
+  },
+  "overrides": {
+    "fastify": "5.12.10",
+    "zod": "4.6.7"
   }
 }

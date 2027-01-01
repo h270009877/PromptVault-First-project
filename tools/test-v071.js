@@ -7,6 +7,7 @@
       → 删掉第 2 个框「仅保存本轮修改」→ extraText 只剩 1 段 → 详情 1 段
    D. 补充文件「全部下载」：有文件点 → 自检模式不弹文件夹选择框（编辑弹窗）；没文件点 → 提示先加文件（快速捕获）
    E. 快速捕获弹窗：点「＋ 添加补充」加第 2 个框 → 两段一起存入草稿 → 编辑暂存回显 2 个框 → 删掉第 2 个框 → 回显 1 个框 */
+const { readAppSource } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -35,7 +36,7 @@ function check(name, cond, extra) {
 app.whenReady().then(async () => {
   try {
     // ---------- A. 静态检查 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');

@@ -6,6 +6,7 @@
    D. 交互：滑块改 40 → 实测 40；点「恢复默认」→ 回 10,10,10 且实测 10px
    E. 旧本机记忆迁移：正好是旧默认 100 / 100 / 10 → 自动跟到 10,10,10；自己调过的（如 100 / 100 / 24）保留
    F. 团队协作面板「自动同步」与底栏「同步开/关」联动：面板内同一开关、说明文字随开关实时变化、关掉后后台不自动收取 */
+const { readAppSource, readStoreSource } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -33,12 +34,12 @@ function check(name, cond, extra) {
 app.whenReady().then(async () => {
   try {
     // ---------- A. 静态检查 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
-    const srcStore = fs.readFileSync(path.join(ROOT, 'src', 'store.js'), 'utf8');
+    const srcStore = readStoreSource();
 
     check('VERSION_SYNCED',
       PKG.version >= '0.7.2' && srcApp.includes("const APP_VERSION = '" + PKG.version + "'")

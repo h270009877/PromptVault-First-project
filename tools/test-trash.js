@@ -1,9 +1,12 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
-/* 自检 v0.2.7：删除整条素材包 —— 删按钮 / 输入「删除」确认 / 回收站恢复 / 彻底删除清理库内图片（原处文件不动）/ 清空回收站 */
+/* 自检 v0.2.7：删除整条素材包 —— 删按钮 / 输入「删除」确认 / 回收站恢复 / 彻底删除清理库内图片（原处文件不动）/ 清空回收站
+   v0.7.2 P2：等待全部改为事件驱动（主窗创建 / did-finish-load + pv:booted / DOM 变更 / 真实 IPC 完成后的界面）；
+   不再靠固定 sleep 猜启动、弹窗或删除落盘时机，避免机器繁忙时偶发 querySelector(null)。 */
 const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
+const { waitForMainWindow, waitForLoad, waitFor, waitForBoot, nextPaint, reloadAndWait } = require('./_e2e-events');
 
 const TEST_UD = tempDir('test-userdata-trash');
 function cleanDir(dir) {
@@ -22,45 +25,40 @@ setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 90000);
 
 const mainMod = require('../src/main.js');
 const OUT = path.join(__dirname, '..', 'preview');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function setClip(name) {
-  { /* Electron 45：剪贴板写入改为异步 ClipboardItem */ const __buf = fs.readFileSync(path.join(__dirname, '..', 'assets', 'seed', name + '.png')); return clipboard.write([new ClipboardItem({ 'image/png': new Blob([__buf], { type: 'image/png' }) })]); }
+  { /* Electron 45：剪贴板写入改为异步 ClipboardItem，write() 在写入完成后 resolve */ const __buf = fs.readFileSync(path.join(__dirname, '..', 'assets', 'seed', name + '.png')); return clipboard.write([new ClipboardItem({ 'image/png': new Blob([__buf], { type: 'image/png' }) })]); }
 }
 async function shoot(win, name) {
-  // 合成器偶发 UnknownVizError（窗口被遮挡 / 帧还没出）：等一拍重试，最多 6 次，仍失败只记日志不拖垮整条自检
+  // 合成器偶发 UnknownVizError（窗口被遮挡 / 帧还没出）：等真实下一帧再重试，不 sleep 固定时间；仍失败只记日志不拖垮整条自检
   for (let i = 0; i < 6; i++) {
     try {
+      await nextPaint(win.webContents);
       const img = await win.webContents.capturePage();
       fs.writeFileSync(path.join(OUT, name), img.toPNG());
       console.log('shot', name, JSON.stringify(img.getSize()));
       return;
     } catch (e) {
       if (i === 5) { console.log('shot-skip', name, (e && e.message) || e); return; }
-      await sleep(320);
     }
   }
 }
 
 app.whenReady().then(async () => {
   try {
-    await sleep(1800);
-    const mw = mainMod.getMainWin();
+    const mw = await waitForMainWindow(mainMod);
     if (!mw) { console.log('NO MAIN'); app.exit(1); return; }
+    const wc = mw.webContents;
+    await waitForLoad(wc);
     mainMod.showMain();
-    await sleep(500);
+    await waitForBoot(wc); // 首屏已渲染、事件已绑定（boot 末尾的真实就绪信号）
     mw.setBounds({ x: 40, y: 30, width: 1440, height: 900 });
-    await sleep(1200);
+    await nextPaint(wc);
     const js = (code) => mw.webContents.executeJavaScript(code, true);
+    // 等条件由 MutationObserver 驱动；超时仅作兜底。
+    const wait = (expr, ms = 6000) => waitFor(wc, expr, ms);
+    // 重载：等 did-finish-load 事件 + 重新等产品 pv:booted，随后可立即查询/点击
     async function reload() {
-      await new Promise((res) => { mw.webContents.once('did-finish-load', res); mw.webContents.reload(); });
-      // 机器繁忙时启动加载会变慢：轮询等卡片渲染出来（最多 12 秒）再返回，避免后面 querySelector 到 null
-      for (let i = 0; i < 60; i++) {
-        try {
-          if (await js(`!!(window.pv && document.querySelector('#gallery .card') && document.getElementById('trashCount'))`)) break;
-        } catch (_) { /* 页面还没加载完 */ }
-        await sleep(200);
-      }
-      await sleep(300);
+      await reloadAndWait(wc);
     }
     const diskDB = () => require('./_disk').readDiskDB(TEST_UD);
 
@@ -95,24 +93,22 @@ app.whenReady().then(async () => {
     console.log('AFTER_MADE', JSON.stringify(await js(`({ cards: document.querySelectorAll('#gallery .card').length, hasCard: !!document.querySelector('#gallery .card[data-id="${made.lineId}"]') })`)));
 
     // 3) 点卡片「删」→ 确认弹窗打开、按钮默认禁用、焦点在「取消」
-    const openInfo = await js(`(async () => {
-      document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click();
-      await new Promise(r => setTimeout(r, 400));
-      return {
-        open: !document.getElementById('delMask').hidden,
-        heading: document.getElementById('delHeading').textContent,
-        sub: document.getElementById('delSub').textContent,
-        target: document.getElementById('delTarget').textContent,
-        btnText: document.getElementById('delConfirmBtn').textContent,
-        btnDisabled: document.getElementById('delConfirmBtn').disabled,
-        active: document.activeElement ? document.activeElement.id : null
-      };
-    })()`);
+    await js(`document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click()`);
+    await wait(`!document.getElementById('delMask').hidden`, 3000);
+    const openInfo = await js(`({
+      open: !document.getElementById('delMask').hidden,
+      heading: document.getElementById('delHeading').textContent,
+      sub: document.getElementById('delSub').textContent,
+      target: document.getElementById('delTarget').textContent,
+      btnText: document.getElementById('delConfirmBtn').textContent,
+      btnDisabled: document.getElementById('delConfirmBtn').disabled,
+      active: document.activeElement ? document.activeElement.id : null
+    })`);
     console.log('DEL_DIALOG', JSON.stringify(openInfo));
     await shoot(mw, '19-删除确认弹窗.png');
 
     // 4) 防误删：只输「删」不亮；输「删除」才亮；Esc 取消不删；取消后数据不变
-    const guard = await js(`(async () => {
+    const guardUi = await js(`(() => {
       const inp = document.getElementById('delConfirmInput'), btn = document.getElementById('delConfirmBtn');
       const setV = (v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); };
       setV('删');  const d1 = btn.disabled;
@@ -120,20 +116,25 @@ app.whenReady().then(async () => {
       setV('删 除'); const d3 = btn.disabled;
       setV('删除');
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await new Promise(r => setTimeout(r, 250));
-      const d = await window.pv.getDB();
-      return { onlyOne: d1, exactWord: d2, spaced: d3, maskHiddenAfterEsc: document.getElementById('delMask').hidden, linesStill: d.lines.length, trashStill: d.trash.length };
+      return { onlyOne: d1, exactWord: d2, spaced: d3 };
     })()`);
+    // Esc 关闭弹窗是同步事件处理结果；等 hidden 属性变化后再查库，替代 sleep(250)
+    await wait(`document.getElementById('delMask').hidden === true`, 3000);
+    const guardDb = await js(`(async () => { const d = await window.pv.getDB(); return { maskHiddenAfterEsc: document.getElementById('delMask').hidden, linesStill: d.lines.length, trashStill: d.trash.length }; })()`);
+    const guard = { ...guardUi, ...guardDb };
     console.log('GUARD', JSON.stringify(guard));
 
     // 5) 再次打开并确认删除 → 整条移入回收站（库内图片暂留）
-    const delRes = await js(`(async () => {
-      document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click();
-      await new Promise(r => setTimeout(r, 350));
+    await js(`document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click()`);
+    await wait(`!document.getElementById('delMask').hidden`, 3000);
+    await js(`(() => {
       const inp = document.getElementById('delConfirmInput');
       inp.value = '删除'; inp.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('delConfirmBtn').click();
-      await new Promise(r => setTimeout(r, 900));
+    })()`);
+    // 删除是异步 IPC：等确认弹窗关闭且卡片从列表移除（渲染完成）后再读库/截图
+    await wait(`document.getElementById('delMask').hidden === true && !document.querySelector('#gallery .card[data-id="${made.lineId}"]')`, 8000);
+    const delRes = await js(`(async () => {
       const d = await window.pv.getDB();
       return {
         lines: d.lines.length, rounds: d.rounds.length, assets: d.assets.length,
@@ -160,9 +161,9 @@ app.whenReady().then(async () => {
     })()`)));
 
     // 7) 打开回收站视图
-    const trashView = await js(`(async () => {
-      document.querySelector('#nav [data-view="trash"]').click();
-      await new Promise(r => setTimeout(r, 400));
+    await js(`document.querySelector('#nav [data-view="trash"]').click()`);
+    await wait(`!document.getElementById('trashList').hidden && !!document.querySelector('#trashList .trash-item')`, 4000);
+    const trashView = await js(`(() => {
       const item = document.querySelector('#trashList .trash-item');
       return {
         trashVisible: !document.getElementById('trashList').hidden,
@@ -181,9 +182,9 @@ app.whenReady().then(async () => {
     await shoot(mw, '20-回收站视图.png');
 
     // 8) 恢复 → 回到列表并选中，轮次/变量/图片都在
+    await js(`document.querySelector('#trashList [data-act="trash-restore"]').click()`);
+    await wait(`!document.getElementById('gallery').hidden && document.getElementById('trashList').hidden && !!document.querySelector('#gallery .card.selected .card-title')`, 8000);
     const restored = await js(`(async () => {
-      document.querySelector('#trashList [data-act="trash-restore"]').click();
-      await new Promise(r => setTimeout(r, 900));
       const d = await window.pv.getDB();
       const l = d.lines.find(x => x.id === '${made.lineId}');
       return {
@@ -201,30 +202,29 @@ app.whenReady().then(async () => {
     await shoot(mw, '21-恢复后回到列表.png');
 
     // 9) 再删一次 → 回收站 → 彻底删除（同样要输入「删除」）→ 库内图片副本被清理，原处 seed 文件不动
-    const purge = await js(`(async () => {
-      document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click();
-      await new Promise(r => setTimeout(r, 350));
+    await js(`document.querySelector('#gallery .card[data-id="${made.lineId}"] .del-btn').click()`);
+    await wait(`!document.getElementById('delMask').hidden`, 3000);
+    await js(`(() => {
       const inp = document.getElementById('delConfirmInput');
       inp.value = '删除'; inp.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('delConfirmBtn').click();
-      await new Promise(r => setTimeout(r, 800));
-      document.querySelector('#nav [data-view="trash"]').click();
-      await new Promise(r => setTimeout(r, 350));
-      document.querySelector('#trashList [data-act="trash-purge"]').click();
-      await new Promise(r => setTimeout(r, 350));
-      const dialog = {
-        heading: document.getElementById('delHeading').textContent,
-        btn: document.getElementById('delConfirmBtn').textContent,
-        disabled: document.getElementById('delConfirmBtn').disabled
-      };
+    })()`);
+    await wait(`document.getElementById('delMask').hidden === true && !document.querySelector('#gallery .card[data-id="${made.lineId}"]')`, 8000);
+    await js(`document.querySelector('#nav [data-view="trash"]').click()`);
+    await wait(`!!document.querySelector('#trashList [data-act="trash-purge"]')`, 4000);
+    await js(`document.querySelector('#trashList [data-act="trash-purge"]').click()`);
+    await wait(`!document.getElementById('delMask').hidden`, 3000);
+    const dialog = await js(`({ heading: document.getElementById('delHeading').textContent, btn: document.getElementById('delConfirmBtn').textContent, disabled: document.getElementById('delConfirmBtn').disabled })`);
+    const enabledAfterType = await js(`(() => {
       const inp2 = document.getElementById('delConfirmInput');
       inp2.value = '删除'; inp2.dispatchEvent(new Event('input', { bubbles: true }));
-      const enabledAfterType = !document.getElementById('delConfirmBtn').disabled;
-      document.getElementById('delConfirmBtn').click();
-      await new Promise(r => setTimeout(r, 900));
+      return !document.getElementById('delConfirmBtn').disabled;
+    })()`);
+    await js(`document.getElementById('delConfirmBtn').click()`);
+    await wait(`document.getElementById('delMask').hidden === true && !!document.querySelector('#trashList .trash-empty')`, 10000);
+    const purgeRest = await js(`(async () => {
       const d = await window.pv.getDB();
       return {
-        dialog, enabledAfterType,
         trash: d.trash.length, assets: d.assets.length,
         assetGone: !d.assets.some(a => a.id === '${made.assetId}'),
         seedAssetKept: d.assets.some(a => a.id === 'a_kettle_v1'),
@@ -233,6 +233,7 @@ app.whenReady().then(async () => {
         toast: document.getElementById('toast').textContent
       };
     })()`);
+    const purge = { dialog, enabledAfterType, ...purgeRest };
     console.log('PURGED', JSON.stringify(purge));
     console.log('PURGED_FILES', JSON.stringify({
       libAssetDeleted: !fs.existsSync(assetFile),
@@ -242,42 +243,44 @@ app.whenReady().then(async () => {
     await shoot(mw, '22-彻底删除后回收站.png');
 
     // 10) 删两条 + 清空回收站（也要输入「删除」）
-    const empty = await js(`(async () => {
-      document.querySelector('#nav [data-view="all"]').click();
-      await new Promise(r => setTimeout(r, 300));
-      const waitUntil = async (fn, ms) => { for (let i = 0; i < (ms || 6000) / 100; i++) { try { if (await fn()) return true; } catch (_) {} await new Promise(r => setTimeout(r, 100)); } return false; };
-      for (let k = 0; k < 2; k++) {
-        await waitUntil(() => !!document.querySelector('#gallery .card .del-btn'));
-        const beforeLines = (await window.pv.getDB()).lines.length;
-        document.querySelector('#gallery .card .del-btn').click();
-        await waitUntil(() => !document.getElementById('delMask').hidden);
+    await js(`document.querySelector('#nav [data-view="all"]').click()`);
+    await wait(`!document.getElementById('gallery').hidden && !!document.querySelector('#gallery .card .del-btn')`, 4000);
+    for (let k = 0; k < 2; k++) {
+      await wait(`!!document.querySelector('#gallery .card .del-btn')`, 4000);
+      const cardsBefore = await js(`document.querySelectorAll('#gallery .card').length`);
+      await js(`document.querySelector('#gallery .card .del-btn').click()`);
+      await wait(`!document.getElementById('delMask').hidden`, 3000);
+      await js(`(() => {
         const inp = document.getElementById('delConfirmInput');
         inp.value = '删除'; inp.dispatchEvent(new Event('input', { bubbles: true }));
         document.getElementById('delConfirmBtn').click();
-        await waitUntil(async () => (await window.pv.getDB()).lines.length < beforeLines);
-        await new Promise(r => setTimeout(r, 250));
-      }
-      const before = await window.pv.getDB();
-      document.querySelector('#nav [data-view="trash"]').click();
-      await waitUntil(() => !!document.querySelector('#trashList [data-act="trash-empty"]'));
-      document.querySelector('#trashList [data-act="trash-empty"]').click();
-      await waitUntil(() => !document.getElementById('delMask').hidden);
-      const heading = document.getElementById('delHeading').textContent;
-      const disabledAtOpen = document.getElementById('delConfirmBtn').disabled;
+      })()`);
+      // 每条删除等弹窗关闭且卡片数确实少了一张（真实异步完成后的渲染事件）
+      await wait(`document.getElementById('delMask').hidden === true && document.querySelectorAll('#gallery .card').length === ${cardsBefore - 1}`, 8000);
+    }
+    const before = await js(`window.pv.getDB()`);
+    await js(`document.querySelector('#nav [data-view="trash"]').click()`);
+    await wait(`!!document.querySelector('#trashList [data-act="trash-empty"]')`, 4000);
+    await js(`document.querySelector('#trashList [data-act="trash-empty"]').click()`);
+    await wait(`!document.getElementById('delMask').hidden`, 3000);
+    const heading = await js(`document.getElementById('delHeading').textContent`);
+    const disabledAtOpen = await js(`document.getElementById('delConfirmBtn').disabled`);
+    await js(`(() => {
       const inp = document.getElementById('delConfirmInput');
       inp.value = '删除'; inp.dispatchEvent(new Event('input', { bubbles: true }));
       document.getElementById('delConfirmBtn').click();
-      await new Promise(r => setTimeout(r, 900));
+    })()`);
+    await wait(`document.getElementById('delMask').hidden === true && !!document.querySelector('#trashList .trash-empty')`, 10000);
+    const emptyRest = await js(`(async () => {
       const after = await window.pv.getDB();
       return {
-        heading, disabledAtOpen,
-        trashBefore: before.trash.length, linesBefore: before.lines.length,
         trashAfter: after.trash.length, linesAfter: after.lines.length,
         emptyState: !!document.querySelector('#trashList .trash-empty'),
         trashCount: document.getElementById('trashCount').textContent,
         toast: document.getElementById('toast').textContent
       };
     })()`);
+    const empty = { heading, disabledAtOpen, trashBefore: before.trash.length, linesBefore: before.lines.length, ...emptyRest };
     console.log('EMPTIED', JSON.stringify(empty));
 
     // 11) 最终磁盘校验

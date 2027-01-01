@@ -1,0 +1,444 @@
+{
+  "generatedAt": "2027-01-01T10:07:05.212Z",
+  "script": "tools/bench-startup.js",
+  "note": "本机基线；startupMs 为 Electron 进程启动到渲染层 pv:booted，visibleMs 为到 showMain 后两帧；内存为启动完成、首次可见帧后的瞬间值。取正式采样中位数。",
+  "options": {
+    "runs": 5,
+    "warmup": 1
+  },
+  "environment": {
+    "appVersion": "0.7.2",
+    "electron": "45.8.2",
+    "chrome": "156.0.8078.159",
+    "node": "24.24.0",
+    "platform": "win32",
+    "arch": "x64",
+    "cpu": "12th Gen Intel(R) Core(TM) i7-12700K",
+    "logicalCpus": 20,
+    "totalMemMB": 130813,
+    "mainWindowPid": 6516,
+    "ballWindowPid": 26352,
+    "readyTitle": "PromptVault 提示词库"
+  },
+  "summary": {
+    "startupMs": 2178.8,
+    "visibleMs": 2309.2,
+    "appReadyMs": 1482.8,
+    "domReadyMs": 1915.8,
+    "didFinishLoadMs": 1915.8,
+    "wallMs": 2402,
+    "totalWorkingSetMB": 626.3,
+    "mainRssMB": 192.5,
+    "mainWindowWorkingSetMB": 129.5,
+    "ballWindowWorkingSetMB": 90,
+    "rendererWorkingSetMB": 219.9
+  },
+  "runs": [
+    {
+      "ok": true,
+      "startupMs": 2204.2,
+      "visibleMs": 2309.2,
+      "appReadyMs": 1598.2,
+      "domReadyMs": 2083.2,
+      "didFinishLoadMs": 2083.2,
+      "memory": {
+        "totalWorkingSetMB": 526.8,
+        "processCount": 5,
+        "mainRssMB": 169.9,
+        "mainHeapUsedMB": 5.9,
+        "mainWindowWorkingSetMB": 124.4,
+        "ballWindowWorkingSetMB": 70.7,
+        "rendererWorkingSetMB": 195.1,
+        "processes": [
+          {
+            "pid": 43976,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 169.8,
+            "peakWorkingSetMB": 171.6,
+            "privateMB": 83.4,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49856,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 112.4,
+            "peakWorkingSetMB": 113.8,
+            "privateMB": 153.2,
+            "sharedMB": 0
+          },
+          {
+            "pid": 48460,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 49.5,
+            "peakWorkingSetMB": 50.4,
+            "privateMB": 11.6,
+            "sharedMB": 0
+          },
+          {
+            "pid": 26352,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 70.7,
+            "peakWorkingSetMB": 70.7,
+            "privateMB": 24.8,
+            "sharedMB": 0
+          },
+          {
+            "pid": 6516,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 124.4,
+            "peakWorkingSetMB": 126.3,
+            "privateMB": 49.8,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "wallMs": 2402
+    },
+    {
+      "ok": true,
+      "startupMs": 2395.8,
+      "visibleMs": 2513.8,
+      "appReadyMs": 1482.8,
+      "domReadyMs": 2228.8,
+      "didFinishLoadMs": 2228.8,
+      "memory": {
+        "totalWorkingSetMB": 525.7,
+        "processCount": 5,
+        "mainRssMB": 170.4,
+        "mainHeapUsedMB": 5.7,
+        "mainWindowWorkingSetMB": 120.3,
+        "ballWindowWorkingSetMB": 73.7,
+        "rendererWorkingSetMB": 194,
+        "processes": [
+          {
+            "pid": 47648,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 170.3,
+            "peakWorkingSetMB": 171.4,
+            "privateMB": 83.4,
+            "sharedMB": 0
+          },
+          {
+            "pid": 32992,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 111.9,
+            "peakWorkingSetMB": 114,
+            "privateMB": 154.6,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49156,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 49.5,
+            "peakWorkingSetMB": 49.9,
+            "privateMB": 12.5,
+            "sharedMB": 0
+          },
+          {
+            "pid": 47784,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 73.7,
+            "peakWorkingSetMB": 73.7,
+            "privateMB": 30.4,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49784,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 120.3,
+            "peakWorkingSetMB": 120.3,
+            "privateMB": 64,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "wallMs": 2605
+    },
+    {
+      "ok": true,
+      "startupMs": 2008.3,
+      "visibleMs": 2142.3,
+      "appReadyMs": 1458.3,
+      "domReadyMs": 1847.3,
+      "didFinishLoadMs": 1847.3,
+      "memory": {
+        "totalWorkingSetMB": 626.3,
+        "processCount": 5,
+        "mainRssMB": 192.5,
+        "mainHeapUsedMB": 5.7,
+        "mainWindowWorkingSetMB": 129.5,
+        "ballWindowWorkingSetMB": 90.6,
+        "rendererWorkingSetMB": 220.1,
+        "processes": [
+          {
+            "pid": 44716,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 192.5,
+            "peakWorkingSetMB": 192.5,
+            "privateMB": 83.7,
+            "sharedMB": 0
+          },
+          {
+            "pid": 40220,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 135,
+            "peakWorkingSetMB": 136.6,
+            "privateMB": 148,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49316,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 78.7,
+            "peakWorkingSetMB": 79.5,
+            "privateMB": 11.6,
+            "sharedMB": 0
+          },
+          {
+            "pid": 47816,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 90.6,
+            "peakWorkingSetMB": 90.6,
+            "privateMB": 25.8,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49556,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 129.5,
+            "peakWorkingSetMB": 140,
+            "privateMB": 54.6,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "wallMs": 2248
+    },
+    {
+      "ok": true,
+      "startupMs": 2178.8,
+      "visibleMs": 2367.8,
+      "appReadyMs": 1431.8,
+      "domReadyMs": 1915.8,
+      "didFinishLoadMs": 1915.8,
+      "memory": {
+        "totalWorkingSetMB": 648.3,
+        "processCount": 5,
+        "mainRssMB": 196.7,
+        "mainHeapUsedMB": 5.7,
+        "mainWindowWorkingSetMB": 139.7,
+        "ballWindowWorkingSetMB": 91.5,
+        "rendererWorkingSetMB": 231.2,
+        "processes": [
+          {
+            "pid": 13944,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 196.7,
+            "peakWorkingSetMB": 197.5,
+            "privateMB": 90.3,
+            "sharedMB": 0
+          },
+          {
+            "pid": 50432,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 139.5,
+            "peakWorkingSetMB": 140,
+            "privateMB": 152.1,
+            "sharedMB": 0
+          },
+          {
+            "pid": 49864,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 80.9,
+            "peakWorkingSetMB": 81.9,
+            "privateMB": 11.6,
+            "sharedMB": 0
+          },
+          {
+            "pid": 46544,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 91.5,
+            "peakWorkingSetMB": 91.5,
+            "privateMB": 24.8,
+            "sharedMB": 0
+          },
+          {
+            "pid": 48028,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 139.7,
+            "peakWorkingSetMB": 140.5,
+            "privateMB": 51.5,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "wallMs": 2475
+    },
+    {
+      "ok": true,
+      "startupMs": 2122.7,
+      "visibleMs": 2234.7,
+      "appReadyMs": 1571.7,
+      "domReadyMs": 1904.7,
+      "didFinishLoadMs": 1904.7,
+      "memory": {
+        "totalWorkingSetMB": 635.2,
+        "processCount": 5,
+        "mainRssMB": 194.4,
+        "mainHeapUsedMB": 5.7,
+        "mainWindowWorkingSetMB": 129.9,
+        "ballWindowWorkingSetMB": 90,
+        "rendererWorkingSetMB": 219.9,
+        "processes": [
+          {
+            "pid": 39388,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 194.4,
+            "peakWorkingSetMB": 194.9,
+            "privateMB": 83.6,
+            "sharedMB": 0
+          },
+          {
+            "pid": 38216,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 139.4,
+            "peakWorkingSetMB": 141.9,
+            "privateMB": 149.1,
+            "sharedMB": 0
+          },
+          {
+            "pid": 5820,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 81.5,
+            "peakWorkingSetMB": 81.5,
+            "privateMB": 11.8,
+            "sharedMB": 0
+          },
+          {
+            "pid": 48752,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 90,
+            "peakWorkingSetMB": 90,
+            "privateMB": 23.1,
+            "sharedMB": 0
+          },
+          {
+            "pid": 3828,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 129.9,
+            "peakWorkingSetMB": 141.2,
+            "privateMB": 55.6,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "wallMs": 2339
+    }
+  ],
+  "warmups": [
+    {
+      "ok": true,
+      "startupMs": 2450.5,
+      "visibleMs": 2565.5,
+      "appReadyMs": 1579.5,
+      "domReadyMs": 2339.5,
+      "didFinishLoadMs": 2339.5,
+      "memory": {
+        "totalWorkingSetMB": 529,
+        "processCount": 5,
+        "mainRssMB": 171.3,
+        "mainHeapUsedMB": 5.7,
+        "mainWindowWorkingSetMB": 124.5,
+        "ballWindowWorkingSetMB": 70.9,
+        "rendererWorkingSetMB": 195.4,
+        "processes": [
+          {
+            "pid": 48144,
+            "type": "Browser",
+            "serviceName": "",
+            "workingSetMB": 171.2,
+            "peakWorkingSetMB": 171.5,
+            "privateMB": 84.2,
+            "sharedMB": 0
+          },
+          {
+            "pid": 38424,
+            "type": "GPU",
+            "serviceName": "GPU",
+            "workingSetMB": 112.9,
+            "peakWorkingSetMB": 114.6,
+            "privateMB": 150.4,
+            "sharedMB": 0
+          },
+          {
+            "pid": 48500,
+            "type": "Utility",
+            "serviceName": "network.mojom.NetworkService",
+            "workingSetMB": 49.5,
+            "peakWorkingSetMB": 50.4,
+            "privateMB": 11.7,
+            "sharedMB": 0
+          },
+          {
+            "pid": 44584,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 70.9,
+            "peakWorkingSetMB": 70.9,
+            "privateMB": 24.8,
+            "sharedMB": 0
+          },
+          {
+            "pid": 50896,
+            "type": "Tab",
+            "serviceName": "",
+            "workingSetMB": 124.5,
+            "peakWorkingSetMB": 127.6,
+            "privateMB": 54.7,
+            "sharedMB": 0
+          }
+        ]
+      },
+      "info": {
+        "appVersion": "0.7.2",
+        "electron": "45.8.2",
+        "chrome": "156.0.8078.159",
+        "node": "24.24.0",
+        "platform": "win32",
+        "arch": "x64",
+        "cpu": "12th Gen Intel(R) Core(TM) i7-12700K",
+        "logicalCpus": 20,
+        "totalMemMB": 130813,
+        "mainWindowPid": 50896,
+        "ballWindowPid": 44584,
+        "readyTitle": "PromptVault 提示词库"
+      },
+      "wallMs": 2658
+    }
+  ]
+}

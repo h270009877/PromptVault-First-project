@@ -9,6 +9,7 @@
       卡片「同事共享」徽标、详情来源行、Esc 关闭
    D. 补充文件：5 个 → 8 格两行、8 个 → 12 格三行、删一个自动收回、51MB 放行、⤓ 下载（另存）按钮、✕ 删除所选文件按钮、文案 2048MB
    E. 备注：「来自草稿暂存捕获，待补成品图 / 参考图」 */
+const { readAppSource, readStoreSource } = require('./source-bundles');
 const { app } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -55,10 +56,10 @@ function writeColleagueBundle(name, sender, senderId, entries) {
 app.whenReady().then(async () => {
   try {
     // ---------- A. 静态检查 ----------
-    const srcApp = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8');
+    const srcApp = readAppSource();
     const srcHtml = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
-    const srcStore = fs.readFileSync(path.join(ROOT, 'src', 'store.js'), 'utf8');
+    const srcStore = readStoreSource();
     const srcMain = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
     const srcPre = fs.readFileSync(path.join(ROOT, 'src', 'preload.js'), 'utf8');
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
@@ -305,6 +306,9 @@ app.whenReady().then(async () => {
 
     // 面板按钮：立即发送（无改动）→ 立即收取（无新内容）→ 导出看板 → 打开共享文件夹（自检拦截）→ 改署名
     // 第一次点：刚转成素材包的「备注测试」是新的改动 → 发出 1 条；再点一次：没有新改动
+    // v0.7.2 测试稳定化：12:00 / 19:30 之后启动时，主进程会在启动 3 秒后补发一次定时上传（署名用默认
+    // Administrator），所以基线 myBundles 可能已有 2 条而不是 1 条。断言改为「相对点击前 +1」，不再依赖运行时刻。
+    const beforeSendBundles = (readCfg().myBundles || []).length;
     await js(`(() => { const t = document.getElementById('toast'); t.classList.remove('show', 'has-act'); t.textContent = ''; })()`);
     await js(`document.getElementById('teamSend').click()`);
     const tSend1 = await waitFor(`/已发送 1 条素材包/.test(document.getElementById('toast').textContent)`, 5000);
@@ -312,7 +316,7 @@ app.whenReady().then(async () => {
     await js(`(() => { const t = document.getElementById('toast'); t.classList.remove('show', 'has-act'); t.textContent = ''; })()`);
     await js(`document.getElementById('teamSend').click()`);
     const tSend2 = await waitFor(`/没有新改动需要发送/.test(document.getElementById('toast').textContent)`, 5000);
-    check('TEAM_SEND_BUTTON', !!tSend1 && !!tSend2 && Array.isArray(cfgAfterSend.myBundles) && cfgAfterSend.myBundles.length === 2
+    check('TEAM_SEND_BUTTON', !!tSend1 && !!tSend2 && Array.isArray(cfgAfterSend.myBundles) && cfgAfterSend.myBundles.length === beforeSendBundles + 1
       && cfgAfterSend.lastSendAt > 0, { toast1: tSend1, toast2: tSend2, bundles: (cfgAfterSend.myBundles || []).length });
 
     await js(`(() => { const t = document.getElementById('toast'); t.classList.remove('show', 'has-act'); t.textContent = ''; })()`);

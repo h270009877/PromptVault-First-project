@@ -6,11 +6,14 @@
    C. 图片池每行 8 格：放满第 8 张自动出现第二行 8 格空位；第 9 张仍两行；放满第 16 张自动出现第三行；第 17 张仍三行
    D. 附图池同样规则（第 1 张编辑图 + 参考图），角色文字正确
    E. 超过 8 张能存入 Inbox、编辑暂存回显、转为素材包后轮次槽位完整（17 张成品图 + 1 编辑图 + 16 参考图）且落盘不丢
-   F. 全程无控制台报错 */
+   F. 全程无控制台报错
+   v0.7.2 P2：本测试不再用固定 sleep 等状态。就绪/重载等产品事件或 webContents 事件，
+   DOM 状态变化由 MutationObserver 驱动，新增图片等真实异步结果满足即继续。 */
 const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { tempDir } = require('./_testdir');
+const { waitForMainWindow, waitForLoad, waitFor, waitForBoot, nextPaint } = require('./_e2e-events');
 
 const TEST_UD = tempDir('test-v041-ud');
 const SYNC = tempDir('test-v041-sync');
@@ -23,7 +26,6 @@ setTimeout(() => { console.log('TIMEOUT'); app.exit(2); }, 240000);
 
 const mainMod = require('../src/main.js');
 const OUT = path.join(__dirname, '..', 'preview');
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(name, cond, extra) {
   if (cond) { passed++; console.log('PASS', name, extra !== undefined ? JSON.stringify(extra) : ''); }
@@ -31,6 +33,7 @@ function check(name, cond, extra) {
 }
 fs.mkdirSync(OUT, { recursive: true });
 async function shoot(win, name) {
+  await nextPaint(win.webContents); // 等真实绘制帧，不再用固定延时等首帧/滚动完成
   const img = await win.webContents.capturePage();
   fs.writeFileSync(path.join(OUT, name), img.toPNG());
   console.log('shot', name, JSON.stringify(img.getSize()));
@@ -42,40 +45,34 @@ async function clipUnique() {
   clipSeq++;
   const img = nativeImage.createFromPath(SEED).resize({ width: 40 + clipSeq * 3, height: 52 + clipSeq * 3 });
   const buf = img.toPNG();
+  // ClipboardItem 的 write() 在剪贴板内容真正写入后 resolve，紧接着点击即可读到，无需固定 sleep。
   await clipboard.write([new ClipboardItem({ 'image/png': new Blob([buf], { type: 'image/png' }) })]);
-  await sleep(40);
 }
 
 app.whenReady().then(async () => {
   const consoleErrors = [];
   try {
-    await sleep(2200);
-    const mw = mainMod.getMainWin();
+    const mw = await waitForMainWindow(mainMod);
     if (!mw) { console.log('NO MAIN'); app.exit(1); return; }
+    const wc = mw.webContents;
     mw.webContents.on('console-message', (__ce) => {
       const level = !__ce ? 2 : (__ce.level === 'error' ? 3 : __ce.level === 'warning' ? 2 : __ce.level === 'info' ? 1 : (typeof __ce.level === 'number' ? __ce.level : 0));
       const message = __ce && __ce.message !== undefined ? __ce.message : '';
       if (level >= 2) consoleErrors.push(String(message));
     });
+    await waitForLoad(wc);
     mainMod.showMain();
-    await sleep(900);
+    await waitForBoot(wc); // 首屏已渲染、事件已绑定（boot 末尾发出的真实就绪信号）
     mw.setBounds({ x: 40, y: 30, width: 1440, height: 900 });
-    await sleep(1100);
+    await nextPaint(wc);
     const js = (code) => mw.webContents.executeJavaScript(code, true);
-    const waitFor = async (expr, ms = 6000) => {
-      const t0 = Date.now();
-      while (Date.now() - t0 < ms) {
-        if (await js(`(() => { try { return !!(${expr}); } catch (e) { return false; } })()`)) return true;
-        await sleep(80);
-      }
-      return false;
-    };
+    // 事件驱动等待：满足即返回 true；timeoutMs 只是失败兜底，绝不在成功路径上等固定时间。
+    const wait = (expr, ms = 6000) => waitFor(wc, expr, ms);
     const clearToast = () => js(`(() => { const t = document.getElementById('toast'); t.classList.remove('show', 'has-act'); t.textContent = ''; return true; })()`);
 
     /* ================= A. 快速捕获只能点右上角 ✕ 关闭 ================= */
     await js(`document.getElementById('btnCapture').click()`);
-    await waitFor(`!document.getElementById('captureMask').hidden`);
-    await sleep(250);
+    await wait(`!document.getElementById('captureMask').hidden && document.querySelectorAll('#capOutPool .pool-slot').length === 8`);
     const closeUi = JSON.parse(await js(`JSON.stringify((() => {
       const m = document.getElementById('captureMask');
       const cls = m.querySelectorAll('[data-close="captureMask"]');
@@ -94,7 +91,8 @@ app.whenReady().then(async () => {
     await js(`document.getElementById('capPos').value = '抖动时内容不能丢 · 测试文本'`);
     await clearToast();
     await js(`(() => { const m = document.getElementById('captureMask'); m.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); })()`);
-    await sleep(120);
+    // 抖动的 class 与 toast 文本由同一个同步事件处理加入 → 观察到它们出现即条件满足
+    await wait(`(() => { const m = document.getElementById('captureMask'); const cm = m.querySelector('.capture-modal'); return !m.hidden && cm.classList.contains('shake') && /请点右上角 ✕/.test(document.getElementById('toast').textContent); })()`, 3000);
     const shake = JSON.parse(await js(`JSON.stringify((() => {
       const m = document.getElementById('captureMask');
       const cm = m.querySelector('.capture-modal');
@@ -111,41 +109,39 @@ app.whenReady().then(async () => {
     check('CAP_OUTSIDE_CLICK_SHAKES_WITH_WARNING', shake.shake && shake.anim === 'pvCapShake' && /请点右上角 ✕/.test(shake.toast), { anim: shake.anim, toast: shake.toast });
     check('CAP_CONTENT_KEPT_AFTER_SHAKE', shake.pos === '抖动时内容不能丢 · 测试文本', shake.pos);
     await shoot(mw, 'v0.4.1-01-capture-shake.png');
-    await sleep(700);
+    // 抖动类由产品定时器移除；观察 class 消失（MutationObserver），代替固定 sleep(700) 猜动画时长
+    await wait(`!document.querySelector('#captureMask .capture-modal').classList.contains('shake')`, 3000);
     const shakeGone = await js(`document.querySelector('#captureMask .capture-modal').classList.contains('shake')`);
     check('CAP_SHAKE_CLASS_CLEARS', shakeGone === false, shakeGone);
 
     // Esc：同样不关闭，抖动警告
     await clearToast();
     await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
-    await sleep(100);
+    await wait(`(() => { const m = document.getElementById('captureMask'); const cm = m.querySelector('.capture-modal'); return !m.hidden && cm.classList.contains('shake') && /请点右上角 ✕/.test(document.getElementById('toast').textContent); })()`, 3000);
     const escState = JSON.parse(await js(`JSON.stringify((() => {
       const m = document.getElementById('captureMask');
       const cm = m.querySelector('.capture-modal');
       return { open: !m.hidden, shake: cm.classList.contains('shake'), toast: document.getElementById('toast').textContent };
     })())`));
     check('CAP_ESC_NO_CLOSE_AND_SHAKES', escState.open && escState.shake && /请点右上角 ✕/.test(escState.toast), escState);
-    await sleep(650);
+    await wait(`!document.querySelector('#captureMask .capture-modal').classList.contains('shake')`, 3000);
 
     // 点右上角 ✕：正常关闭
     await js(`document.querySelector('#captureMask .modal-x').click()`);
-    await sleep(300);
+    await wait(`document.getElementById('captureMask').hidden === true`, 3000);
     const capClosed = await js(`document.getElementById('captureMask').hidden`);
     check('CAP_X_CLOSES', capClosed === true, capClosed);
 
     // B. 其它弹窗仍可点遮罩关闭
     await js(`document.getElementById('btnSettings').click()`);
-    const settingsOpened = await waitFor(`!document.getElementById('settingsMask').hidden`);
-    await sleep(200);
+    const settingsOpened = await wait(`!document.getElementById('settingsMask').hidden`, 3000);
     await js(`(() => { const m = document.getElementById('settingsMask'); m.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); })()`);
-    await sleep(300);
-    const settingsClosed = await js(`document.getElementById('settingsMask').hidden`);
+    const settingsClosed = await wait(`document.getElementById('settingsMask').hidden === true`, 3000);
     check('OTHER_MODAL_MASK_CLICK_STILL_CLOSES', settingsOpened && settingsClosed === true, { opened: settingsOpened, closed: settingsClosed });
 
     /* ================= C. 图片池：每行 8 格，填满自动加一行 ================= */
     await js(`document.getElementById('btnCapture').click()`);
-    await waitFor(`!document.getElementById('captureMask').hidden`);
-    await sleep(250);
+    await wait(`!document.getElementById('captureMask').hidden && document.querySelectorAll('#capOutPool .pool-slot').length === 8 && document.querySelectorAll('#capPool .pool-slot').length === 8`, 3000);
     const init = JSON.parse(await js(`JSON.stringify((() => {
       const q = (s) => document.querySelectorAll(s).length;
       return {
@@ -160,13 +156,13 @@ app.whenReady().then(async () => {
 
     const poolState = (sel) => js(`JSON.stringify((() => {
       const slots = Array.from(document.querySelectorAll('${sel} .pool-slot'));
-      // 鼠标恰好停在某个空格上时 :hover 会让它 translateY(-1px) 上移 1px：按 2px 容差归行，
-      // 避免把同一行的 8 格拆成 7 + 1（全量并行跑时窗口位置不同会偶发）
-      const tops = slots.map(e => Math.round(e.getBoundingClientRect().top)).sort((a, b) => a - b);
+      // 归行读布局盒子事实 offsetTop（相对 offsetParent），不是变换后的 getBoundingClientRect。
+      // :hover 的 translateY(-1px) 只影响后者；这里精确相等，不做 2px 容差，避免掩盖真实错行。
+      const tops = slots.map(e => e.offsetTop).sort((a, b) => a - b);
       const rowGrp = [];
       tops.forEach((t) => {
         const last = rowGrp[rowGrp.length - 1];
-        if (last && Math.abs(last.top - t) <= 2) last.n++;
+        if (last && last.top === t) last.n++;
         else rowGrp.push({ top: t, n: 1 });
       });
       const rows = rowGrp.map(g => g.n);
@@ -179,67 +175,76 @@ app.whenReady().then(async () => {
         roleTags: Array.from(document.querySelectorAll('${sel} .pool-slot.filled .pool-role-tag')).map(e => e.textContent.trim()),
       };
     })())`);
+    // 粘贴入库是真实异步操作：等 filled 数由 N 变成 N+1 的 DOM 事件，而不是先等固定时间再读。
     const addImg = async (kind) => {
       const sel = kind === 'out' ? '#capOutPool' : '#capPool';
       const btn = kind === 'out' ? '#capOutClip' : '#capClip';
       const before = await js(`document.querySelectorAll('${sel} .pool-slot.filled').length`);
       await clipUnique();
       await js(`document.getElementById('${btn.slice(1)}').click()`);
-      return waitFor(`document.querySelectorAll('${sel} .pool-slot.filled').length === ${before + 1}`, 6000);
+      return wait(`document.querySelectorAll('${sel} .pool-slot.filled').length === ${before + 1}`, 6000);
     };
+
+    // toast 是瞬时提示，团队同步完成后弹出的上传提示可能紧接着覆盖它（真实后台行为，不能改产品去迁就测试）。
+    // 在页面内用 MutationObserver 记录出现过的每条 toast 文本，断言针对“确实出现过”的事件，而不是当前一刻恰好还显示着它。
+    await js(`(() => {
+      window.__pvToastLog = [];
+      const t = document.getElementById('toast');
+      const keep = () => {
+        const s = String(t.textContent || '').trim();
+        if (s && window.__pvToastLog[window.__pvToastLog.length - 1] !== s) window.__pvToastLog.push(s);
+      };
+      keep();
+      window.__pvToastObserver = new MutationObserver(keep);
+      window.__pvToastObserver.observe(t, { childList: true, subtree: true, characterData: true });
+      return true;
+    })()`);
 
     // 成品图池：填满第一行 8 张 → 自动出现第二行 8 格
     let allOk = true;
     for (let i = 0; i < 8; i++) { if (!(await addImg('out'))) { allOk = false; break; } }
-    await sleep(250);
+    if (allOk) await wait(`document.querySelectorAll('#capOutPool .pool-slot').length === 16 && document.querySelectorAll('#capOutPool .pool-slot.empty').length === 8`, 3000);
     const out8 = JSON.parse(await poolState('#capOutPool'));
-    const out8Toast = await js(`document.getElementById('toast').textContent`);
+    const toastLog = JSON.parse(await js(`JSON.stringify(window.__pvToastLog || [])`));
+    const out8Toast = toastLog.find((s) => /自动新增一行 8 格/.test(s)) || toastLog[toastLog.length - 1] || '';
     check('OUT_FILL_8_VIA_CLIPBOARD', allOk && out8.filled === 8, { ok: allOk, filled: out8.filled });
     check('OUT_ROW2_APPEARS_AFTER_8', out8.total === 16 && out8.empty === 8 && out8.rowCount === 2 && out8.rows.every((n) => n === 8), out8);
     check('OUT_ROW2_EMPTY_SLOTS_ARE_OUT', /成品图/.test(out8.lastEmptyRole) && out8.roleTags.every((t) => t === '成品图'), { lastEmptyRole: out8.lastEmptyRole, roles: out8.roleTags.slice(0, 3) });
-    check('OUT_TOAST_SAYS_ROW_ADDED', /自动新增一行 8 格/.test(out8Toast), out8Toast);
+    check('OUT_TOAST_SAYS_ROW_ADDED', /自动新增一行 8 格/.test(out8Toast), { matched: out8Toast, recent: toastLog.slice(-5) });
     await js(`document.getElementById('capOutFld').scrollIntoView({ block: 'start' })`);
-    await sleep(250);
-    await shoot(mw, 'v0.4.1-02-pool-out-2rows.png');
+    await shoot(mw, 'v0.4.1-02-pool-out-2rows.png'); // shoot 内等两次 rAF，滚动后的绘制帧就绪再截图
 
     // 第 9 张：仍是两行
     await addImg('out');
-    await sleep(200);
     const out9 = JSON.parse(await poolState('#capOutPool'));
     check('OUT_STAYS_2_ROWS_AT_9', out9.total === 16 && out9.filled === 9 && out9.rowCount === 2, { total: out9.total, filled: out9.filled, rows: out9.rows });
 
     // 再加到 16 张：自动出现第三行；第 17 张仍三行
     for (let i = 0; i < 7; i++) await addImg('out');
-    await sleep(250);
     const out16 = JSON.parse(await poolState('#capOutPool'));
     check('OUT_ROW3_APPEARS_AFTER_16', out16.total === 24 && out16.filled === 16 && out16.empty === 8 && out16.rowCount === 3 && out16.rows.every((n) => n === 8), out16);
     await addImg('out');
-    await sleep(200);
     const out17 = JSON.parse(await poolState('#capOutPool'));
     check('OUT_STAYS_3_ROWS_AT_17', out17.total === 24 && out17.filled === 17 && out17.rowCount === 3, { total: out17.total, filled: out17.filled, rows: out17.rows });
 
     // 附图池：填满 8 张 → 第二行；第 9 张仍两行；填满 16 张 → 第三行；第 17 张仍三行
     let refOk = true;
     for (let i = 0; i < 8; i++) { if (!(await addImg('ref'))) { refOk = false; break; } }
-    await sleep(250);
+    if (refOk) await wait(`document.querySelectorAll('#capPool .pool-slot').length === 16 && document.querySelectorAll('#capPool .pool-slot.filled').length === 8`, 3000);
     const ref8 = JSON.parse(await poolState('#capPool'));
     check('REF_ROW2_APPEARS_AFTER_8', refOk && ref8.total === 16 && ref8.filled === 8 && ref8.empty === 8 && ref8.rowCount === 2 && ref8.rows.every((n) => n === 8), ref8);
     check('REF_ROLES_EDIT_FIRST_THEN_REFS', ref8.roleTags[0] === '编辑图' && ref8.roleTags.slice(1).every((t) => t === '参考图'), ref8.roleTags);
     check('REF_ROW2_EMPTY_SLOTS_ARE_REF', /参考图/.test(ref8.lastEmptyRole), ref8.lastEmptyRole);
     await addImg('ref');
-    await sleep(200);
     const ref9 = JSON.parse(await poolState('#capPool'));
     check('REF_STAYS_2_ROWS_AT_9', ref9.total === 16 && ref9.filled === 9 && ref9.rowCount === 2, { total: ref9.total, filled: ref9.filled, rows: ref9.rows });
     for (let i = 0; i < 7; i++) await addImg('ref');
-    await sleep(250);
     const ref16 = JSON.parse(await poolState('#capPool'));
     check('REF_ROW3_APPEARS_AFTER_16', ref16.total === 24 && ref16.filled === 16 && ref16.empty === 8 && ref16.rowCount === 3 && ref16.rows.every((n) => n === 8), ref16);
     await addImg('ref');
-    await sleep(200);
     const ref17 = JSON.parse(await poolState('#capPool'));
     check('REF_STAYS_3_ROWS_AT_17', ref17.total === 24 && ref17.filled === 17 && ref17.rowCount === 3, { total: ref17.total, filled: ref17.filled, rows: ref17.rows });
     await js(`document.getElementById('capRefFld').scrollIntoView({ block: 'start' })`);
-    await sleep(250);
     await shoot(mw, 'v0.4.1-03-pool-ref-3rows.png');
 
     /* ================= E. 超过 8 张的保存 / 回显 / 转素材包 / 落盘 ================= */
@@ -248,10 +253,10 @@ app.whenReady().then(async () => {
       document.getElementById('capPos').value = '不锈钢电水壶 暖光厨房 商品主图，画面干净通透';
       document.getElementById('capNeg').value = '水印，文字';
     })()`);
-    await sleep(150);
     await js(`document.getElementById('capSave').click()`);
-    await waitFor(`document.getElementById('captureMask').hidden`, 5000);
-    await sleep(500);
+    // 保存是异步 IPC：等弹窗隐藏（保存完成后的同步收尾）且收件箱出现该条目的编辑按钮
+    await wait(`document.getElementById('captureMask').hidden === true`, 8000);
+    await wait(`!!document.querySelector('#inboxList .inbox-item [data-act="edit"]')`, 4000);
     const saved = JSON.parse(await js(`(async () => {
       const d = await window.pv.getDB();
       const it = (d.inbox || []).find(x => x.title === 'v0.4.1 图片池扩容测试');
@@ -267,8 +272,7 @@ app.whenReady().then(async () => {
 
     // 编辑暂存回显：仍是 24 格 / 17 张，两个池都对
     await js(`document.querySelector('#inboxList [data-act="edit"]').click()`);
-    await waitFor(`!document.getElementById('captureMask').hidden`);
-    await sleep(300);
+    await wait(`(() => { const m = document.getElementById('captureMask'); return !m.hidden && document.getElementById('capModalTitle').textContent === '编辑暂存' && document.querySelectorAll('#capOutPool .pool-slot.filled').length === 17 && document.querySelectorAll('#capPool .pool-slot.filled').length === 17; })()`, 4000);
     const reopen = JSON.parse(await js(`JSON.stringify((() => {
       const q = (s) => document.querySelectorAll(s).length;
       return {
@@ -280,11 +284,12 @@ app.whenReady().then(async () => {
     })())`));
     check('INBOX_EDIT_REOPEN_KEEPS_2_POOLS_3_ROWS', reopen.title === '编辑暂存' && reopen.outSlots === 24 && reopen.outFilled === 17 && reopen.refSlots === 24 && reopen.refFilled === 17, reopen);
     await js(`document.querySelector('#captureMask .modal-x').click()`);
-    await sleep(300);
+    await wait(`document.getElementById('captureMask').hidden === true`, 3000);
 
     // 转为素材包：槽位完整保留（17 成品图 + 16 参考图 + 1 编辑图）
     await js(`document.querySelector('#inboxList [data-act="promote"]').click()`);
-    await sleep(1100);
+    // 转正是异步 IPC：等素材库卡片渲染并选中这条新主线，再读 DB/磁盘，不再固定 sleep(1100)
+    await wait(`(() => { const cur = document.querySelector('#gallery .card.selected .card-title'); return !document.getElementById('gallery').hidden && !!cur && cur.textContent.trim() === 'v0.4.1 图片池扩容测试'; })()`, 12000);
     const promoted = JSON.parse(await js(`(async () => {
       const d = await window.pv.getDB();
       const line = (d.lines || []).find(l => l.title === 'v0.4.1 图片池扩容测试');

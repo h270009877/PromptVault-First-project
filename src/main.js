@@ -7,6 +7,8 @@ const crypto = require('crypto');
 const { fileURLToPath } = require('url');
 const store = require('./store');
 const datadir = require('./datadir');
+const { createDiagnostics, errorFields } = require('./diagnostics');
+const { createHandleGuard } = require('./handle-guard');
 // v0.3.11：当前是否由自检脚本（electron tools/test-xxx.js）启动；用于给渲染层传 --pv-selftest 标记
 const SELF_TEST = !app.isPackaged && /\.(?:c|m)?js$/i.test(process.argv[1] || '');
 
@@ -78,7 +80,19 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
 
 app.setAppUserModelId('com.promptvault.desktop');
-app.isQuitting = false;
+/** Electron 的 App 类型没有退出标记位；挂在同一个 app 实例上，所有生命周期回调共享。 */
+const appLifecycle = /** @type {Electron.App & { isQuitting?: boolean }} */ (app);
+/* v0.7.2 可观测性：异常/崩溃/自动恢复只写本机 logs/diagnostics，不上报网络；失败绝不影响主流程。 */
+const diagnostics = createDiagnostics({
+  dir: path.join(app.getPath('userData'), 'logs', 'diagnostics'),
+  appVersion: APP_VERSION,
+});
+diagnostics.init();
+// v0.7.2 稳定性补丁：部分机器的输入法注入会持续泄漏自身 Process/Token 句柄；仅清理已核实且超过老化期的泄漏句柄。
+const handleGuard = createHandleGuard({
+  onEvent: (event, details) => diagnostics.record(event, details || {}),
+});
+appLifecycle.isQuitting = false;
 
 // 内嵌「提示词拆解」页面的本地专属协议：固定来源（草稿 localStorage 持久）、不开端口、不联网。
 // registerSchemesAsPrivileged 必须在 app ready 之前调用。
@@ -189,11 +203,34 @@ let hideFallback = null;
 let badgeTimer = null;
 let mainReady = false;
 let shareWins = new Set();
+const rendererReloadAt = new Map();
+const RENDERER_RECOVERY_WINDOW_MS = 30000;
 // 只信任主窗口 / 悬浮球这两个自有页面发来的敏感信令（拦截被注入页面或其它窗口冒名调用）
 const fromMain = (e) => !!(mainWin && !mainWin.isDestroyed() && e && e.sender === mainWin.webContents);
 const fromBall = (e) => !!(ballWin && !ballWin.isDestroyed() && e && e.sender === ballWin.webContents);
+const contentsLabel = (wc) => {
+  if (mainWin && !mainWin.isDestroyed() && mainWin.webContents === wc) return 'main';
+  if (ballWin && !ballWin.isDestroyed() && ballWin.webContents === wc) return 'ball';
+  if (helpWin && !helpWin.isDestroyed() && helpWin.webContents === wc) return 'help';
+  if (shareWins && shareWins.has(wc)) return 'share';
+  return 'other';
+};
 
-process.on('unhandledRejection', (err) => { console.error('[pv] unhandledRejection', err); });
+process.on('unhandledRejection', (err) => {
+  diagnostics.record('unhandled-rejection', { error: errorFields(err) });
+  console.error('[pv] unhandledRejection', err);
+});
+process.on('uncaughtExceptionMonitor', (err, origin) => {
+  diagnostics.record('uncaught-exception', { origin, error: errorFields(err) });
+});
+app.on('child-process-gone', (_event, details) => {
+  diagnostics.record('child-process-gone', {
+    processType: String((details && details.type) || ''),
+    reason: String((details && details.reason) || ''),
+    exitCode: Number(details && details.exitCode),
+    serviceName: String((details && details.serviceName) || ''),
+  });
+});
 
 // ---------- 悬浮球位置持久化 ----------
 const cfgPath = () => path.join(app.getPath('userData'), 'ball-pos.json');
@@ -354,8 +391,8 @@ function createMain() {
     // v0.5.1：关闭主窗口（右上角 ✕ / Alt+F4 / 任务栏关闭）一律彻底退出：
     // 不再缩到托盘，后台同步定时器、剪贴板监听、悬浮球、托盘图标随 app.quit() 一起清理。
     // 仅「收起到悬浮球」（— 按钮 / Esc / 托盘切换）走 win:hide 保持后台常驻。
-    if (app.isQuitting) return;
-    app.isQuitting = true;
+    if (appLifecycle.isQuitting) return;
+    appLifecycle.isQuitting = true;
     // 不能在 close 回调里同步再调 app.quit()（会与本次关闭流程重入而退不掉）；
     // 放下一轮事件循环再走完整退出链路。
     setImmediate(() => { try { app.quit(); } catch (_) {} });
@@ -503,7 +540,7 @@ ipcMain.on('ball:drag-end', (e) => {
 ipcMain.on('win:hide', (e) => { if (!fromMain(e)) return; log('ipc win:hide'); hideMain(false); });
 ipcMain.on('win:quit', (e) => {
   if (!fromMain(e)) return;
-  app.isQuitting = true;
+  appLifecycle.isQuitting = true;
   app.quit();
 });
 // Electron 45：clipboard.writeText() 返回 Promise，必须 await，否则写入失败会被吞掉、还可能在写完前就回复成功
@@ -532,6 +569,7 @@ let collectPollBusy = false;
 async function readCollectClipboard() {
   let imagePng = null;
   let text = '';
+  const legacyClipboard = /** @type {any} */ (clipboard); // 旧版 Electron 兼容分支的 readImage（Electron 45 类型里已删除）
   try { text = String((await clipboard.readText()) || ''); } catch (_) { text = ''; }
   try {
     if (typeof clipboard.read === 'function') {
@@ -542,20 +580,21 @@ async function readCollectClipboard() {
         if (!mime) continue;
         const blob = await it.getType(mime);
         if (!blob) continue;
+        const imageBlob = /** @type {Blob} */ (blob); // image/* 一定是 Blob；ClipboardBookmark 只用于文件书签类型
         if (/^image\/png$/i.test(mime)) {
-          const buf = Buffer.from(await blob.arrayBuffer());
+          const buf = Buffer.from(await imageBlob.arrayBuffer());
           if (buf.length) { imagePng = buf; break; }
         } else {
-          const img = nativeImage.createFromBuffer(Buffer.from(await blob.arrayBuffer()));
+          const img = nativeImage.createFromBuffer(Buffer.from(await imageBlob.arrayBuffer()));
           if (img && !img.isEmpty()) {
             const png = img.toPNG();
             if (png && png.length) { imagePng = png; break; }
           }
         }
       }
-    } else if (typeof clipboard.readImage === 'function') {
+    } else if (typeof legacyClipboard.readImage === 'function') {
       // 旧版 Electron 兜底（当前 Electron 45 已移除 readImage）
-      const img = clipboard.readImage();
+      const img = legacyClipboard.readImage();
       if (img && !img.isEmpty()) {
         const png = img.toPNG();
         if (png && png.length) imagePng = png;
@@ -648,7 +687,12 @@ const CHANGE_CHANNELS = new Set([
   'trash:restore', 'trash:purge', 'trash:empty',
   'asset:pick', 'asset:clip', 'collect:saveImages', 'extra:import', 'extra:gc', 'share:create', 'sync:scan',
 ]);
-const pvErr = (message, code) => { const e = new Error(message); e.pvCode = code; return e; };
+const pvErr = (message, code) => {
+  /** @type {Error & { pvCode?: any }} */
+  const e = new Error(message);
+  e.pvCode = code;
+  return e;
+};
 
 function handle(channel, fn, fallback) {
   ipcMain.handle(channel, async (e, ...args) => {
@@ -670,6 +714,7 @@ function handle(channel, fn, fallback) {
       if (channel === 'line:vars' && st && !st.ok) throw pvErr(st.error || '保存失败，改动尚未写入磁盘', 'persist');
       return result;
     } catch (err) {
+      diagnostics.record('ipc-failed', { channel: String(channel || ''), error: errorFields(err) });
       console.error('[pv] IPC failed:', channel, err && err.stack ? err.stack : err);
       if (err && err.pvCode) {
         return { __pvError: String(err.message || '操作失败'), pvCode: String(err.pvCode) };
@@ -1375,6 +1420,7 @@ handle('sync:exportBoard', async () => {
 
 // ---------- 托盘（直接用打包图标，不再依赖截图异步回调，启动更快也更可靠） ----------
 // v0.6.2：菜单模板抽成函数，托盘与自检共用；新增「关于 PromptVault（开发者：jimmy-白石）」
+/** @returns {Electron.MenuItemConstructorOptions[]} */
 function trayMenuTemplate() {
   return [
     { label: '打开提示词库', click: () => showMain() },
@@ -1400,7 +1446,7 @@ function trayMenuTemplate() {
     {
       label: '退出 PromptVault',
       click: () => {
-        app.isQuitting = true;
+        appLifecycle.isQuitting = true;
         app.quit();
       },
     },
@@ -1431,11 +1477,51 @@ app.on('web-contents-created', (_e, contents) => {
   contents.on('will-navigate', guard);
   contents.on('will-redirect', guard);
   contents.on('will-attach-webview', (ev) => ev.preventDefault());
+  // v0.7.2：渲染进程异常退出/无响应/主文档加载失败写入本机诊断日志。
+  contents.on('render-process-gone', (_event, details) => {
+    const reason = String((details && details.reason) || 'unknown');
+    const exitCode = Number((details && details.exitCode) || 0);
+    const windowLabel = contentsLabel(contents);
+    diagnostics.record('render-process-gone', { window: windowLabel, reason, exitCode });
+    if (reason === 'clean-exit' || contents.isDestroyed()) return;
+    // 自动恢复渲染进程；同一 webContents 30 秒内只恢复一次，避免页面自身崩溃时无限重载。
+    const now = Date.now();
+    const last = rendererReloadAt.get(contents.id) || 0;
+    if (now - last < RENDERER_RECOVERY_WINDOW_MS) {
+      diagnostics.record('renderer-recovery-suppressed', { window: windowLabel, reason });
+      return;
+    }
+    rendererReloadAt.set(contents.id, now);
+    try {
+      diagnostics.record('renderer-reload-scheduled', { window: windowLabel, reason });
+      contents.reload();
+    } catch (err) {
+      diagnostics.record('renderer-reload-failed', { window: windowLabel, error: errorFields(err) });
+    }
+  });
+  contents.on('unresponsive', () => diagnostics.record('renderer-unresponsive', { window: contentsLabel(contents) }));
+  contents.on('responsive', () => diagnostics.record('renderer-responsive', { window: contentsLabel(contents) }));
+  contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame) return;
+    diagnostics.record('did-fail-load', {
+      window: contentsLabel(contents),
+      errorCode: Number(errorCode),
+      errorDescription: String(errorDescription || ''),
+      url: String(validatedURL || '').slice(0, 300),
+    });
+  });
 });
 
 // ---------- 应用生命周期 ----------
 app.whenReady().then(async () => {
   if (!gotLock) return;
+  diagnostics.record('app-start', {
+    version: APP_VERSION,
+    packaged: !!app.isPackaged,
+    electron: process.versions.electron,
+    platform: process.platform,
+    arch: process.arch,
+  });
   // 安全加固（v0.3.2）：本应用只用本地文件与剪贴板，不需要摄像头 / 麦克风 / 通知 / 地理位置等任何浏览器权限；
   // 统一拒绝，避免渲染层被注入后借用系统权限。
   try {
@@ -1448,11 +1534,13 @@ app.whenReady().then(async () => {
   try {
     registerSplitterProtocol();
   } catch (e) {
+    diagnostics.record('splitter-protocol-init-failed', { error: errorFields(e) });
     console.error('[pv] splitter protocol init failed', e);
   }
   try {
     store.init();
   } catch (e) {
+    diagnostics.record('store-init-failed', { error: errorFields(e) });
     console.error('[pv] store init failed', e);
   }
   // v0.2.26：启动时检测共享位置能不能访问；能访问继续启动，不能访问只记日志并忽略这个错误
@@ -1464,7 +1552,11 @@ app.whenReady().then(async () => {
   createBall();
   createMain();
   buildTray();
-  try { startSyncLoop(); } catch (e) { console.error('[pv] sync loop start failed', e && e.message); }
+  try { startSyncLoop(); } catch (e) {
+    diagnostics.record('sync-loop-start-failed', { error: errorFields(e) });
+    console.error('[pv] sync loop start failed', e && e.message);
+  }
+  try { handleGuard.start(); } catch (_) {}
 
   try {
     globalShortcut.register('CommandOrControl+Alt+Space', () => toggleMain());
@@ -1474,6 +1566,7 @@ app.whenReady().then(async () => {
   screen.on('display-metrics-changed', () => { if (!drag) snapBall(); });
 }).catch((err) => {
   // v0.2.24：启动链路任何异常都留下日志，不再静默变成「无窗口」的未处理 Promise 拒绝
+  diagnostics.record('app-startup-failed', { error: errorFields(err) });
   console.error('[pv] app startup failed', err);
 });
 
@@ -1484,7 +1577,8 @@ app.on('second-instance', () => {
 });
 
 app.on('before-quit', () => {
-  app.isQuitting = true;
+  appLifecycle.isQuitting = true;
+  try { handleGuard.stop(); } catch (_) {}
   stopCollectWatch();
   stopDragTimer();
   drag = null;
@@ -1514,7 +1608,7 @@ app.on('activate', () => {
 });
 
 // 供自检脚本（tools/shot.js）获取窗口引用
-if (module.parent) {
+if ((/** @type {any} */ (module)).parent) {
   module.exports = {
     getMainWin: () => mainWin, getBallWin: () => ballWin, getHelpWin: () => helpWin, showMain, hideMain,
     // v0.6.2：开发者信息自检——关于弹窗内容、托盘菜单模板与「关于」入口
@@ -1529,5 +1623,6 @@ if (module.parent) {
     // v0.7.1：补充文件「全部下载」的落盘逻辑（重名自动加 (2)），直接给自检调用
     uniqueSavePath,
     saveExtrasInto,
+    getDiagnostics: () => diagnostics,
   };
 }

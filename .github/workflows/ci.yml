@@ -30,8 +30,49 @@ jobs:
       - name: 代码静态检查（ESLint）
         run: npm run lint
 
+      - name: TypeScript 静态类型门禁（checkJs / JSDoc）
+        run: npm run typecheck
+
       - name: 纯 Node 单元测试
         run: npm run test:unit
 
+      - name: 诊断日志轮转 / 脱敏纯 Node 单测
+        run: npm run test:diagnostics
+
       - name: 测试脚本语法检查
         run: npm run lint:tools
+
+      - name: 校验 SBOM 与锁文件一致
+        run: npm run sbom:check
+
+  e2e-smoke:
+    name: Electron E2E 全量 + 覆盖率门禁
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖（完整安装，Electron 需要下载二进制）
+        run: npm ci
+
+      - name: Electron 全量 E2E 与覆盖率门禁（总行覆盖率 ≥ 85%）
+        run: node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85
+
+      - name: 上传覆盖率报告（HTML / lcov / json）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-coverage-${{ github.run_id }}
+          path: coverage/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Electron 稳定性冒烟（渲染进程崩溃自动恢复 + 本地诊断日志）
+        run: npm run test:resilience

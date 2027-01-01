@@ -943,6 +943,7 @@
 <script src="keywords.js"></script>
 <script src="search-core.js"></script>
 <script src="collect-core.js"></script>
-<script src="app.js"></script>
+<!-- 主界面逻辑已拆为原生 ES Module（src/renderer/app/*.js），无需打包器；模块脚本自然延迟到 DOM 就绪后执行 -->
+<script type="module" src="app.js"></script>
 </body>
 </html>
