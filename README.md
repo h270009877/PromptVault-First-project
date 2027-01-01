@@ -29,8 +29,9 @@ PromptVault 把一个「主线」每次出图迭代存成一个**轮次（素材
 - **文字补充多文本框 + 全部下载（v0.7.1）**：编辑轮次 / 快速捕获弹窗「文字补充」右侧「＋ 添加补充」可在第一个文本框后面继续加文本框（可加多个，第 2 个起可「✕ 删除」），多个框之间空一行保存与显示；「补充文件」标题右侧「⤓ 全部下载」选一个文件夹即可一次存下全部补充文件（重名自动加 (2)，不删库里副本）。
 - **偏好设置三合一（v0.8.2）**：参数设置、快捷键速查、团队协作合成一个「偏好设置」窗口，左侧三个分类标签、右侧只显示当前面板；顶栏设置 / `?` / 底栏团队分别直达对应分类，支持鼠标与方向键 / Home / End 切换，右上角 ✕、完成与 Esc 关闭整个窗口。原有三项行间距、团队共享文件夹配置、快捷键表和团队收发的控件、快捷键与数据全部保留。三项行间距默认仍为 10px，旧本机记忆的兼容迁移不变；团队自动同步仍与底栏开关联动。
 - **只允许一个实例（v0.8.2）**：单实例锁从各自的 `PromptVault-data` 提升为所有安装位置共用的系统临时锁目录；开发目录、不同解压副本与便携版重复启动时只保留第一个实例，后来的进程唤醒原主窗口后退出。自检使用独立临时数据，可并行运行；v0.8.2 之前的旧版本没有接入共用锁，更新后请统一用新快捷方式。
+- **手动检查更新（v0.8.3）**：在「偏好设置 → 参数设置」脚注点「检查更新」，才会只读查询项目的 GitHub 正式版；有新版本时再点一次由默认浏览器打开发布页。不静默下载、不执行安装、不改数据；不点击就不联网，离线功能完全不受影响。这是提示入口，不是自动更新器。
 - **数据安全**：所有数据在程序目录的 `PromptVault-data/` 内；原子写入、每日备份（保留 7 份）、损坏自愈、写入失败明确提示；**运行期不往程序目录外写文件**。
-- **纯本地、零遥测**：没有后端账号、没有统计上报；除「打开来源链接」调用系统浏览器外不发起网络请求。
+- **纯本地、零遥测**：没有后端账号、没有统计上报；只有用户主动「打开来源链接 / 检查更新」才访问网络，启动、后台与常规编辑均不发请求。
 
 ## 界面速览
 
@@ -136,7 +137,7 @@ npm run dist       # electron-builder --win dir --x64
   - `library/packs/<素材包ID>/pack.json`：单个素材包的完整档案（轮次、提示词、参数、改动清单）；`library/manifest.json`：轻量清单；`library/trash/`：回收站；
   - `assets/images`、`assets/thumbs`：入库原图与缩略图（按哈希前两位分桶）；`files/`：补充文件副本；`exports/`：默认导出与另存位置。
 - 详细数据结构、模块划分与 IPC 通道见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
-- **不联网**：OCR 模型与运行时全部内置；软件运行不发网络请求、不做遥测；「团队同步」只读写你配置的共享文件夹。
+- **本地优先**：OCR 模型与运行时全部内置；启动、后台任务与常规编辑不发网络请求、不做遥测；「团队同步」只读写你配置的共享文件夹；仅用户点击外链或「检查更新」才访问网络。
 - 备份 / 换电脑：退出软件后复制整个 `PromptVault-data/`（或整个程序文件夹）即可。
 
 ## 项目结构
@@ -188,7 +189,9 @@ npm run test:guard   # 主进程句柄守护：指纹/老化/基线安全纯逻�
 npm run bench:startup  # 启动时间/内存基准（临时 userData；默认 1 次预热+3 次采样，可加 -- --runs 5 --out 文件）
 npm run bench:compare -- docs/benchmarks/基线.json 新采样.json # 对比基准；加 --fail-on-regression 可按阈值返回非零
 npm run coverage:e2e   # 全量自动发现测试 + V8 覆盖率（HTML/lcov/summary，产物在 coverage/）
-npm run coverage:e2e -- --fail-on-coverage --min-lines 85   # 同时以总行覆盖率阈值做门禁
+npm run coverage:e2e -- --fail-on-coverage --min-lines 85 --min-branches 70   # 行 / 分支覆盖率门禁
+npm run test:update-check # 更新查询的 SemVer、只读请求、恶意响应、超时与签名就绪纯 Node 回归
+npm run release:sign-check # 只读检查发布签名凭据是否就绪（绝不打印密钥）；正式发布可用 release:sign-require
 npm run sbom           # 生成 CycloneDX 1.5 生产依赖 SBOM（docs/sbom.cdx.json）
 npm run sbom:check     # CI 校验 SBOM 与 lockfile 一致
 npm run notices      # 依赖变化后重新生成 THIRD-PARTY-NOTICES.md
@@ -206,7 +209,7 @@ npm run dist         # 打包 Windows x64 免安装目录版
 
 ## 已知限制
 
-- 仅提供 Windows x64 免安装目录版；0.8.0 起提供可下载的 GitHub Release。未做安装器（NSIS）、代码签名证书与自动更新（需付费证书/单独发布流程）。
+- 仅提供 Windows x64 免安装目录版；0.8.0 起提供可下载的 GitHub Release。未购买代码签名证书，EXE 未签名，首次运行仍可能有 SmartScreen 提示；发布工具可检查签名凭据并验签，但本机无凭据时绝不冒充已签名。未接入自动下载 / 静默安装：v0.8.3 只提供手动检查与官方发布页，升级仍需下载新包，保留业务数据。详见 [docs/RELEASE-0.8.3-2027-01-02.md](docs/RELEASE-0.8.3-2027-01-02.md)。
 - 语义搜索是「同义词表 + 命中打分」，不是向量检索；改动方向判定基于关键词规则。
 - OCR 对复杂排版、手写体、艺术字识别率会下降。
 - 导出 ComfyUI 工作流是最小文生图模板（Checkpoint → CLIP 编码 ×2 → EmptyLatentImage → KSampler → VAE 解码 → 保存图像），图片槽尚未自动接成 LoadImage 节点；模型节点需替换为常用 Checkpoint。

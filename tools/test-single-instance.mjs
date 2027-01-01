@@ -45,6 +45,14 @@ const logs = new Map();
 function launch(dir) {
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
+  // 这个集成场景要验收正常启动速度。覆盖率采集由编排进程负责；不要把它注入两份真实应用，
+  // 否则插桩会同时拖慢两次启动，导致“第二实例应迅速退出”的观察窗口失真。
+  if (env.NODE_OPTIONS) {
+    env.NODE_OPTIONS = env.NODE_OPTIONS.replace(/--require\s+"[^"]*coverage-preload\.cjs"/g, '').trim();
+    if (!env.NODE_OPTIONS) delete env.NODE_OPTIONS;
+  }
+  delete env.PV_COV_DIR;
+  delete env.PV_COV_DEBUG;
   const child = spawn(ELECTRON, [dir], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: false });
   let out = '', err = '';
   child.stdout.on('data', (d) => { out += String(d).slice(0, 8000); });

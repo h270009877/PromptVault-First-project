@@ -2526,6 +2526,14 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 .settings-hub .team-block { flex: none; padding: 12px 16px; border: 1px solid #ECECE7; border-radius: 14px; }
 .settings-hub .team-foot-tip { padding: 0 2px; line-height: 1.6; }
 
+/* v0.8.3 主动更新检查：作为常驻脚注的一个安静动作，不增加卡片高度、不挤占设置内容。 */
+.set-update-check.is-available { color: #175C3A; font-weight: 700; }
+.set-update-check:disabled { opacity: .55; cursor: wait; }
+.set-update-status {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
 @media (max-width: 980px) {
   .settings-hub { width: calc(100vw - 28px); height: calc(100vh - 28px); max-height: calc(100vh - 28px); }
   .settings-hub .vs-side { flex-basis: 190px; padding: 23px 11px 16px; gap: 20px; }

@@ -1,6 +1,6 @@
 # 第三方开源组件声明（Third-Party Notices）
 
-> 适用于 PromptVault v0.8.2 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
+> 适用于 PromptVault v0.8.3 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
 
 PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序运行与构建过程中使用了以下第三方开源组件，其版权归各自作者所有，并分别遵循各自的许可证。
 

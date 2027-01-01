@@ -14,6 +14,7 @@ const store = require('./store');
 const datadir = require('./datadir');
 const { createDiagnostics, errorFields } = require('./diagnostics');
 const { createHandleGuard } = require('./handle-guard');
+const updateCheck = require('./update-check');
 // v0.3.11：当前是否由自检脚本（electron tools/test-xxx.js）启动；用于给渲染层传 --pv-selftest 标记
 const SELF_TEST = !app.isPackaged && /\.(?:c|m)?js$/i.test(process.argv[1] || '');
 
@@ -1267,6 +1268,12 @@ async function openExternalUrl(raw) {
   }
 }
 handle('app:openExternal', (_e, raw) => openExternalUrl(raw), () => ({ ok: false, error: '打开链接失败' }));
+// v0.8.3：仅用户主动点击时查询公开 GitHub Releases；不下载、不执行、不保存更新包。
+// SELF_TEST/常规自检永不触网；正式进程仍由用户在设置页明确点击触发（无启动请求、无轮询）。
+handle('app:checkUpdate', () => {
+  if (SELF_TEST) return { ok: false, code: 'selftest', error: '自检模式不访问网络' };
+  return updateCheck.checkForUpdate({ currentVersion: APP_VERSION });
+}, () => ({ ok: false, code: 'ipc', error: '检查更新失败' }));
 
 /* ---------- v0.6.2 关于 PromptVault（托盘「关于」弹窗 + 开发者信息） ---------- */
 function aboutInfo() {
@@ -1532,7 +1539,12 @@ function cleanupRuntimeForQuit() {
   if (uploadTimer) { clearInterval(uploadTimer); uploadTimer = null; }
   if (syncBootTimer) { clearTimeout(syncBootTimer); syncBootTimer = null; }
   if (uploadBootTimer) { clearTimeout(uploadBootTimer); uploadBootTimer = null; }
-  globalShortcut.unregisterAll();
+  // v0.8.2：before-quit 可能在 app ready 之前触发（例如第二实例拿不到单实例锁、启动失败提前退出，
+  // 或覆盖率采集把 quit 延后到 ready 之前）。Electron 的 globalShortcut 在 ready 前不可用，会直接抛错；
+  // 此时还没有注册过任何快捷键，无需也不应调用 unregisterAll()。
+  if (app.isReady()) {
+    try { globalShortcut.unregisterAll(); } catch (_) {}
+  }
   // v0.6.0：退出时顺手释放 OCR 引擎（释放失败不影响退出）
   try { ocr.closeEngine(); } catch (_) {}
 }

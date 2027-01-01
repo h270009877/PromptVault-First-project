@@ -1,7 +1,7 @@
 {
   "name": "prompt-vault",
   "productName": "PromptVault 提示词库",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
   "license": "MIT",
   "author": {
@@ -42,6 +42,9 @@
     "test:resilience": "electron tools/test-resilience.js",
     "test:single-instance": "node tools/test-single-instance.mjs",
     "test:guard": "node tools/test-handle-guard.mjs",
+    "test:update-check": "node tools/test-update-check.mjs",
+    "release:sign-check": "node tools/signing-readiness.mjs",
+    "release:sign-require": "node tools/signing-readiness.mjs --require",
     "lint:tools": "node tools/check-tools.js",
     "notices": "node tools/gen-third-party-notices.mjs",
     "manual": "node tools/gen-manual.mjs",

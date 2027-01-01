@@ -18,7 +18,7 @@
           <svg viewBox="0 0 32 32" fill="none"><path d="M15 4.5c.5 5.4 3.8 8.7 9.2 9.2-5.4.5-8.7 3.8-9.2 9.2-.5-5.4-3.8-8.7-9.2-9.2 5.4-.5 8.7-3.8 9.2-9.2Z" fill="#FFFFFF"/><circle cx="25" cy="23" r="2.4" fill="#D9D9D6"/></svg>
         </span>
         <b class="brand-name">PromptVault</b>
-<span class="brand-tag">提示词库 v0.8.2</span>
+<span class="brand-tag">提示词库 v0.8.3</span>
       </div>
       <div class="tb-mid">
         <span class="dot-live"></span>本地 JSON 已落盘 · 图片复制入库 · 每次修改自动比对
@@ -815,9 +815,13 @@
     <div class="set-about" id="setAbout">
       <span class="set-about-item">开发者 <b id="aboutDevName">jimmy-白石</b></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
-          <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.8.2</span></span>
+          <span class="set-about-item">PromptVault 提示词库 <span id="aboutVer">v0.8.3</span></span>
       <span class="set-about-dot" aria-hidden="true">·</span>
       <button type="button" class="set-about-link" id="aboutLink" title="用默认浏览器打开开发者 GitHub 主页：https://github.com/h270009877/">GitHub：h270009877</button>
+      <span class="set-about-dot" aria-hidden="true">·</span>
+      <!-- v0.8.3 主动更新检查：在常驻脚注内，不挤占已有设置空间；只有点击才联网，不静默下载/安装 -->
+      <button type="button" class="set-about-link set-update-check" id="updateCheck" title="向 PromptVault 官方 GitHub Releases 查询正式版；只读，不自动执行下载文件">检查更新</button>
+      <span id="updateStatus" class="set-update-status" role="status" aria-live="polite">当前 v0.8.3 · 仅点击检查时联网，不静默下载或安装</span>
     </div>
     </section>
 

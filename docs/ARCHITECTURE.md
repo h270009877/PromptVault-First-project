@@ -15,7 +15,7 @@
 
 设计原则：
 
-1. **本地优先**：无后端、无账号、无遥测；除用户主动点「打开来源链接」外不发起网络请求。
+1. **本地优先**：无后端、无账号、无遥测；除用户主动点「打开来源链接」或「检查更新」外不发起网络请求。更新检查（`src/update-check.js`，v0.8.3）由用户点击触发，经主进程 `app:checkUpdate` 只读查询固定 GitHub Releases API；有超时、响应限长与版本/链接校验，只返回发布信息及默认浏览器跳转，不下载、不执行、不安装，也不存更新包。
 2. **渲染层不碰文件系统**：所有读写、对话框、图像处理、OCR 都在主进程完成，界面层只通过 `window.pv` 调用。
 3. **原图不可变**：素材入库后原图只读；大图预览中的旋转、裁切只改内存副本，另存由用户主动触发。
 4. **数据在程序目录内**：运行数据、缓存、日志、崩溃转储全部固定在 `PromptVault-data/`，不留外部文件。
@@ -64,6 +64,7 @@
 6. **团队同步数据（v0.7.0）**：`sync-config.json` 新增可选字段 `lastSendAt` / `lastSendCount` / `myBundles[≤30]` / `conflicts[≤20]` / `dyn[≤20]`；素材包 `syncFrom = { name, installId, at, action:'added'|'updated' }` 标记同事来源；共享目录 `acks/<包名>__<installId>.json` 为 `pv-ack` v1 签收条（旧版只扫 `pv_` 目录，不受影响）。共享目录里的 `bundle.json` / `manifest.json` / 签收条读取前先看文件大小（v0.7.2：bundle ≤ 64 MB、manifest ≤ 8 MB、ack ≤ 1 MB，超限当坏包跳过），坏文件不会把主进程内存读爆。
 7. **本机界面偏好（v0.7.2）**：`localStorage` 键 `pv_ui_prefs_v1` 存三项行间距 `gapPack / gapFinal / gapInbox`（默认都是 10px，范围 0–300）与 `lastSeenVersion`；`gapDefaults10: true` 标记「已是新默认口径」——只有缺这个标记且正好是旧默认 100 / 100 / 10 的本机记忆才会自动迁移到 10px，之后用户主动调成任何值（包括 100 / 100 / 10）都不会再被改。
 8. **偏好设置统一外壳（v0.8.2）**：`src/renderer/app/sync.js` 的 `SETTINGS_TABS` / `openSettingsTab(tab)` 控制 `#settingsMask` 内三个 `role=tab` 与三个 `role=tabpanel`（`settingsGeneralPane` / `hotkeyMask` / `teamMask`）。`sync.js` 初始化点击与方向键 / Home / End 漫游；顶栏设置、快捷键按钮与底栏团队入口只切换初始分类，原控件 ids、存储键与团队 IPC 不变。外层是唯一 `modal-mask`，内层保留旧类名并追加 `settings-pane` 供 `app.css` 的 `.settings-hub` 覆盖布局。
+9. **退出清理的未就绪保护（v0.8.2 / v0.8.3 回归）**：`before-quit` 若在 `app` ready 前触发，`cleanupRuntimeForQuit()` 只在 `app.isReady()` 后调用 `globalShortcut.unregisterAll()`；`tools/test-early-quit.mjs` 用真实入口在拿不到锁的提前退出路径验证不抛错并正常落盘覆盖率。
 
 ## 3. IPC 接口（`window.pv`）
 

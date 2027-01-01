@@ -119,8 +119,13 @@ import { __set_syncHintSticky } from './sync.js';
   };
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  export const APP_VERSION = '0.8.2';
+  export const APP_VERSION = '0.8.3';
   export const WHATS_NEW = {
+    '0.8.3': [
+      '主动检查更新：在偏好设置 → 参数设置里点击「检查更新」，只读查询 PromptVault 官方 GitHub 正式发布；发现新版时可打开下载页，核心使用仍完全离线',
+      '更新检查有超时与响应边界保护，只显示严格校验过的版本、说明与下载地址，不静默下载、不自动安装、不运行远端文件',
+      '补充代码签名发布就绪检查与 Authenticode 验签工具；正式签名凭据仍须发布者自己配置，未签名包不会被伪装成已签名',
+    ],
     '0.8.2': [
       '参数设置、快捷键速查、团队协作合为一个「偏好设置」标签页：左侧分类切换、右侧即时显示，三个功能区的参数、快捷键与团队操作全部保留',
       '偏好设置采用更清晰的分区与留白：参数滑块与数字框更集中、快捷键双栏速查、团队收发独立滚动，底部「完成」与右上角关闭都可一键退出',
@@ -253,6 +258,57 @@ import { __set_syncHintSticky } from './sync.js';
   /* v0.6.2 开发者信息：设置弹窗底部版本号跟随 APP_VERSION；点 GitHub 用默认浏览器打开开发者主页 */
   export const aboutVerEl = $('#aboutVer');
   export const aboutLinkEl = $('#aboutLink');
+  /* v0.8.3 主动更新检查：结果只来自主进程归一化的公开 release 元数据，不自动下载/安装。 */
+  const updateCheckEl = $('#updateCheck');
+  const updateStatusEl = $('#updateStatus');
+  let updateLastResult = null;
+  function paintUpdateStatus(text, cls) {
+    if (!updateStatusEl) return;
+    updateStatusEl.textContent = text;
+    updateStatusEl.classList.toggle('is-error', cls === 'error');
+    if (updateCheckEl) {
+      updateCheckEl.title = text;
+      updateCheckEl.classList.toggle('is-available', cls === 'available');
+    }
+  }
+  if (updateCheckEl) updateCheckEl.addEventListener('click', async () => {
+    if (updateCheckEl.disabled) return;
+    if (updateLastResult && updateLastResult.ok && updateLastResult.status === 'available' && updateLastResult.releaseUrl) {
+      try {
+        const opened = await PV.openExternal(updateLastResult.releaseUrl);
+        if (!opened || !opened.ok) toast('打不开下载页：' + ((opened && opened.error) || '未知错误'), { ms: 5000 });
+      } catch (e) { toast('打不开下载页：' + ((e && e.message) || '未知错误'), { ms: 5000 }); }
+      return;
+    }
+    updateCheckEl.disabled = true;
+    updateCheckEl.textContent = '检查中…';
+    paintUpdateStatus('正在只读查询 GitHub 正式发布，不会下载或安装任何文件…', '');
+    try {
+      const r = await PV.checkUpdate();
+      updateLastResult = r && r.ok ? r : null;
+      if (r && r.ok && r.status === 'available') {
+        paintUpdateStatus(`发现新版本 v${r.latest} · 当前 v${r.current}。点击按钮到默认浏览器打开官方下载页；本软件不会自动下载或安装。`, 'available');
+        updateCheckEl.textContent = `发现 v${r.latest} · 查看`;
+      } else if (r && r.ok && r.status === 'current') {
+        paintUpdateStatus(`已是最新版本 v${r.latest} · 当前 v${r.current}。`, '');
+        updateCheckEl.textContent = `已是最新 v${r.latest}`;
+      } else if (r && r.ok && r.status === 'ahead') {
+        paintUpdateStatus(`当前 v${r.current} 比公开正式版 v${r.latest} 更新 · 暂无需更新。`, '');
+        updateCheckEl.textContent = '已比公开版新';
+      } else {
+        paintUpdateStatus((r && r.error ? r.error : '检查失败') + ' · 可稍后重试；不影响离线使用。', 'error');
+        updateCheckEl.textContent = '检查更新';
+        toast((r && r.error ? r.error : '检查失败') + '；不影响离线使用。', { ms: 5000 });
+      }
+    } catch (e) {
+      updateLastResult = null;
+      paintUpdateStatus('检查失败：' + ((e && e.message) || '未知错误') + ' · 可稍后重试；不影响离线使用。', 'error');
+      updateCheckEl.textContent = '检查更新';
+      toast('检查更新失败：' + ((e && e.message) || '未知错误') + '；不影响离线使用。', { ms: 5000 });
+    } finally {
+      updateCheckEl.disabled = false;
+    }
+  });
   /* v0.6.3 团队同步 · 共享文件夹：保存（留空＝清除）/ 选择…（系统文件夹选择框，选好自动保存）/ 回车保存 */
   export async function saveSyncDir() {
     const input = $('#setSyncDir');

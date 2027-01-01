@@ -116,6 +116,8 @@ contextBridge.exposeInMainWorld('pv', {
   openHelp: () => invoke('app:help'),
   // v0.4.2：来源链接用系统默认浏览器打开（主进程校验只放行 http / https）
   openExternal: (url) => invoke('app:openExternal', String(url == null ? '' : url)),
+  // v0.8.3：只在用户点击「检查更新」时调用；主进程固定查询官方 Releases，不接收任意 URL/脚本。
+  checkUpdate: () => invoke('app:checkUpdate'),
 
   // ---------- v0.2.26 团队同步（共享位置 v0.6.3 起可配置 + 同步开关 + 状态检测） ----------
   syncState: () => invoke('sync:state'),
