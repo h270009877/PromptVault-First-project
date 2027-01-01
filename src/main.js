@@ -1173,19 +1173,8 @@ handle('app:openData', async () => {
 /* v0.4.2 来源链接：用系统默认浏览器打开；主进程兜底只放行 http / https（渲染层传来的任何字符串都不直接交给系统）
    自检（SELF_TEST）时只记录 URL、不真的弹浏览器，方便断言「点图标打开的是规范化后的来源链接」 */
 let lastExternalUrl = '';
-function normalizeHttpUrl(raw) {
-  let s = String(raw == null ? '' : raw).trim();
-  if (!s || s.length > 2048) return '';
-  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
-    if (!/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s)) s = 'https://' + s;
-  }
-  try {
-    const u = new URL(s);
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-    if (!u.hostname) return '';
-    return u.href.slice(0, 2048);
-  } catch (_) { return ''; }
-}
+/** v0.7.2 精简：网址校验与 store.js 的 cleanSourceUrl 是同一套规则，复用同一份实现（只放行 http/https） */
+const normalizeHttpUrl = (raw) => store.cleanSourceUrl(raw);
 // v0.6.2：抽出 openExternalUrl，渲染层的「打开来源链接」与主进程的「关于 / 开发者主页」共用同一套 http/https 校验
 async function openExternalUrl(raw) {
   const url = normalizeHttpUrl(raw);
@@ -1267,9 +1256,10 @@ async function currentSyncState() {
   const online = await shareAccessible();
   return store.syncState(online);
 }
-/** 自动收件：每 60 分钟一次（启动 8 秒后先跑一次）；连不上共享就静默跳过并推送离线状态 */
+/** 自动收件：每 60 分钟一次（启动 8 秒后先跑一次）；v0.7.2 起同步开关（底栏「同步开/关」）关掉时不自动收；连不上共享就静默跳过并推送离线状态 */
 async function runAutoSync() {
   try {
+    if (!store.syncAutoOn()) { sendSyncEvent(null, await currentSyncState()); return; } // 同步关：只存本地，不自动收发
     const online = await shareAccessible();
     if (!online) { sendSyncEvent(null, store.syncState(false)); return; }
     const res = store.syncScan();

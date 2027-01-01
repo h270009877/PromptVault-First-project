@@ -245,7 +245,7 @@ input, textarea, select { font-family: inherit; }
   /* v0.2.28：行高必须用 max-content —— 卡片封面用 aspect-ratio，默认 auto 轨道只按文字高度算行高，卡片会叠到下一行 */
   grid-auto-rows: max-content;
   /* v0.2.27：素材包每行之间间隔 100px（列间隔保持 12px） */
-  row-gap: var(--gap-pack, 100px); column-gap: 12px; align-content: start;
+  row-gap: var(--gap-pack, 10px); column-gap: 12px; align-content: start;
 }
 .gallery-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 6px 0 2px; }
 .card {
@@ -1054,7 +1054,7 @@ mark.hl-del { background: #ececec; color: #626262; text-decoration: line-through
 .modes button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .mode-tip { color: var(--faint); font-size: 11px; }
 
-.gallery { row-gap: var(--gap-pack, 100px); column-gap: 14px; padding: 2px 4px 16px 2px; }
+.gallery { row-gap: var(--gap-pack, 10px); column-gap: 14px; padding: 2px 4px 16px 2px; }
 .card {
   padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: var(--r3);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
@@ -1599,9 +1599,9 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 /* ============================================================
    v0.2.30 参数设置：标题栏设置按钮 + 行间距可调（素材包 / 定稿 / Inbox 暂存）
    数值由 app.js 写到 :root 的 CSS 变量（--gap-pack / --gap-final / --gap-inbox），
-   默认值：素材包 100px、定稿 100px、Inbox 暂存 10px；只存本机 localStorage，不同步。
+   默认值（v0.7.2 起）：素材包 10px、定稿 10px、Inbox 暂存 10px；只存本机 localStorage，不同步。
    ============================================================ */
-:root { --gap-pack: 100px; --gap-final: 100px; --gap-inbox: 10px; }
+:root { --gap-pack: 10px; --gap-final: 10px; --gap-inbox: 10px; }
 .gallery { row-gap: var(--gap-pack); }
 .gallery.view-final { row-gap: var(--gap-final); }
 .inbox-list { gap: var(--gap-inbox); }
@@ -2351,3 +2351,14 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 .extra-text-del { flex: none; height: 20px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--muted); font: inherit; font-size: 10px; line-height: 1; cursor: pointer; }
 .extra-text-del:hover { color: #B4453A; border-color: #E3B4AE; background: #FBF3F2; }
 .d-extra-p + .d-extra-p { margin-top: 6px; }
+
+/* ============================================================
+   v0.7.2 团队协作面板：自动同步开关（与底栏「同步开 / 同步关」同一个开关）+ 说明文字同行
+   ============================================================ */
+.team-auto { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.team-auto .sync-toggle {
+  width: auto; margin: 0; padding: 4px 8px; gap: 5px; flex: none;
+  font-size: 10.5px; line-height: 1; border-radius: 8px;
+}
+.team-auto .sync-toggle-text { flex: none; white-space: nowrap; }
+.team-auto .team-hint { flex: 1; min-width: 0; }

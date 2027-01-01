@@ -73,7 +73,7 @@ app.whenReady().then(async () => {
       title: (document.querySelector('#settingsMask .modal-head b') || {}).textContent,
     }))()`);
 
-    // 1) 标题栏里有设置按钮；初始弹窗关闭；默认行间距 100 / 100 / 10
+    // 1) 标题栏里有设置按钮；初始弹窗关闭；默认行间距 10 / 10 / 10（v0.7.2 起统一为 10）
     let s = await js(`(() => ({
       btn: !!document.querySelector('.titlebar #btnSettings'),
       btnVisible: (() => { const b = document.getElementById('btnSettings'); if (!b) return false; const r = b.getBoundingClientRect(); return r.width > 10 && r.height > 10 && r.right <= window.innerWidth; })(),
@@ -81,14 +81,14 @@ app.whenReady().then(async () => {
     }))()`);
     check('SET_BTN_IN_TITLEBAR', s.btn === true && s.btnVisible === true && s.maskHidden === true, s);
     let g0 = await measureGallery();
-    check('SET_DEFAULT_GALLERY_GAP_100', g0.rowGap === '100px' && g0.actualGap === 100 && g0.rows >= 2, g0);
+    check('SET_DEFAULT_GALLERY_GAP_10', g0.rowGap === '10px' && g0.actualGap === 10 && g0.rows >= 2, g0);
 
-    // 2) 点设置按钮 → 参数设置弹窗打开，三项默认值 100 / 100 / 10
+    // 2) 点设置按钮 → 参数设置弹窗打开，三项默认值 10 / 10 / 10
     await js(`document.getElementById('btnSettings').click()`);
     await sleep(400);
     let m = await modalState();
     check('SET_MODAL_OPENS', m.hidden === false && /参数设置/.test(m.title || ''), m);
-    check('SET_MODAL_DEFAULTS', m.vals.join(',') === '100,100,10' && m.ranges.join(',') === '100,100,10', m);
+    check('SET_MODAL_DEFAULTS', m.vals.join(',') === '10,10,10' && m.ranges.join(',') === '10,10,10', m);
 
     // 3) 素材包行间距：滑块改 40 → 实测行距 40；数字框改 55 → 实测 55；超界 999 夹到 300
     await setRange('setGapPackRange', 40);
@@ -110,11 +110,11 @@ app.whenReady().then(async () => {
     await setNum('setGapPack', 40);
     await sleep(200);
 
-    // 4) 切「定稿」：用单独参数（默认 100，不受素材包 40 影响）；改成 36 → 定稿 36、素材包仍 40
+    // 4) 切「定稿」：用单独参数（默认 10，不受素材包 40 影响）；改成 36 → 定稿 36、素材包仍 40
     await js(`document.querySelector('.nav-item[data-view="final"]').click()`);
     await sleep(500);
     let gf0 = await measureGallery();
-    check('SET_FINAL_DEFAULT_100', gf0.finalCls === true && gf0.rowGap === '100px', gf0);
+    check('SET_FINAL_DEFAULT_10', gf0.finalCls === true && gf0.rowGap === '10px', gf0);
     await setRange('setGapFinalRange', 36);
     await sleep(300);
     let gf1 = await measureGallery();
@@ -158,7 +158,7 @@ app.whenReady().then(async () => {
     let pi = await measureInbox();
     check('SET_PERSIST_INBOX_24', pi.rowGap === '24px', pi);
 
-    // 7) 恢复默认：三项回 100 / 100 / 10，实测跟着回去
+    // 7) 恢复默认：三项回 10 / 10 / 10，实测跟着回去
     await js(`document.getElementById('setReset').click()`);
     await sleep(300);
     m = await modalState();
@@ -166,7 +166,7 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('.nav-item[data-view="all"]').click()`);
     await sleep(400);
     let rg = await measureGallery();
-    check('SET_RESET_DEFAULTS', m.vals.join(',') === '100,100,10' && ri.rowGap === '10px' && rg.rowGap === '100px' && rg.actualGap === 100, { vals: m.vals, ri: ri.rowGap, rg: rg.rowGap });
+    check('SET_RESET_DEFAULTS', m.vals.join(',') === '10,10,10' && ri.rowGap === '10px' && rg.rowGap === '10px' && rg.actualGap === 10, { vals: m.vals, ri: ri.rowGap, rg: rg.rowGap });
 
     // 8) Esc 关弹窗
     await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);

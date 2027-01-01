@@ -56,8 +56,9 @@
 2. **单实例锁**：`app.requestSingleInstanceLock()`；再次启动会唤起已运行实例。
 3. **安全钩子**：所有 `webContents` 禁止新开窗口、禁止 `will-navigate` 跳转（仅允许自身的 `file://` 页面、`pvsplitter://` 拆解台与操作手册单文件）、拒绝全部权限请求（摄像头 / 定位 / 通知等）。
 4. **窗口**：悬浮球窗口（透明、置顶、无边框、可拖动）+ 主窗口（位于悬浮球旁，显示 / 隐藏带动画）；托盘菜单与全局快捷键 `Ctrl+Alt+Space`。
-5. **后台任务**：团队同步定时轮询（默认仅在配置了共享目录时读写文件）；应用退出时释放 OCR 引擎。
-6. **团队同步数据（v0.7.0）**：`sync-config.json` 新增可选字段 `lastSendAt` / `lastSendCount` / `myBundles[≤30]` / `conflicts[≤20]` / `dyn[≤20]`；素材包 `syncFrom = { name, installId, at, action:'added'|'updated' }` 标记同事来源；共享目录 `acks/<包名>__<installId>.json` 为 `pv-ack` v1 签收条（旧版只扫 `pv_` 目录，不受影响）。
+5. **后台任务**：团队同步定时轮询（默认仅在配置了共享目录时读写文件；v0.7.2 起底栏「同步开 / 同步关」关掉后不自动收取、也不自动上传，手动「立即收取」「立即发送我的改动」仍可用）；应用退出时释放 OCR 引擎。
+6. **团队同步数据（v0.7.0）**：`sync-config.json` 新增可选字段 `lastSendAt` / `lastSendCount` / `myBundles[≤30]` / `conflicts[≤20]` / `dyn[≤20]`；素材包 `syncFrom = { name, installId, at, action:'added'|'updated' }` 标记同事来源；共享目录 `acks/<包名>__<installId>.json` 为 `pv-ack` v1 签收条（旧版只扫 `pv_` 目录，不受影响）。共享目录里的 `bundle.json` / `manifest.json` / 签收条读取前先看文件大小（v0.7.2：bundle ≤ 64 MB、manifest ≤ 8 MB、ack ≤ 1 MB，超限当坏包跳过），坏文件不会把主进程内存读爆。
+7. **本机界面偏好（v0.7.2）**：`localStorage` 键 `pv_ui_prefs_v1` 存三项行间距 `gapPack / gapFinal / gapInbox`（默认都是 10px，范围 0–300）与 `lastSeenVersion`；`gapDefaults10: true` 标记「已是新默认口径」——只有缺这个标记且正好是旧默认 100 / 100 / 10 的本机记忆才会自动迁移到 10px，之后用户主动调成任何值（包括 100 / 100 / 10）都不会再被改。
 
 ## 3. IPC 接口（`window.pv`）
 

@@ -3,7 +3,7 @@
    A. 源码里不再写死共享路径（store / main / index.html / app.js / 手册 都不含旧内网路径）；新增样式与手册说明到位
    B. 默认未设置：syncShareDir() 为空、状态 configured=false / online=false；底栏灰点「未设置共享位置 · 点此设置」；
       点状态行直接打开「参数设置」并聚焦到共享文件夹输入框
-   C. 设置弹窗里的「团队同步 · 共享文件夹」一栏：输入框 / 选择… / 保存 三个控件；位置在 .set-foot 之前、#setAbout 仍是最后一个子元素
+   C. 设置弹窗里的「团队同步 · 共享文件夹」一栏：输入框 / 选择… / 保存 三个控件；v0.7.2 起 .set-foot 上移到本栏之前、#setAbout 仍是最后一个子元素
    D. 非法路径（相对路径）拒绝保存并提示；有效路径保存成功 → 写进 sync-config.json 的 dir，状态变「已连接」，底栏变绿「已更新 …」
    E. 换位置：自动去掉首尾引号与空格、路径规范化；旧位置记的 已发送 / 已处理 清空（sent / done 重置）；回车也能保存
    F. 保存一个当前打不开的路径：允许保存但 exists=false → 底栏红点「共享地址连不上」+ 提示「已保存…打不开」；「选择…」在自检模式不弹系统框
@@ -124,7 +124,7 @@ app.whenReady().then(async () => {
         rect: r(sec), inputRect: r(input), pickRect: r(pick), saveRect: r(save),
         tag: tag ? tag.textContent : '', hint: hint ? hint.textContent : '', hintCls: hint ? hint.className : '',
         aboutLast: !!(about && modal && modal.lastElementChild === about),
-        syncBeforeFoot: !!(sec && modal && (sec.compareDocumentPosition(modal.querySelector('.set-foot')) & Node.DOCUMENT_POSITION_FOLLOWING)),
+        footBeforeSync: !!(sec && modal && modal.querySelector('.set-foot') && (modal.querySelector('.set-foot').compareDocumentPosition(sec) & Node.DOCUMENT_POSITION_FOLLOWING)),
         modalBottom: mr ? Math.round(mr.bottom) : 0, winH: window.innerHeight,
         overflowX: modal ? modal.scrollWidth > modal.clientWidth + 1 : false,
       };
@@ -161,9 +161,9 @@ app.whenReady().then(async () => {
       { open: v.open, focused: v.focused, tag: v.tag });
     check('SETTINGS_SYNC_SECTION_LAYOUT',
       !!v.rect && v.rect.w > 400 && v.rect.h > 60 && !!v.inputRect && v.inputRect.w > 150 && !!v.pickRect && v.pickRect.w > 40 && !!v.saveRect && v.saveRect.w > 40
-      && v.syncBeforeFoot === true && v.aboutLast === true && v.overflowX === false && v.modalBottom <= v.winH
+      && v.footBeforeSync === true && v.aboutLast === true && v.overflowX === false && v.modalBottom <= v.winH
       && v.placeholder.indexOf('服务器名') >= 0,
-      { rect: v.rect, input: v.inputRect, pick: v.pickRect, save: v.saveRect, aboutLast: v.aboutLast, beforeFoot: v.syncBeforeFoot });
+      { rect: v.rect, input: v.inputRect, pick: v.pickRect, save: v.saveRect, aboutLast: v.aboutLast, footBeforeSync: v.footBeforeSync });
 
     // ---------- D. 非法路径拒绝 ----------
     await setInput('abc\\relative');

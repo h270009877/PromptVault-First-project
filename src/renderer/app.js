@@ -57,7 +57,6 @@
 
   // v0.3.11：同义词表与搜索打分抽到 search-core.js（纯函数，可在 Node 里单测；两种旧模式结果保持不变）
   const SEARCH = window.PVSearch;
-  const SYN_KEYS = SEARCH.SYN_KEYS;
 
   /* ---------------- 全局状态 ---------------- */
   let DB = { lines: [], rounds: [], inbox: [], trash: [], assets: [], shares: [], folders: [], paths: {} };
@@ -373,8 +372,6 @@
     c.hayMap.set(l.id, h);
     return h;
   }
-  function expand(tok) { return SEARCH.expand(tok); }
-
   function getList() {
     let list = DB.lines.slice();
     if (state.view === 'final') list = list.filter((l) => roundsOf(l.id).some((r) => r.status === 'final'));
@@ -1805,7 +1802,7 @@
     if (tg) {
       tg.classList.toggle('on', on);
       tg.setAttribute('aria-pressed', on ? 'true' : 'false');
-      tg.title = `自动上传：${on ? '开（每天 12:00、19:30 上传到共享）' : '关（数据只保存在本地电脑）'}\n共享位置：${c.dir || '未设置（到「参数设置 → 团队同步」里填写）'}`;
+      tg.title = `自动同步：${on ? '开（每 60 分钟自动收取，每天 12:00、19:30 自动上传到共享）' : '关（只保存在本地电脑，不自动收取 / 上传）'}\n共享位置：${c.dir || '未设置（到「参数设置 → 团队同步」里填写）'}`;
       const lbl = $('#syncToggleText');
       if (lbl) lbl.textContent = on ? '同步开' : '同步关';
     }
@@ -1827,12 +1824,17 @@
         if (res.state) renderSyncState(res.state);
         else if (syncStateCache) renderSyncState(Object.assign({}, syncStateCache, { upload: res.upload }));
         if (!cur) toast((syncStateCache && syncStateCache.configured === false)
-          ? '同步已开启；不过还没设置共享文件夹，到「参数设置 → 团队同步」里填好位置后才会上传'
-          : '同步已开启：每天 12:00、19:30 自动上传到共享');
-        else toast('同步已关闭：数据只保存在本地电脑');
+          ? '同步已开启；不过还没设置共享文件夹，到「参数设置 → 团队同步」里填好位置后才会自动收发'
+          : '同步已开启：每 60 分钟自动收取，每天 12:00、19:30 自动上传到共享');
+        else toast('同步已关闭：不会自动收取 / 上传，数据只保存在本地电脑');
       } else toast('切换失败，请再试一次');
     } catch (_) { toast('切换失败，请再试一次'); }
-    finally { syncBusy = false; }
+    finally {
+      syncBusy = false;
+      // v0.7.2：团队面板开着时，面板里的开关与说明文字跟着刷新（和底栏开关是同一个状态）
+      const tm = $('#teamMask');
+      if (tm && !tm.hidden) await refreshTeamPanel();
+    }
   }
   async function syncCheckNow() {
     if (syncBusy) return;
@@ -1869,11 +1871,9 @@
   }
   /* ---------- v0.7.0 团队化：团队协作面板（#teamMask） ---------- */
   let teamBusy = false;
-  let teamCache = null;
   function teamTime(ts) { return ts ? syncWhenText(ts) : '—'; }
   function paintTeamPanel(p) {
     if (!p) return;
-    teamCache = p;
     const nameEl = $('#teamName'), dirEl = $('#teamDir');
     if (nameEl && document.activeElement !== nameEl) nameEl.value = p.name || '';
     if (dirEl) {
@@ -1885,13 +1885,23 @@
     if (lr) lr.textContent = '最近收取：' + (p.lastSyncAt ? syncWhenText(p.lastSyncAt) : '还没收过');
     if (ls) ls.textContent = '最近发送：' + (p.lastSendAt ? `${syncWhenText(p.lastSendAt)}（${p.lastSendCount || 0} 条）` : '还没发过');
     if (tid) tid.textContent = '我的标识：' + (p.installId || '—');
+    // v0.7.2：面板里的自动同步开关 / 说明文字与底栏「同步开 / 同步关」是同一个状态（p.upload）
+    const autoOn = p.upload !== false;
+    const at = $('#teamAutoToggle'), atx = $('#teamAutoText');
+    if (at) {
+      at.classList.toggle('on', autoOn);
+      at.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
+      at.title = `自动同步：${autoOn ? '开' : '关'}（和窗口底部状态栏的「同步开 / 同步关」是同一个开关，点一下切换）`;
+      if (atx) atx.textContent = autoOn ? '同步开' : '同步关';
+    }
     const hint = $('#teamHint');
     if (hint) {
       hint.textContent = p.configured === false
         ? '还没设置共享位置：先到「参数设置 → 团队同步 · 共享文件夹」里填好位置，下面的按钮才能用。'
         : (!p.online ? '共享位置现在打不开（共享盘没连上 / 没权限？）；本地照常用，连上后再收发。'
-          : (p.upload === false ? '自动上传已关（只收不发）；「立即发送我的改动」仍可手动发一次。'
-            : '自动同步：每 60 分钟收一次，每天 12:00 / 19:30 自动上传；也可以随时点上面的按钮手动收发。'));
+          : (autoOn
+            ? '自动同步已开（和底栏「同步开」同一个开关）：每 60 分钟自动收取一次，每天 12:00 / 19:30 自动上传；也可以随时点上面的按钮手动收发。'
+            : '自动同步已关（和底栏「同步关」同一个开关）：不会自动收取 / 上传，数据只保存在本机；需要时可点上面的「立即收取」「立即发送我的改动」手动收发一次。'));
       hint.className = 'team-hint' + ((p.configured === false || !p.online) ? ' warn' : '');
     }
     const cf = Array.isArray(p.conflicts) ? p.conflicts : [];
@@ -2003,6 +2013,7 @@
     finally { if (btn) btn.disabled = false; }
   }
   $('#btnTeam').addEventListener('click', openTeamPanel);
+  $('#teamAutoToggle').addEventListener('click', toggleSyncUpload); // v0.7.2：面板开关与底栏开关同一个
   $('#teamNameSave').addEventListener('click', teamSaveName);
   $('#teamName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); teamSaveName(); } });
   $('#teamOpenDir').addEventListener('click', teamOpenDir);
@@ -2016,6 +2027,8 @@
   PV.onSyncState((payload) => {
     const res = payload && payload.res;
     if (payload && payload.state) renderSyncState(payload.state);
+    // v0.7.2：面板开着时，后台/底栏状态变化也同步刷新面板（开关与说明文字不会停在旧状态）
+    if (payload && payload.state) { const tm0 = $('#teamMask'); if (tm0 && !tm0.hidden) refreshTeamPanel(); }
     if (!res || !res.ok) return;
     // v0.3.2 修复：自动上传（type:'send'，带 sent 字段）与自动收件分开处理。
     // 上传结果里的 images 是「发出的图片数」，原来会被上面的 images 条件当成收到新素材而误刷新、误报。
@@ -3737,8 +3750,6 @@
     else state.capTarget = kind;
     renderCapTarget(scope);
   }
-  function setCapTarget(kind) { setPoolTarget('cap', kind); }
-
   function capAddAssets(kind, ids, scope) {
     scope = scope || 'cap';
     const cfg = CAP_POOLS[kind];
@@ -3879,7 +3890,6 @@
   let lbDrag = null;
   let lbBusy = false; // 旋转 / 裁切 / 另存 进行中
   let lbOcrBusy = false; // OCR 进行中
-  let lastOcrText = ''; // 最近一次 OCR 识别出的文字（自检用）
   const clampLb = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
   function lbHotEls() {
@@ -4242,10 +4252,8 @@
       const res = await PV.lbOcr({ assetId: a.id, dataUrl: (lbEdit && lbEdit.dataUrl) || '' });
       if (res && res.ok) {
         if (res.lines > 0) {
-          lastOcrText = res.text || '';
           toast(`OCR 完成：识别 ${res.lines} 行文字，已复制到剪贴板`);
         } else {
-          lastOcrText = '';
           toast('OCR 完成，但图里没有识别到文字');
         }
       } else {
@@ -5526,7 +5534,7 @@
   PV.onUiState(onUiState);
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  const APP_VERSION = '0.7.1';
+  const APP_VERSION = '0.7.2';
   const WHATS_NEW = {
     '0.3.11': ['每日自动备份 data.json（保留 7 天）', 'data.json 损坏时自动从备份恢复', '升级到 Electron 45 内核（安全修复）', '卡片小按钮点击区域放大到 28px'],
     '0.4.0': ['搜索新增「模糊」模式：记不全、漏字也能搜到', '新增筛选：出图工具 / 成图比例 / 近 7·30 天，侧栏新增本周统计', '多选可批量打标签 / 移文件夹 / 设定稿 / 复制提示词', '卡片次要按钮收进「⋯」菜单，详情底部新增「相似素材包」', '新增单键快捷键：N 捕获、/ 搜、1-4 切视图、F 定稿、M 多选、? 速查'],
@@ -5546,6 +5554,7 @@
     '0.5.3': ['运行文件全部收在程序目录内：缓存、会话、日志、崩溃转储显式固定在 PromptVault-data，不再写系统 AppData / 临时目录', '首次启动读取旧版数据改为只读复制，不再给旧目录改名或写标记；另存 / 导出对话框默认落在程序目录的 exports 里', '分发改为免安装目录版（不再用每次自解压到系统 TEMP 的单文件便携 EXE），真正做到零外部残留'],
     '0.7.0': ['新增「团队协作」面板：底栏「团队」入口，可改我的署名、看共享位置、立即收取 / 立即发送我的改动 / 打开共享文件夹，还能看到发送回执与团队动态', '同事共享来的素材包会标出来源（卡片「同事共享 · 署名」+ 详情「来自 谁 · 时间 同步」）；对方版本不比本地新但内容不同时，只提示「版本不一致，已保留你的版本」，不覆盖也不自动合并', '收到同事的包会在共享目录 acks/ 写一张签收条，发件人能在面板看到「已送达 X 人」；新增「导出团队看板」：导出只读网页（内嵌缩略图、成员贡献、素材墙、团队动态）', '补充文件不限个数：每行 4 格，填满自动加一行；单个文件上限放宽到 2048 MB；文件格右上角新增「⤓ 下载（另存为窗口）」与「✕ 删除所选文件」两个小按钮', '草稿暂存转素材包时的备注统一改为「来自草稿暂存捕获…」，清掉残留的 Inbox 旧叫法；内置《操作手册》同步更新到 v0.7.0'],
     '0.7.1': ['编辑 / 快速捕获弹窗「文字补充」右侧新增「＋ 添加补充」：点一下就在第一个文本框后面再加一个文本框，可以加多个；第 2 个起每个框都带「✕ 删除」按钮（第一个框始终保留）', '多个文字补充框保存时按顺序用「空一行」隔开（详情、分享快照、团队同步照旧是整段文字，老数据自动按空行拆回多个文本框）', '「补充文件」标题右侧新增「⤓ 全部下载」：选一个文件夹，一次把这一轮全部补充文件各存一份进去（重名自动加 (2)，不删库里副本）；快速捕获弹窗同样可用', '详情只读补充区同步：文字补充按段分开展示；补充文件提示里的旧文案「最多 4 个」改为「进「编辑」弹窗可添加」'],
+    '0.7.2': ['参数设置里三项行间距（素材包 / 最终定稿 / 草稿暂存）默认都改成 10px，「恢复默认」也回到 10px', '参数设置弹窗里的「恢复默认 / 提示 / 完成」这一行上移到「团队同步 · 共享文件夹」上面，紧跟在三根滑块之后', '以前从没调过滑块（本机记忆正好是旧默认 100 / 100 / 10）的电脑会自动跟到新默认 10px；自己调过的数值保留','团队协作面板的「自动同步」说明与底栏「同步开 / 同步关」开关联动：面板里直接显示同一个开关（点它等于点底栏开关），开关关掉时不再自动收取 / 上传（只存本机，手动「立即收取」「立即发送」仍可用），说明文字也随开关实时变化'],
     '0.6.4': ['界面改名：顶栏「分组收集」改为「快捷收录」，左侧栏「草稿暂存」「全部收集」「最终定稿」，按钮提示、弹窗标题与内置操作手册同步更新', '卡片封面更干净：不再显示左上角出图工具角标（即梦 / SD 等）和右上角「定」标记，是否定稿改看封面左下「★ 最终定稿 Rn」标记和卡片下方按钮', '内置《操作手册》同步更新到 v0.6.4，帮助窗口离线可看'],
     '0.6.3': ['团队同步的共享文件夹位置改成可配置：顶栏「参数设置」→「团队同步 · 共享文件夹」里填写，或点「选择…」用系统弹框挑文件夹', '不再写死任何共享路径；留空就是「未设置」，软件只在本机使用、不参与同步，本地功能全部照常', '保存后立刻按新位置检测：连得上就变绿「已更新」，共享里已有同事的新素材会变红提示「数据更新」点一下就收', '底栏状态行在没设置时显示「未设置共享位置 · 点此设置」，点一下直接打开设置里的这一栏'],
     '0.6.2': ['参数设置弹窗底部新增开发者信息：开发者 jimmy-白石 · 版本号 · GitHub 主页入口（点击用默认浏览器打开）', '托盘右键菜单新增「关于 PromptVault」：显示版本、开发者、联系方式与 MIT 许可，可一键访问开发者主页', '使用说明、EXE 右键属性版权栏、README 与 LICENSE 同步标注开发者 jimmy-白石（https://github.com/h270009877/）'],
@@ -5586,7 +5595,8 @@
 
   /* ---------- v0.2.30 参数设置：素材包 / 定稿 / Inbox 暂存 行间距（本机记忆，不同步） ---------- */
   const UI_PREF_KEY = 'pv_ui_prefs_v1';
-  const UI_PREF_DEF = { gapPack: 100, gapFinal: 100, gapInbox: 10 };
+  // v0.7.2：三项行间距默认统一为 10px
+  const UI_PREF_DEF = { gapPack: 10, gapFinal: 10, gapInbox: 10 };
   const UI_PREF_MAX = 300;
   const UI_PREF_FIELDS = [
     { key: 'gapPack', range: '#setGapPackRange', input: '#setGapPack', cssVar: '--gap-pack' },
@@ -5604,14 +5614,25 @@
     UI_PREF_FIELDS.forEach((f) => root.style.setProperty(f.cssVar, uiPrefs[f.key] + 'px'));
   }
   function saveUiPrefs() {
+    // v0.7.2 修复：只要本机落过一次盘，就记下「已经是新默认口径」的标记，
+    // 否则用户主动把三项调成 100 / 100 / 10 后，下次启动会被误当成旧默认再次改回 10
+    uiPrefs.gapDefaults10 = true;
     try { localStorage.setItem(UI_PREF_KEY, JSON.stringify(uiPrefs)); } catch (_) {}
   }
   function loadUiPrefs() {
     try {
       const raw = JSON.parse(localStorage.getItem(UI_PREF_KEY) || 'null');
       if (raw && typeof raw === 'object') {
+        // v0.7.2：默认行间距统一改成 10px；从没动过滑块（正好是旧默认 100 / 100 / 10）的本机记忆跟着新默认走
+        const legacyDefault = !raw.gapDefaults10 && Number(raw.gapPack) === 100 && Number(raw.gapFinal) === 100 && Number(raw.gapInbox) === 10;
         UI_PREF_FIELDS.forEach((f) => { uiPrefs[f.key] = clampGap(raw[f.key], UI_PREF_DEF[f.key]); });
+        // 先接上「已看过更新说明的版本」，再写回迁移结果；否则迁移这一次保存会把 lastSeenVersion 丢掉
         if (typeof raw.lastSeenVersion === 'string') uiPrefs.lastSeenVersion = raw.lastSeenVersion; // v0.3.11：上次看过更新说明的版本
+        if (legacyDefault) {
+          uiPrefs.gapPack = 10; uiPrefs.gapFinal = 10; uiPrefs.gapInbox = 10;
+          uiPrefs.gapDefaults10 = true;
+          saveUiPrefs();
+        }
       }
     } catch (_) {}
     applyUiPrefs();

@@ -53,7 +53,14 @@ app.whenReady().then(async () => {
     const js = (code) => mw.webContents.executeJavaScript(code, true);
     async function reload() {
       await new Promise((res) => { mw.webContents.once('did-finish-load', res); mw.webContents.reload(); });
-      await sleep(1000);
+      // 机器繁忙时启动加载会变慢：轮询等卡片渲染出来（最多 12 秒）再返回，避免后面 querySelector 到 null
+      for (let i = 0; i < 60; i++) {
+        try {
+          if (await js(`!!(window.pv && document.querySelector('#gallery .card') && document.getElementById('trashCount'))`)) break;
+        } catch (_) { /* 页面还没加载完 */ }
+        await sleep(200);
+      }
+      await sleep(300);
     }
     const diskDB = () => require('./_disk').readDiskDB(TEST_UD);
 
@@ -238,19 +245,23 @@ app.whenReady().then(async () => {
     const empty = await js(`(async () => {
       document.querySelector('#nav [data-view="all"]').click();
       await new Promise(r => setTimeout(r, 300));
+      const waitUntil = async (fn, ms) => { for (let i = 0; i < (ms || 6000) / 100; i++) { try { if (await fn()) return true; } catch (_) {} await new Promise(r => setTimeout(r, 100)); } return false; };
       for (let k = 0; k < 2; k++) {
+        await waitUntil(() => !!document.querySelector('#gallery .card .del-btn'));
+        const beforeLines = (await window.pv.getDB()).lines.length;
         document.querySelector('#gallery .card .del-btn').click();
-        await new Promise(r => setTimeout(r, 300));
+        await waitUntil(() => !document.getElementById('delMask').hidden);
         const inp = document.getElementById('delConfirmInput');
         inp.value = '删除'; inp.dispatchEvent(new Event('input', { bubbles: true }));
         document.getElementById('delConfirmBtn').click();
-        await new Promise(r => setTimeout(r, 750));
+        await waitUntil(async () => (await window.pv.getDB()).lines.length < beforeLines);
+        await new Promise(r => setTimeout(r, 250));
       }
       const before = await window.pv.getDB();
       document.querySelector('#nav [data-view="trash"]').click();
-      await new Promise(r => setTimeout(r, 350));
+      await waitUntil(() => !!document.querySelector('#trashList [data-act="trash-empty"]'));
       document.querySelector('#trashList [data-act="trash-empty"]').click();
-      await new Promise(r => setTimeout(r, 350));
+      await waitUntil(() => !document.getElementById('delMask').hidden);
       const heading = document.getElementById('delHeading').textContent;
       const disabledAtOpen = document.getElementById('delConfirmBtn').disabled;
       const inp = document.getElementById('delConfirmInput');

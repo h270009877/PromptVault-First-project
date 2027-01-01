@@ -403,7 +403,6 @@ const BACKUP_KEEP = 7;
 const BACKUP_RE = /^data-\d{8}\.json$/;
 const BACKUP_LIB_RE = /^lib-\d{8}$/;
 let startupNotice = null;
-let lastBackupDay = '';
 function dayStamp(d) {
   const x = d || new Date();
   return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`;
@@ -496,7 +495,6 @@ function dailyBackup() {
       });
     } catch (_) {}
     if (!libOk) return false;
-    lastBackupDay = day;
     return true;
   } catch (_) { return false; }
 }
@@ -544,7 +542,6 @@ function init() {
   manifestCache = '';
   assetSetCache = { arr: null, len: -1, set: null, byId: null, byHash: null };
   startupNotice = null;
-  lastBackupDay = '';
   damagedPacks = new Set();
   damagedPackSummaries = new Map();
   damagedTrashRaw = [];
@@ -886,7 +883,6 @@ function writeFileAtomic(target, content) {
 /* ================= v0.3.0 库结构 v5：素材包文件夹 / 文件夹 ID 登记表 / 清单 / 回收站已删标记 ================= */
 function markLineDirty(lineId) { if (typeof lineId === 'string' && lineId) dirtyPacks.add(lineId); }
 function markTrashDirty(trashId) { if (typeof trashId === 'string' && trashId) dirtyTrash.add(trashId); }
-function markAllDirty() { dirtyAllPacks = true; dirtyAllTrash = true; }
 /** 包目录名：正常 id 直接用；万一遇到奇怪 id 用哈希兜底，避免路径穿越 / 非法字符 */
 function packDirOf(lineId) {
   const id = String(lineId || '');
@@ -3227,7 +3223,7 @@ function syncPendingInfo() {
     try {
       const mfile = path.join(dir, ent.name, 'manifest.json');
       if (fs.existsSync(mfile)) {
-        const mh = JSON.parse(fs.readFileSync(mfile, 'utf8'));
+        const mh = readSharedJson(mfile, 8 * 1024 * 1024);
         if (mh && mh.format === SYNC_MANIFEST_FORMAT && Array.isArray(mh.lines)) {
           head = { installId: mh.installId, createdAt: mh.createdAt, lines: mh.lines.map((x) => ({ id: x && x.id, updatedAt: Number(x && x.updatedAt) || 0 })) };
         }
@@ -3235,7 +3231,7 @@ function syncPendingInfo() {
     } catch (_) { head = null; }
     try {
       if (!head) {
-        const b = JSON.parse(fs.readFileSync(bfile, 'utf8'));
+        const b = readSharedJson(bfile);
         if (!b || b.format !== SYNC_FORMAT || !Array.isArray(b.lines)) continue;
         head = {
           installId: b.installId, createdAt: b.createdAt,
@@ -3275,7 +3271,7 @@ function syncState(onlineOverride) {
   out.pending = p.pending;
   return out;
 }
-/** 左上角同步开关：true = 绿（每天 12:00 / 19:30 自动上传），false = 红（只存本地） */
+/** 左上角同步开关：true = 绿（每 60 分钟自动收取 + 每天 12:00 / 19:30 自动上传），false = 红（只存本地，不自动收发） */
 function syncSetUpload(on) {
   const c = syncCfgReady();
   c.upload = !!on;
@@ -3283,6 +3279,8 @@ function syncSetUpload(on) {
   return { ok: true, upload: c.upload };
 }
 /** 定时上传判断：过了 12:00 或 19:30 对应的今天时间点且还没处理过 → due */
+/** v0.7.2：同步开关是否打开（底栏「同步开/关」和团队面板里的开关是同一个）；关掉时后台不自动收、也不自动上传 */
+function syncAutoOn() { return syncCfgReady().upload !== false; }
 function syncUploadTick(d) {
   const c = syncCfgReady();
   const nowD = d instanceof Date ? d : new Date();
@@ -3549,6 +3547,15 @@ function syncMergeEntry(entry, meta) {
   return res;
 }
 
+/** v0.7.2 安全加固：共享文件夹里的 JSON（manifest / bundle / 签收条）先看大小再读。
+    坏文件或恶作剧的超大文件直接当作坏包跳过，不会把主进程内存读爆、也不会让自动收件卡住 */
+const SYNC_MAX_BUNDLE_BYTES = 64 * 1024 * 1024;
+function readSharedJson(file, maxBytes) {
+  const st = fs.statSync(file);
+  if (!st.isFile() || st.size <= 0 || st.size > (maxBytes || SYNC_MAX_BUNDLE_BYTES)) throw new Error('bad json size');
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
 /* v0.7.0 签收回执：每收到一个同事的包，就在共享目录 acks/ 下写一张签收条 <包名>__<我的installId>.json
    （单独子目录 + 自己的文件名前缀，旧版程序只扫 pv_ 目录，完全不受影响）；写不进去就静默跳过，绝不阻塞收取 */
 function syncWriteAck(dir, bundleName, c) {
@@ -3578,7 +3585,7 @@ function syncReadAcks(dir) {
     const files = fs.readdirSync(ackDir).filter((f) => /\.json$/i.test(f)).slice(0, 800);
     files.forEach((f) => {
       try {
-        const doc = JSON.parse(fs.readFileSync(path.join(ackDir, f), 'utf8'));
+        const doc = readSharedJson(path.join(ackDir, f), 1024 * 1024);
         if (!doc || doc.format !== 'pv-ack' || typeof doc.bundle !== 'string' || !/^pv_/i.test(doc.bundle)) return;
         const by = doc.by && typeof doc.by === 'object' ? doc.by : {};
         const item = {
@@ -3604,7 +3611,6 @@ function syncScan() {
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { ok: false, error: '读共享文件夹失败：' + (e && e.message ? e.message : '') }; }
   const stat = { added: 0, updated: 0, skipped: 0, images: 0, bundles: 0, bad: 0, conflicts: 0, changed: false };
   let handled = 0;
-  let wroteCfg = false;
   for (const ent of entries) {
     if (!ent.isDirectory() || !/^pv_/i.test(ent.name)) continue;
     if (c.done[ent.name]) continue;
@@ -3618,15 +3624,15 @@ function syncScan() {
     try {
       const mfile = path.join(bdir, 'manifest.json');
       if (fs.existsSync(mfile)) {
-        const mh = JSON.parse(fs.readFileSync(mfile, 'utf8'));
+        const mh = readSharedJson(mfile, 8 * 1024 * 1024);
         if (mh && mh.format === SYNC_MANIFEST_FORMAT && Array.isArray(mh.lines)) {
-          if (mh.installId && mh.installId === c.installId) { c.done[ent.name] = now(); wroteCfg = true; continue; } // 自己发的包
+          if (mh.installId && mh.installId === c.installId) { c.done[ent.name] = now(); continue; } // 自己发的包
           const trashIds = trashLineIdSet();
           const hasNewer = mh.lines.some((x) => x && syncEntryIsFresh(x.id, x.updatedAt, trashIds));
           if (!hasNewer) {
             const anyLocal = mh.lines.some((x) => x && typeof x.id === 'string' && !!getLine(x.id));
             if (!anyLocal) {
-              c.done[ent.name] = now(); wroteCfg = true; stat.skipped++;
+              c.done[ent.name] = now(); stat.skipped++;
               syncWriteAck(dir, ent.name, c); // v0.7.0：虽无新内容，也签收一下，发件人能看到已送达
               continue;
             }
@@ -3635,9 +3641,9 @@ function syncScan() {
       }
     } catch (_) { /* 清单坏了就照常解析 bundle.json */ }
     try {
-      const bundle = JSON.parse(fs.readFileSync(bfile, 'utf8'));
+      const bundle = readSharedJson(bfile);
       if (!bundle || bundle.format !== SYNC_FORMAT || !Array.isArray(bundle.lines)) throw new Error('bad bundle');
-      if (bundle.installId && bundle.installId === c.installId) { c.done[ent.name] = now(); wroteCfg = true; continue; } // 自己发的包
+      if (bundle.installId && bundle.installId === c.installId) { c.done[ent.name] = now(); continue; } // 自己发的包
       const senderName = syncNameClean(bundle.sender) || '同事';
       // 1) 包里的图片先入库：素材 id 是内容哈希，和对方一致，轮次里的引用不用改
       const imgDir = path.join(bdir, 'images');
@@ -3675,12 +3681,10 @@ function syncScan() {
       });
       stat.bundles++;
       c.done[ent.name] = now();
-      wroteCfg = true;
       syncWriteAck(dir, ent.name, c); // v0.7.0：签收条（写失败静默跳过）
     } catch (_) {
       stat.bad++;
       c.done[ent.name] = now(); // 坏包只跳过，不每次扫描都刷屏
-      wroteCfg = true;
     }
   }
   if (stat.changed) { try { persist(); } catch (e) { console.error('[pv] sync persist failed', e && e.message); } }
@@ -3886,7 +3890,7 @@ module.exports = {
   tagRules, autoTagsFor, createFolder, renameFolder, deleteFolder, renameTag, deleteTag, updateLineMeta, restoreFolder, restoreTag,
   trashLine, trashLines, trashRestore, trashPurge, trashEmpty,
   shareCreate, shareGet, exportShareHtml, shareHtmlName, exportPackTo, comfyExport, buildPackage, buildQueue,
-  syncShareDir, syncDirClean, syncSetDir, syncSetName, syncState, syncSetUpload, syncSend, syncScan, syncUploadTick, syncUploadDone, syncPendingInfo,
+  syncShareDir, syncDirClean, syncSetDir, syncSetName, syncState, syncSetUpload, syncSend, syncScan, syncAutoOn, syncUploadTick, syncUploadDone, syncPendingInfo,
   syncPanel, syncReadAcks, exportTeamBoard,
   getPaths: () => paths,
   getPersistStatus: () => Object.assign({}, lastPersistResult, {
@@ -3895,5 +3899,5 @@ module.exports = {
     damaged: lastPersistResult.damaged.slice(),
   }),
   isDamagedLine: (id) => damagedPacks.has(id),
-  defaultParams,
+  defaultParams, cleanSourceUrl,
 };

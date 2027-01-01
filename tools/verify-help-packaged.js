@@ -126,12 +126,28 @@ async function evalJs(wsUrl, expression) {
     const helpUrl = help ? decodeURIComponent(help.url || '').replace(/\//g, '\\') : '';
     ok(!!help && /app\.asar\\docs\\PromptVault-操作手册\.html$/i.test(helpUrl),
       'PACKAGED_HELP_TARGET_FROM_ASAR', help ? helpUrl.slice(-90) : list);
-    ok(!!help && String(help.title || '').indexOf('操作手册 v' + PKG.version) >= 0, 'PACKAGED_HELP_TITLE_HAS_VERSION', help ? help.title : null);
+    // 页面目标刚出现时手册文档可能还没加载完（机器繁忙时更明显）：轮询等渲染完成再断言标题与内容
+    let helpDoc = null;
     if (help) {
-      const info = await evalJs(help.webSocketDebuggerUrl, `JSON.stringify({ toc: document.querySelectorAll('.toc a').length, h2: document.querySelectorAll('h2').length, requireType: typeof require, pvType: typeof window.pv, hero: (document.querySelector('.hero .v') || {}).textContent || '' })`);
-      const o = JSON.parse(info);
+      for (let i = 0; i < 60; i++) {
+        try {
+          const raw = await evalJs(help.webSocketDebuggerUrl, `JSON.stringify({ ready: document.readyState, toc: document.querySelectorAll('.toc a').length, h2: document.querySelectorAll('h2').length, requireType: typeof require, pvType: typeof window.pv, hero: (document.querySelector('.hero .v') || {}).textContent || '', title: document.title })`);
+          helpDoc = JSON.parse(raw);
+          if (helpDoc.ready === 'complete' && helpDoc.toc > 0) break;
+        } catch (_) { /* 页面还在加载 */ }
+        await sleep(250);
+      }
+      // 标题以页面里读到的 document.title 为准（CDP 目标列表里的 title 可能滞后于文档加载）
+      if (helpDoc && helpDoc.title) help.title = helpDoc.title;
+    }
+    ok(!!help && String(help.title || '').indexOf('操作手册 v' + PKG.version) >= 0,
+      'PACKAGED_HELP_TITLE_HAS_VERSION', (helpDoc && helpDoc.title) || (help ? help.title : null));
+    if (help && helpDoc) {
+      const o = { toc: helpDoc.toc, h2: helpDoc.h2, requireType: helpDoc.requireType, pvType: helpDoc.pvType, hero: helpDoc.hero };
       ok(o.toc === 15 && o.h2 === 15 && String(o.hero).indexOf('v' + PKG.version) >= 0 && o.requireType === 'undefined' && o.pvType === 'undefined',
         'PACKAGED_HELP_RENDERED_AND_ISOLATED', o);
+    } else {
+      ok(false, 'PACKAGED_HELP_RENDERED_AND_ISOLATED', { help: !!help, doc: !!helpDoc });
     }
     // 3) 再点一次：不允许多开手册窗口
     await evalJs(main.webSocketDebuggerUrl, `window.pv.openHelp()`).catch(() => {});

@@ -160,14 +160,21 @@ app.whenReady().then(async () => {
 
     const poolState = (sel) => js(`JSON.stringify((() => {
       const slots = Array.from(document.querySelectorAll('${sel} .pool-slot'));
-      const tops = slots.map(e => Math.round(e.getBoundingClientRect().top));
-      const uniq = Array.from(new Set(tops));
-      const rows = uniq.map(t => tops.filter(x => x === t).length);
+      // 鼠标恰好停在某个空格上时 :hover 会让它 translateY(-1px) 上移 1px：按 2px 容差归行，
+      // 避免把同一行的 8 格拆成 7 + 1（全量并行跑时窗口位置不同会偶发）
+      const tops = slots.map(e => Math.round(e.getBoundingClientRect().top)).sort((a, b) => a - b);
+      const rowGrp = [];
+      tops.forEach((t) => {
+        const last = rowGrp[rowGrp.length - 1];
+        if (last && Math.abs(last.top - t) <= 2) last.n++;
+        else rowGrp.push({ top: t, n: 1 });
+      });
+      const rows = rowGrp.map(g => g.n);
       return {
         total: slots.length,
         filled: slots.filter(e => e.classList.contains('filled')).length,
         empty: slots.filter(e => e.classList.contains('empty')).length,
-        rows, rowCount: uniq.length,
+        rows, rowCount: rows.length,
         lastEmptyRole: (() => { const e = slots.filter(x => x.classList.contains('empty')).pop(); return e ? e.textContent.replace(/\\s+/g, ' ').trim() : ''; })(),
         roleTags: Array.from(document.querySelectorAll('${sel} .pool-slot.filled .pool-role-tag')).map(e => e.textContent.trim()),
       };

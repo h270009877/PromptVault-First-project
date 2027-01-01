@@ -3,6 +3,29 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.7.2 参数设置默认 10px + 版式微调 + 团队面板自动同步联动（附端到端体检修复）
+
+> 按用户截图把参数设置三项行间距默认统一为 10px、「恢复默认 / 提示 / 完成」一行上移到「团队同步」上面；团队协作面板的「自动同步」说明改为与底栏「同步开 / 同步关」同一个开关；同时做了一轮端到端代码体检（精简 + 排错 + 加固）。
+
+- **参数设置默认值（`src/renderer/index.html` / `app.js` / `app.css`）**：
+  - 三项行间距（素材包 / 最终定稿 / 草稿暂存）默认值统一为 **10px**：`UI_PREF_DEF = { gapPack: 10, gapFinal: 10, gapInbox: 10 }`，滑块 / 数字框初始 `value="10"`，文案「默认 10px」，`:root` 与回退变量 `--gap-pack` / `--gap-final` / `--gap-inbox` 同步改 10px；「恢复默认」也回到 10,10,10。
+  - 旧本机记忆迁移：只有**没有** `gapDefaults10` 标记且正好是旧默认 `100 / 100 / 10` 的电脑自动跟到 10,10,10；自己调过的数值保留。
+  - 布局：`.set-foot`（恢复默认 / 提示 / 完成）上移到「团队同步 · 共享文件夹」一栏（`.set-sync`）之前、紧跟三根滑块；`#setAbout` 仍为最后一项。
+- **团队面板自动同步联动（`index.html` / `app.js` / `app.css` / `store.js` / `main.js`）**：
+  - 团队面板「立即收取」下方新增与底栏同一状态的开关 `#teamAutoToggle`（`同步开 / 同步关`），点它等同于点底栏那颗；`paintTeamPanel` 按 `p.upload` 同步开关样式与 `#teamHint` 文案（自动同步已开：每 60 分钟自动收取、每天 12:00 / 19:30 自动上传；自动同步已关：不自动收取 / 上传，只存本机，可手动收发）。
+  - `store.js` 新增 `syncAutoOn()`；`main.js` `runAutoSync()` 在同步关时直接跳过自动收取并回推状态；`toggleSyncUpload` 收尾与 `onSyncState` 在面板打开时刷新面板，两处开关不会停在旧状态。
+- **体检修复 BUG（详见 `docs/AUDIT-2027-01-01-v0.7.2.md`）**：
+  - **P2 参数设置本机记忆两个缺陷**：① `saveUiPrefs()` 之前不写 `gapDefaults10` 标记 —— 全新安装的用户主动把三项调成 100 / 100 / 10 后，下次启动会被误当成旧默认再改回 10px；现在每次落盘都带上该标记（含「恢复默认」）。② `loadUiPrefs()` 迁移保存发生在 `lastSeenVersion` 回填之前，会把「已看过更新说明的版本」写丢、导致更新说明可能重复弹出；现已调整顺序。回归：`test-v072.js` 新增 2 项（19/19）。
+  - **P3 共享目录超大 JSON 拖垮主进程**：`syncScan` / `syncPendingInfo` / `syncReadAcks` 之前直接 `JSON.parse(fs.readFileSync(...))`，共享目录里一个超大 / 损坏文件会在自动收件时卡住或读爆内存。新增 `readSharedJson(file, maxBytes)`：bundle ≤ 64 MB、manifest ≤ 8 MB、签收条 ≤ 1 MB，超限按坏包跳过。回归：`test-audit.js` 3 项。
+  - **P3 测试偶发失败**：`test-v041.js` 图片池按行计数用 `Math.round(top)` 精确分组，鼠标悬停在空格上触发 `translateY(-1px)` 时同一行会被拆成 7+1（实测 `rows:[8,7,1]`）；改为 2px 容差归行。`test-trash.js` 在重载后固定睡 1 秒就点卡片，机器繁忙时页面未渲染完报 `null.click`；改为轮询等就绪并在删除循环里等实际生效。
+- **精简（不改变外部行为）**：
+  - 删除从未读取的死代码：`app.js` 的 `SYN_KEYS`、`expand()`、`teamCache`、`setCapTarget()`、`lastOcrText`；`store.js` 的 `markAllDirty()`、`lastBackupDay`、`wroteCfg`（及 5 处赋值）。`npx eslint src` 的 unused 警告由 14 条降到 6 条（余下 6 条在独立拆解台 `renderer/splitter/` 内，未动）。
+  - 网址校验去重：`main.js` 的 `normalizeHttpUrl` 与 `store.js` 的 `cleanSourceUrl` 是同一套 http/https 白名单规则（12 行），改为 `store.cleanSourceUrl` 导出、主进程直接复用；行为回归 `test-audit.js` 4 项（拒绝 `javascript:` / `data:` / `file:` / `mailto:`，自动补 `https://`，超长拒绝）。
+- **文档**：`tools/gen-manual.mjs` 更新参数设置默认 10px 与布局说明、团队同步开关说明、团队面板「自动同步开关（v0.7.2）」；重新生成手册（v0.7.2，22,700 字符）；README、`docs/ARCHITECTURE.md`（离线/后台任务、团队同步数据大小上限、本机界面偏好）同步；`CHANGELOG.md` 补本条。
+- **自检**：新增 `tools/test-audit.js` **10/10**；`tools/test-v072.js` 扩到 **19/19**；`test-v041.js` **28/28**、`test-trash.js` DONE、`test-settings-ui.js` 20/20、`test-v063.js` 25/25。全量 `tools/run-all.js`：**53/53 项全部通过**（928 秒，退出码 0）；`npx eslint .` 0 error（39 条 warning，均为旧测试文件未使用变量与拆解台 6 条）。`npm audit --omit=dev`：3 条（1 low `fastify` 头部校验、2 high `zod` 集合校验内存）均来自 `rapidocr-node` 的传递依赖，官方修复建议会降级 `rapidocr-node`（0.3.4 → 0.1.1），属改变 OCR 功能的风险操作，未自动升级，记为待确认项。
+- **交付**：`dist/PromptVault-0.7.2-免安装目录版/`（数据取自 v0.6.4 洁净种子：24 素材包 / 26 草稿暂存 / 5 回收站 / 8 文件夹；`sync-config.json` 新 `installId`、`dir:""`、`name:""`、`upload:false`、`lastSyncAt:0`、不含 `myBundles/conflicts/dyn`；不碰 v0.7.1 用户在用目录）与 `dist/PromptVault-0.7.2-免安装目录版.zip`，附 v0.7.2 `使用说明.txt`；`verify-ocr-packaged.js` / `verify-help-packaged.js` 对交付 EXE 复核通过（见审计报告）。
+- **边界**：参数设置三项行间距只存本机 `localStorage`，不同步给同事；旧默认迁移只在「无 `gapDefaults10` 标记且值为 100/100/10」时发生一次；同步关掉后不自动收取 / 上传，但「立即收取」「立即发送我的改动」手动按钮照常可用；共享目录 JSON 大小上限只影响异常大文件（正常素材包远小于 64 MB）。
+
 ## v0.7.1 文字补充可加多个文本框（＋ 添加补充）+ 补充文件「⤓ 全部下载」
 
 > 按用户两张截图把「文字补充」从单个文本框升级成可追加多个：「＋ 添加补充」点一下就在第一个文本框后面再加一个文本框，可一直加、每个都能删；「补充文件」标题右侧新增「⤓ 全部下载」，选一个文件夹一次存下全部补充文件。编辑轮次与快速捕获两个弹窗同步生效。
