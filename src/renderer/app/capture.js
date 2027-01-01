@@ -448,6 +448,12 @@ export const COLLECT_ROLES = ['正向提示词', '负向提示词', '文字补�
   export function closeModal(id) {
     const m = $('#' + id);
     if (m) m.hidden = true;
+    // v0.8.2：快捷键 / 团队协作是偏好设置里的标签页；无论用哪个标签的关闭按钮或 Esc，都收起整个设置弹窗。
+    if (id === 'settingsMask' || id === 'hotkeyMask' || id === 'teamMask') {
+      const root = $('#settingsMask');
+      if (root) root.hidden = true;
+      ['hotkeyMask', 'teamMask'].forEach((paneId) => { const el = $('#' + paneId); if (el) el.hidden = true; });
+    }
     if (id === 'dlgMask') { __set_dlgCfg(null); __set_dlgArmed(false); dlgSugClose(); __set_dlgSuggest(null); if ($('#dlgCheck')) $('#dlgCheck').checked = false; if ($('#dlgTypeInput')) $('#dlgTypeInput').value = ''; }
     if (id === 'editMask') { __set_splitterTarget(null); resetKw('ed'); }
     if (id === 'collectMask') stopCollectWatch(); // 收起盒子池即暂停剪贴板监听；已收集的内容保留，下次打开还在

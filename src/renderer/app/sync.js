@@ -6,8 +6,27 @@
  * 顶层声明均为模块级绑定；跨模块只读引用走 ESM live binding，跨模块重新赋值走本模块导出的 __set_* 函数。
  * 本文件由拆分脚本保留原始语句与注释（仅补充 export / setter / import）。
  */
-import { $, PV, esc, setDB, toast } from './core.js';
+import { $, $$, PV, esc, setDB, toast } from './core.js';
 import { renderAll } from './gallery.js';
+
+/* v0.8.2 偏好设置整合：原来的参数设置 / 快捷键速查 / 团队协作三个弹窗共用 #settingsMask 外壳。
+   这里只切左侧标签与右侧面板；团队数据仍只在 team 标签激活时刷新。 */
+export const SETTINGS_TABS = Object.freeze(['general', 'hotkey', 'team']);
+export function openSettingsTab(tab = 'general') {
+  const root = $('#settingsMask');
+  if (!root) return;
+  const active = SETTINGS_TABS.includes(tab) ? tab : 'general';
+  root.hidden = false;
+  $$('#settingsMask [data-settings-tab]').forEach((btn) => {
+    const on = btn.dataset.settingsTab === active;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    btn.tabIndex = on ? 0 : -1;
+  });
+  $$('#settingsMask [data-settings-pane]').forEach((pane) => {
+    pane.hidden = pane.dataset.settingsPane !== active;
+  });
+}
 
 export let syncBusy = false;
   export let syncStateCache = null;
@@ -27,7 +46,7 @@ export let syncBusy = false;
     if (c.configured === false) {
       dot.classList.add('gray');
       txt.textContent = '未设置共享位置 · 点此设置';
-      btn.title = '还没设置团队同步的共享文件夹；点这里打开「参数设置 → 团队同步 · 共享文件夹」';
+      btn.title = '还没设置团队同步的共享文件夹；点这里打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」';
     } else if (c.online === false) {
       dot.classList.add('red');
       txt.textContent = '共享地址连不上 · 点此重试';
@@ -74,7 +93,7 @@ export let syncBusy = false;
     if (tg) {
       tg.classList.toggle('on', on);
       tg.setAttribute('aria-pressed', on ? 'true' : 'false');
-      tg.title = `自动同步：${on ? '开（每 60 分钟自动收取，每天 12:00、19:30 自动上传到共享）' : '关（只保存在本地电脑，不自动收取 / 上传）'}\n共享位置：${c.dir || '未设置（到「参数设置 → 团队同步」里填写）'}`;
+      tg.title = `自动同步：${on ? '开（每 60 分钟自动收取，每天 12:00、19:30 自动上传到共享）' : '关（只保存在本地电脑，不自动收取 / 上传）'}\n共享位置：${c.dir || '未设置（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）'}`;
       const lbl = $('#syncToggleText');
       if (lbl) lbl.textContent = on ? '同步开' : '同步关';
     }
@@ -96,7 +115,7 @@ export let syncBusy = false;
         if (res.state) renderSyncState(res.state);
         else if (syncStateCache) renderSyncState(Object.assign({}, syncStateCache, { upload: res.upload }));
         if (!cur) toast((syncStateCache && syncStateCache.configured === false)
-          ? '同步已开启；不过还没设置共享文件夹，到「参数设置 → 团队同步」里填好位置后才会自动收发'
+          ? '同步已开启；不过还没设置共享文件夹，打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填好位置后才会自动收发'
           : '同步已开启：每 60 分钟自动收取，每天 12:00、19:30 自动上传到共享');
         else toast('同步已关闭：不会自动收取 / 上传，数据只保存在本地电脑');
       } else toast('切换失败，请再试一次');
@@ -113,7 +132,7 @@ export let syncBusy = false;
     // v0.6.3：还没设置共享位置 → 不扫描，直接把「参数设置」打开到「团队同步 · 共享文件夹」并聚焦输入框
     if (syncStateCache && syncStateCache.configured === false) {
       syncHintSticky = '';
-      $('#settingsMask').hidden = false;
+      openSettingsTab('general');
       paintSyncSettings(syncStateCache);
       const input = $('#setSyncDir');
       if (input) { input.focus(); if (input.select) input.select(); }
@@ -149,7 +168,7 @@ export let syncBusy = false;
     const nameEl = $('#teamName'), dirEl = $('#teamDir');
     if (nameEl && document.activeElement !== nameEl) nameEl.value = p.name || '';
     if (dirEl) {
-      dirEl.textContent = p.configured === false ? '未设置（到「参数设置 → 团队同步」里填写）' : (p.dir || '');
+      dirEl.textContent = p.configured === false ? '未设置（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）' : (p.dir || '');
       dirEl.title = p.dir || '';
       dirEl.classList.toggle('warn', p.configured !== false && !p.online);
     }
@@ -169,7 +188,7 @@ export let syncBusy = false;
     const hint = $('#teamHint');
     if (hint) {
       hint.textContent = p.configured === false
-        ? '还没设置共享位置：先到「参数设置 → 团队同步 · 共享文件夹」里填好位置，下面的按钮才能用。'
+        ? '还没设置共享位置：请到「偏好设置 → 参数设置」页的「团队同步 · 共享文件夹」填好位置并保存，下面的按钮才能用。'
         : (!p.online ? '共享位置现在打不开（共享盘没连上 / 没权限？）；本地照常用，连上后再收发。'
           : (autoOn
             ? '自动同步已开（和底栏「同步开」同一个开关）：每 60 分钟自动收取一次，每天 12:00 / 19:30 自动上传；也可以随时点上面的按钮手动收发。'
@@ -213,7 +232,7 @@ export let syncBusy = false;
   export async function openTeamPanel() {
     const mask = $('#teamMask');
     if (!mask) return;
-    mask.hidden = false;
+    openSettingsTab('team');
     await refreshTeamPanel();
   }
   export async function teamScanNow() {
@@ -226,7 +245,7 @@ export let syncBusy = false;
       const res = (out && out.res) || { ok: false, error: '收取失败' };
       if (out && out.state) renderSyncState(out.state);
       if (!res.ok) {
-        toast(res.unset ? '还没设置共享位置：先到「参数设置 → 团队同步」里填写' : (res.offline ? '共享地址暂时连不上（本地照常用）' : (res.error || '收取失败')));
+        toast(res.unset ? '还没设置共享位置：请到「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写' : (res.offline ? '共享地址暂时连不上（本地照常用）' : (res.error || '收取失败')));
       } else {
         const cN = Number(res.conflicts) || 0;
         if ((res.added || res.updated) && cN) toast(`已收回：新增 ${res.added} 条、更新 ${res.updated} 条；另有 ${cN} 条与同事版本不一致，已保留你的版本`);
@@ -270,7 +289,7 @@ export let syncBusy = false;
       const r = await PV.syncOpenShare();
       if (r && r.ok) return;
       if (r && r.selfTest) { toast('自检模式不打开资源管理器'); return; }
-      if (r && r.unset) { toast('还没设置共享位置：先到「参数设置 → 团队同步」里填写'); return; }
+      if (r && r.unset) { toast('还没设置共享位置：请到「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写'); return; }
       toast((r && r.error) || '打不开共享文件夹');
     } catch (_) { toast('打不开共享文件夹'); }
   }
@@ -292,6 +311,25 @@ export function __set_syncHintSticky(v) { syncHintSticky = v; }
 /* v0.7.2 模块化：以下顶层副作用（事件注册 / 订阅 / DOM 初始化）集中在 initSync()。
    模块之间存在循环引用，入口会在全部模块求值完成后按原顺序调用各 init*，避免访问尚未初始化的 const（TDZ）。 */
 export function initSync() {
+  const settingsTabs = $$('#settingsMask [data-settings-tab]');
+  const activateSettingsTab = (tab) => {
+    openSettingsTab(tab);
+    if (tab === 'team') refreshTeamPanel();
+  };
+  settingsTabs.forEach((btn, i) => {
+    btn.addEventListener('click', () => activateSettingsTab(btn.dataset.settingsTab));
+    btn.addEventListener('keydown', (e) => {
+      let next = -1;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (i + 1) % settingsTabs.length;
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') next = (i - 1 + settingsTabs.length) % settingsTabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = settingsTabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      activateSettingsTab(settingsTabs[next].dataset.settingsTab);
+      settingsTabs[next].focus();
+    });
+  });
   $('#btnTeam').addEventListener('click', openTeamPanel);
   $('#teamAutoToggle').addEventListener('click', toggleSyncUpload); // v0.7.2：面板开关与底栏开关同一个
   $('#teamNameSave').addEventListener('click', teamSaveName);

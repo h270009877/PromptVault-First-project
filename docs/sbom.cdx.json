@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:22fe964c-27c5-4e9d-8586-0060f62fd728",
+  "serialNumber": "urn:uuid:687fc833-7ad4-470b-81c7-b4755d964fd6",
   "version": 1,
   "metadata": {
     "tools": {
@@ -16,9 +16,9 @@
     },
     "component": {
       "type": "application",
-      "bom-ref": "prompt-vault@0.8.1",
+      "bom-ref": "prompt-vault@0.8.2",
       "name": "prompt-vault",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "description": "桌面悬浮球 + AIGC 提示词与素材包管理工具（成图优先 / 轮次版本 / 参数 / 变量模板）",
       "licenses": [
         {
@@ -27,7 +27,7 @@
           }
         }
       ],
-      "purl": "pkg:npm/prompt-vault@0.8.1"
+      "purl": "pkg:npm/prompt-vault@0.8.2"
     },
     "properties": [
       {
@@ -4291,7 +4291,7 @@
   ],
   "dependencies": [
     {
-      "ref": "prompt-vault@0.8.1",
+      "ref": "prompt-vault@0.8.2",
       "dependsOn": [
         "node_modules/koffi",
         "node_modules/rapidocr-node"

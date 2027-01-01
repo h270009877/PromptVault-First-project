@@ -3,7 +3,8 @@
    覆盖：
    A. 版本同步
    B. 主进程把 userData / sessionData / logs / crashDumps 全部显式指向程序目录里的 PromptVault-data
-   C. 主进程 / 存储层不再把默认路径指向 下载 / 文档 / 桌面 / 系统临时目录；另存与导出默认落在 PromptVault-data\exports
+   C. 主进程 / 存储层不再把业务数据默认指向 下载 / 文档 / 桌面 / 系统临时目录；另存与导出默认落在 PromptVault-data\exports
+      v0.8.2 唯一例外：正式运行的单实例锁固定放在系统临时目录 PromptVault-single-instance-lock（跨安装目录共用，非业务数据）
    D. 旧版 AppData 数据只读复制：不改名旧目录、不写 .pv-migrated、不在外部生成任何新文件
    E. 打包默认目标为免安装目录版（dir），不再默认打单文件便携 EXE（运行时会自解压到系统 TEMP）
    运行：node tools/test-containment.mjs */
@@ -43,9 +44,14 @@ ok(mainSrc.includes("app.setPath('userData', res.target)") && mainSrc.includes("
 ok(/const logsDir = path\.join\(res\.target, 'logs'\)/.test(mainSrc) && mainSrc.includes("app.setPath('logs', logsDir)") && /const crashDir = path\.join\(res\.target, 'Crashpad'\)/.test(mainSrc) && mainSrc.includes("app.setPath('crashDumps', crashDir)"),
   'LOGS_AND_CRASH_DUMP_IN_PROGRAM_DIR');
 
-// C. 不再引用程序目录外的默认目录；另存 / 导出对话框默认落在 exports
-ok(!/getPath\('(?:downloads|documents|desktop|recent|temp)'\)/.test(mainSrc) && !/getPath\('(?:downloads|documents|desktop|recent|temp)'\)/.test(storeSrc),
-  'NO_EXTERNAL_DEFAULT_DIRS', { main: (mainSrc.match(/getPath\('[a-zA-Z]+'\)/g) || []), store: (storeSrc.match(/getPath\('[a-zA-Z]+'\)/g) || []) });
+// C. 不再把业务数据写到程序目录外的默认目录；另存 / 导出对话框默认落在 exports。
+//    v0.8.2 单实例锁是唯一获准例外：只允许读 temp 来构造固定锁目录，不能用作业务数据目录。
+const LOCK_DIR_LINE = "const SINGLE_INSTANCE_LOCK_DIR = path.join(app.getPath('temp'), 'PromptVault-single-instance-lock');";
+const mainWithoutLockDir = mainSrc.replace(LOCK_DIR_LINE, '');
+ok(mainWithoutLockDir !== mainSrc && mainSrc.split("getPath('temp')").length === 2
+  && !/getPath\('(?:downloads|documents|desktop|recent|temp)'\)/.test(mainWithoutLockDir)
+  && !/getPath\('(?:downloads|documents|desktop|recent|temp)'\)/.test(storeSrc),
+  'NO_EXTERNAL_DEFAULT_DIRS', { main: (mainWithoutLockDir.match(/getPath\('[a-zA-Z]+'\)/g) || []), store: (storeSrc.match(/getPath\('[a-zA-Z]+'\)/g) || []) });
 ok(/function exportsDir\(\)[\s\S]{0,200}getPaths\(\)[\s\S]{0,100}\.exports/.test(mainSrc) && (mainSrc.match(/exportsDir\(\)/g) || []).length >= 4,
   'EXPORT_DIALOG_DEFAULT_IN_DATA_DIR', { uses: (mainSrc.match(/exportsDir\(\)/g) || []).length });
 ok(storeSrc.includes("const root = app.getPath('userData')") && (storeSrc.match(/app\.getPath\(/g) || []).length === 1,

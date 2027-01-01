@@ -79,7 +79,8 @@ app.whenReady().then(async () => {
       { ok: true });
 
     check('MANUAL_UPDATED',
-      manual.includes('操作手册 v' + PKG.version) && manual.includes('默认都是 10px') && manual.includes('团队同步上面')
+      // v0.8.2 起三块设置合入偏好设置，手册改述“同一页下方是团队同步”；不再保留旧的“恢复默认紧贴团队同步上面”版式。
+      manual.includes('操作手册 v' + PKG.version) && manual.includes('三项默认都是 <b>10px</b>') && manual.includes('同一页下方是')
       && manual.includes('自动同步开关') && manual.includes('自动收件：约每 60 分钟一次（启动后约 8 秒先跑一次），只在同步开关为开时执行'),
       { bytes: Buffer.byteLength(manual) });
 

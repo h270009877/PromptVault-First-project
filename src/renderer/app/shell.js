@@ -9,7 +9,7 @@
 import { $, $$, DB, PV, TOOLS, TOOL_ORDER, appEl, applyVarChip, cap, ed, multiOn, roundById, setDB, state, toast, varChipsHTML } from './core.js';
 import { cardMenuFor, closeCardMenu, finalizeLine, getList, renderAll, resetMulti, selectLine, setMulti } from './gallery.js';
 import { dlgSugClose, dlgSugOpen } from './dialogs.js';
-import { paintSyncSettings, refreshSyncState, renderSyncState, setSyncHint, syncHintSticky, syncStateCache } from './sync.js';
+import { openSettingsTab, paintSyncSettings, refreshSyncState, renderSyncState, setSyncHint, syncHintSticky, syncStateCache } from './sync.js';
 import { closeDelDialog, openHotkeys, searchInput } from './browsing.js';
 import { delTag, runKwAnalyze, toggleKwTag } from './editor.js';
 import { capAddClip, closeLightbox, endLbCrop, endQueue, lbCrop, lbToolAct, lightboxStep, poolTargetOf, queueNext } from './media.js';
@@ -119,8 +119,14 @@ import { __set_syncHintSticky } from './sync.js';
   };
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  export const APP_VERSION = '0.8.1';
+  export const APP_VERSION = '0.8.2';
   export const WHATS_NEW = {
+    '0.8.2': [
+      '参数设置、快捷键速查、团队协作合为一个「偏好设置」标签页：左侧分类切换、右侧即时显示，三个功能区的参数、快捷键与团队操作全部保留',
+      '偏好设置采用更清晰的分区与留白：参数滑块与数字框更集中、快捷键双栏速查、团队收发独立滚动，底部「完成」与右上角关闭都可一键退出',
+      '单实例锁改为所有安装位置共用：重复启动、换目录启动其他版本或解压副本时只保留第一个实例，并唤醒它的主窗口；自检环境仍可独立并行',
+      '主进程增加标准输出断管保护：父进程/终端提前关闭时不再因 EPIPE 弹出错误框',
+    ],
     '0.8.1': [
       '修复退出后 Windows 通知区域残留托盘图标的问题：退出时先移除托盘图标并将其销毁，等待系统通知区域完成清理后再结束进程',
       '托盘菜单、关闭主窗口和快捷键退出统一走安全退出流程，界面先关闭、后台清理完成后再结束进程',
@@ -564,7 +570,7 @@ $('#compareGrid').addEventListener('click', async (e) => {
     if (sd) sd.value = cfg.dir || '';
     __set_syncHintSticky('');
     paintSyncSettings(cfg);
-    $('#settingsMask').hidden = false;
+    openSettingsTab('general');
   });
   // 自检用调试接口（仅挂在 window 上，不参与业务）
   window.__pvDebug = { showWhatsNew: (f) => showWhatsNew(f !== false), APP_VERSION, WHATS_NEW };

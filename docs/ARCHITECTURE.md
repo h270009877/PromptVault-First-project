@@ -56,13 +56,14 @@
 
 ### 启动流程（`src/main.js`）
 
-1. **数据目录先行**：在 `app.ready` 之前把 `userData` / `sessionData` / `logs` / `crashDumps` 指向 `<程序目录>/PromptVault-data`（`datadir.js`）；不可写时弹窗说明并退出，不偷偷回退到 `%APPDATA%`。
-2. **单实例锁**：`app.requestSingleInstanceLock()`；再次启动会唤起已运行实例。
+1. **先装标准流保护**：在加载 Electron 与任何 `console.*` 前，对 `process.stdout` / `process.stderr` 安装仅吞 `EPIPE` 的 `error` 监听（`src/stdio-guard.js`）；终端或父进程提前断开管道不再升级成主进程错误框，其它流错误仍抛出。
+2. **全局单实例锁，再切业务数据目录**（v0.8.2）：正式运行先把 `userData` / `sessionData` 指向系统临时目录下的 `PromptVault-single-instance-lock`，调用 `app.requestSingleInstanceLock()`；拿到锁才把 `userData` / `sessionData` / `logs` / `crashDumps` 指向 `<程序目录>/PromptVault-data`（`datadir.js`）。未拿到锁直接退出，`second-instance` 只负责唤醒原实例的主窗口。这样不同安装 / 解压 / 便携目录共用一把锁；不可写或拿锁失败不偷偷回退到 `%APPDATA%`。`tools/` 自检脚本用独立临时 `userData` 并跳过切目录，仍可并行。
 3. **安全钩子**：所有 `webContents` 禁止新开窗口、禁止 `will-navigate` 跳转（仅允许自身的 `file://` 页面、`pvsplitter://` 拆解台与操作手册单文件）、拒绝全部权限请求（摄像头 / 定位 / 通知等）。
 4. **窗口**：悬浮球窗口（透明、置顶、无边框、可拖动）+ 主窗口（位于悬浮球旁，显示 / 隐藏带动画）；托盘菜单与全局快捷键 `Ctrl+Alt+Space`。
 5. **后台任务**：团队同步定时轮询（默认仅在配置了共享目录时读写文件；v0.7.2 起底栏「同步开 / 同步关」关掉后不自动收取、也不自动上传，手动「立即收取」「立即发送我的改动」仍可用）；应用退出时释放 OCR 引擎。
 6. **团队同步数据（v0.7.0）**：`sync-config.json` 新增可选字段 `lastSendAt` / `lastSendCount` / `myBundles[≤30]` / `conflicts[≤20]` / `dyn[≤20]`；素材包 `syncFrom = { name, installId, at, action:'added'|'updated' }` 标记同事来源；共享目录 `acks/<包名>__<installId>.json` 为 `pv-ack` v1 签收条（旧版只扫 `pv_` 目录，不受影响）。共享目录里的 `bundle.json` / `manifest.json` / 签收条读取前先看文件大小（v0.7.2：bundle ≤ 64 MB、manifest ≤ 8 MB、ack ≤ 1 MB，超限当坏包跳过），坏文件不会把主进程内存读爆。
 7. **本机界面偏好（v0.7.2）**：`localStorage` 键 `pv_ui_prefs_v1` 存三项行间距 `gapPack / gapFinal / gapInbox`（默认都是 10px，范围 0–300）与 `lastSeenVersion`；`gapDefaults10: true` 标记「已是新默认口径」——只有缺这个标记且正好是旧默认 100 / 100 / 10 的本机记忆才会自动迁移到 10px，之后用户主动调成任何值（包括 100 / 100 / 10）都不会再被改。
+8. **偏好设置统一外壳（v0.8.2）**：`src/renderer/app/sync.js` 的 `SETTINGS_TABS` / `openSettingsTab(tab)` 控制 `#settingsMask` 内三个 `role=tab` 与三个 `role=tabpanel`（`settingsGeneralPane` / `hotkeyMask` / `teamMask`）。`sync.js` 初始化点击与方向键 / Home / End 漫游；顶栏设置、快捷键按钮与底栏团队入口只切换初始分类，原控件 ids、存储键与团队 IPC 不变。外层是唯一 `modal-mask`，内层保留旧类名并追加 `settings-pane` 供 `app.css` 的 `.settings-hub` 覆盖布局。
 
 ## 3. IPC 接口（`window.pv`）
 

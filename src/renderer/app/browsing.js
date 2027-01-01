@@ -13,6 +13,7 @@ import { copyPackAs, currentPreviewAsset, openEditModal, openSourceUrl } from '.
 import { doExportPack, doShare, openLightbox, startQueue } from './media.js';
 import { openCaptureEdit, openCompare } from './capture.js';
 import { hideTimer } from './shell.js';
+import { openSettingsTab } from './sync.js';
 import { __set_toastTimer } from './core.js';
 import { __set_hideTimer } from './shell.js';
 
@@ -36,7 +37,7 @@ export const PLACEHOLDER = {
     renderAll({ forceTop: true });
   }
 
-  export function openHotkeys() { $('#hotkeyMask').hidden = false; }
+  export function openHotkeys() { openSettingsTab('hotkey'); }
 
   /* ---------- 画廊 ---------- */
   export let galleryBusy = false; // v0.3.10：卡片「最终定稿」落盘期间互斥，连点不会重复提交

@@ -74,5 +74,8 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      - name: 真实双进程单实例验证（跨安装目录只保留一个版本）
+        run: npm run test:single-instance
+
       - name: Electron 稳定性冒烟（渲染进程崩溃自动恢复 + 本地诊断日志）
         run: npm run test:resilience

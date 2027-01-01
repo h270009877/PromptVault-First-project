@@ -1,5 +1,10 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 'use strict';
+const { guardBrokenPipe } = require('./stdio-guard');
+// v0.8.2：终端/父进程提前关闭管道后，主进程 console.* 写 stdout/stderr 会抛 EPIPE。
+// 必须在任何 console 调用之前安装，否则 Electron 会把它当成未捕获异常弹模态错误框。
+guardBrokenPipe(process.stdout);
+guardBrokenPipe(process.stderr);
 const { app, BrowserWindow, ipcMain, screen, Tray, Menu, globalShortcut, clipboard, nativeImage, dialog, shell, protocol, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -28,8 +33,10 @@ const APP_DEV = Object.freeze({
    - 旧版固定写在 %APPDATA%\PromptVault 提示词库 的数据，首次启动只读复制进来（旧目录原样保留，不改名、不写标记）；
    - 所有 Electron/Chromium 的运行目录（userData / sessionData / logs / crashDumps）都显式钉在程序目录内；
    - 软件目录不可写时不再偷偷退回 %APPDATA%：弹窗说明原因后退出，保证数据永远只跟着软件目录走。
-   必须放在 requestSingleInstanceLock 之前：让单实例锁文件也落在各自的数据目录里。 */
-(function initDataDir() {
+   v0.8.2：业务数据仍固定到软件目录，但单实例锁不能再跟着各自的数据目录走。
+   否则开发目录、两个解压副本和便携版会各拿各的锁，同事/用户双击两次就能开出多个分身。
+   initDataDir 现在只在拿到全局锁之后切换回软件目录；未拿到锁的进程只接触临时锁目录。 */
+function initDataDir() {
   let plan = null;
   try {
     // 自检脚本（electron tools/test-xxx.js）启动前已把 userData 指到系统临时目录，这里不接管。
@@ -73,11 +80,31 @@ const APP_DEV = Object.freeze({
   } catch (_) {
     try { app.setPath('userData', res.target); } catch (__) {}
   }
-})();
+}
 
-// ---------- 单实例 ----------
-const gotLock = app.requestSingleInstanceLock();
-if (!gotLock) app.quit();
+// ---------- 单实例（v0.8.2）：锁必须跨安装目录、解压目录与便携启动目录共用 ----------
+// Electron 的 requestSingleInstanceLock() 以当时的 userData 为命名空间。先暂时把 userData 指到系统临时目录下
+// 的固定锁目录拿锁（不在这里创建业务库），拿到锁后才把 userData / sessionData 等切回各自软件目录。
+// 自检工具已为每次运行准备独立临时 userData，继续保持彼此可并行；正式运行的多个版本/副本则共用同一把锁。
+const SINGLE_INSTANCE_LOCK_DIR = path.join(app.getPath('temp'), 'PromptVault-single-instance-lock');
+let gotLock = false;
+(function acquireSingleInstanceLock() {
+  if (!SELF_TEST) {
+    try {
+      fs.mkdirSync(SINGLE_INSTANCE_LOCK_DIR, { recursive: true });
+      app.setPath('userData', SINGLE_INSTANCE_LOCK_DIR);
+      app.setPath('sessionData', SINGLE_INSTANCE_LOCK_DIR);
+    } catch (err) {
+      console.warn('[pv] single-instance lock directory unavailable', err && err.message);
+    }
+  }
+  gotLock = app.requestSingleInstanceLock();
+  if (!gotLock) {
+    app.quit();
+    return;
+  }
+  if (!SELF_TEST) initDataDir();
+})();
 
 app.setAppUserModelId('com.promptvault.desktop');
 /** Electron 的 App 类型没有退出标记位；挂在同一个 app 实例上，所有生命周期回调共享。 */
@@ -1370,7 +1397,7 @@ handle('sync:pickDir', async () => {
 handle('sync:scan', async () => {
   if (!store.syncShareDir()) {
     // v0.6.3：还没设置共享位置 —— 不报「连不上」，直接说清原因
-    return { res: { ok: false, unset: true, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' }, db: null, state: store.syncState(false) };
+    return { res: { ok: false, unset: true, error: '还没设置共享文件夹（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）' }, db: null, state: store.syncState(false) };
   }
   const online = await shareAccessible();
   if (!online) {
@@ -1390,7 +1417,7 @@ handle('sync:setName', async (_e, raw) => {
 }, () => ({ ok: false, error: '保存署名失败', state: null }));
 
 handle('sync:sendNow', async () => {
-  if (!store.syncShareDir()) return { res: { ok: false, unset: true, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' }, state: store.syncState(false) };
+  if (!store.syncShareDir()) return { res: { ok: false, unset: true, error: '还没设置共享文件夹（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）' }, state: store.syncState(false) };
   const online = await shareAccessible();
   if (!online) return { res: { ok: false, offline: true, error: '共享地址暂时连不上' }, state: store.syncState(false) };
   const res = store.syncSend({ all: false });

@@ -275,7 +275,7 @@ export function syncSend(opts) {
   const c = syncCfgReady();
   const all = !!(opts && opts.all);
   const dir = syncShareDir();
-  if (!dir) return { ok: false, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' };
+  if (!dir) return { ok: false, error: '还没设置共享文件夹（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）' };
   if (!syncDirOk(dir)) return { ok: false, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
   if (!c.name) { c.name = defaultSyncName(); saveSyncCfg(); }
   const dirty = db.lines.filter((l) => normalizeFolder(l.folder) !== SYNC_FOLDER && (all || c.sent[l.id] !== l.updated_at));
@@ -575,7 +575,7 @@ export function syncReadAcks(dir) {
 export function syncScan() {
   const c = syncCfgReady();
   const dir = syncShareDir();
-  if (!dir) return { ok: false, error: '还没设置共享文件夹（到「参数设置 → 团队同步」里填写）' };
+  if (!dir) return { ok: false, error: '还没设置共享文件夹（打开「偏好设置 → 参数设置 → 团队同步 · 共享文件夹」填写）' };
   if (!syncDirOk(dir)) return { ok: false, error: '共享文件夹打不开（共享盘没连上 / 没权限？）' };
   let entries;
   try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return { ok: false, error: '读共享文件夹失败：' + (e && e.message ? e.message : '') }; }
