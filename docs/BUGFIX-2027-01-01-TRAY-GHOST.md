@@ -47,11 +47,11 @@
 
 - `tsc -p tsconfig.json --pretty false`：exit 0；`eslint .`：**0 error / 0 warning**。
 - `check-tools.js`：79 个脚本 0 语法错误；NOTICES 一致（84 个运行时组件）；SBOM 一致（129 个生产组件 / 130 条关系）。
-- `electron-builder --win dir --x64` 成功，产物版本信息 `ProductVersion 0.8.1.0`、`FileVersion 0.8.1`；清理测试数据后 `dist/win-unpacked` 为 230 文件 / 490,753,892 字节。
+- `electron-builder --win dir --x64` 成功，产物版本信息 `ProductVersion 0.8.1.0`、`FileVersion 0.8.1`；清理测试数据后 `dist/win-unpacked` 为 230 文件 / 490,754,177 字节。
 - 打包态 `verify-ocr-packaged.js` **18/18 通过（7.0s）**，`verify-help-packaged.js` **7/7 通过**。
 - 打包态实际退出复验（从最终 `win-unpacked` 启动，CDP 调用 `window.pv.quit()`）：诊断日志顺序为
   - `app-start` 15:29:32.575Z（0.8.1，packaged:true）
   - `quit-tray-disposed` 15:29:41.294Z，`graceMs:300`
   - `quit-tray-grace-elapsed` 15:29:41.610Z（距销毁 **316ms**，超过 300ms 宽限期）
   - 随后进程退出，无 `PromptVault` 残留进程；测试生成的 `PromptVault-data` 已清理。
-- 最终交付目录 `dist/PromptVault-0.8.1-免安装目录版-精简版/`：**231 文件 / 490,773,460 字节**；同名 zip **218,149,407 字节（约 208.0 MiB）**，SHA-256 `590317c412f973ae345355b1bef67e389a522e184877ce8aaab92e0339634fe9`。使用说明已更新为 v0.8.1 并记录本次修复。
+- 最终交付目录 `dist/PromptVault-0.8.1-免安装目录版-精简版/`：**231 文件 / 490,773,745 字节**；同名 zip **218,149,523 字节（约 208.0 MiB）**，SHA-256 `68717b464ea40e1c915352d4a01557a583af6f03042f02eb7ebe8a3ea0a3924a`。使用说明已更新为 v0.8.1 并记录本次修复。
