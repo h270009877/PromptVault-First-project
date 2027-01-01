@@ -815,7 +815,8 @@ mark.hl-del { background: #ececec; color: #626262; text-decoration: line-through
 .img-lightbox {
   position: fixed; inset: 0; z-index: 92; background: rgba(14,14,14,.78);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 24px; cursor: default; /* v0.4.9：遮罩空白不再作为关闭入口，鼠标保持默认指针 */
+  /* v0.8.0：顶部为悬浮工具栏预留独立安全带，避免小视口/系统缩放不同时图片顶到工具栏下面 */
+  padding: 68px 24px 24px; cursor: default; /* v0.4.9：遮罩空白不再作为关闭入口，鼠标保持默认指针 */
   overflow: hidden; /* v0.6.0：放大 / 1:1 后图片超出部分裁在浮层内，不撑出滚动条 */
 }
 .img-lightbox[hidden] { display: none; }
@@ -837,9 +838,9 @@ mark.hl-del { background: #ececec; color: #626262; text-decoration: line-through
 }
 .lb-nav:hover, .lb-nav.is-hot {
   background: rgba(20, 20, 20, .88); border-color: rgba(255, 255, 255, .72);
-  transform: translateY(-50%) scale(1.06); box-shadow: 0 6px 18px rgba(0, 0, 0, .38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .38); /* v0.8.0：hover 不改尺寸，命中区域稳定不因鼠标掠过而跳动 */
 }
-.lb-nav:active { transform: translateY(-50%) scale(.94); }
+.lb-nav:active { box-shadow: 0 2px 8px rgba(0, 0, 0, .38); }
 .lb-nav:focus-visible { outline: 2px solid rgba(255, 255, 255, .75); outline-offset: 2px; }
 .lb-nav[hidden] { display: none; }
 .lb-nav svg { width: 20px; height: 20px; display: block; }
