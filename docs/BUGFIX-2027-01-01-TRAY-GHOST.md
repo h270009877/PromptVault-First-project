@@ -55,3 +55,11 @@
   - `quit-tray-grace-elapsed` 15:29:41.610Z（距销毁 **316ms**，超过 300ms 宽限期）
   - 随后进程退出，无 `PromptVault` 残留进程；测试生成的 `PromptVault-data` 已清理。
 - 最终交付目录 `dist/PromptVault-0.8.1-免安装目录版-精简版/`：**231 文件 / 490,773,745 字节**；同名 zip **218,149,523 字节（约 208.0 MiB）**，SHA-256 `68717b464ea40e1c915352d4a01557a583af6f03042f02eb7ebe8a3ea0a3924a`。使用说明已更新为 v0.8.1 并记录本次修复。
+
+## 最终 CI 与发布记录
+
+- 首个 v0.8.1 提交 `a84471d` 的真实 CI run `53159019522` 中 check 通过、E2E 60/63：3 个历史版本回归要求当前版本的 `WHATS_NEW` 至少 3 条，而本轮只写了 1 条（实现本身和 `test-quit` 均通过，覆盖率门禁也通过）。补齐为 3 条真实用户可见的 0.8.1 更新说明并重新生成手册/打包，未放宽断言。
+- 最终代码提交 **`8ce1cf1`**：CI run [`53161041773`](https://github.com/h270009877/PromptVault-First-project/actions/runs/53161041773) **completed / success**，check 与 Electron E2E 全量 + 覆盖率门禁均通过。三条版本回归本地也通过（19/19、42/42、25/25）。
+- GitHub Release **v0.8.1**：<https://github.com/h270009877/PromptVault-First-project/releases/tag/v0.8.1>（release id `506637394`，tag 指向 `8ce1cf1`），上传资产：
+  - `PromptVault-0.8.1-win-x64-portable.zip`（218,149,523 字节，SHA-256 `68717b464ea40e1c915352d4a01557a583af6f03042f02eb7ebe8a3ea0a3924a`）
+  - `PromptVault-0.8.1-win-x64-portable.zip.sha256`
