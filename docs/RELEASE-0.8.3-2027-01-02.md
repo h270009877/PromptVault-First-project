@@ -18,7 +18,7 @@
 | 先前跳过项 1 | 未主动版本提示、工程改动未形成新 release | v0.8.3 在紧凑脚注提供显式「检查更新」，已把工程改动版本化并生成可校验的 0.8.3 ZIP；打包、哈希、解压实机核验见第 4 节，远端提交/CI 状态只按实际回执记录。 |
 | 先前跳过项 2 | EXE 无签名、首次运行 SmartScreen | **仍未完成真实签名**：本机没有受信代码签名凭据，不能通过购买证书或自签名绕过。已提供只读就绪检查、Authenticode 验签脚本、真实未签名声明和发布清单，产物不冒充已签名。 |
 | 先前跳过项 3 | 无自动更新、版本漂移 | 保留付费范围外的明确边界。v0.8.3 增加手动只读提示：只查固定官方仓库正式 Release，由默认浏览器打开下载页；不自动下载、安装、运行远端文件，也不静默改数据。 |
-| 先前跳过项 4 | 类型/分支覆盖未满、历史 warning | 全链路 TypeScript 门禁、ESLint 0 error/0 warning、86 个工具脚本语法检查通过；补充真实 Electron 更新检查与提前退出回归；最终全量实测行/语句 **89.97%**、函数 **91.08%**、分支 **71.27%**，达到行 ≥85% 与分支 ≥70%（见 3.2）。 |
+| 先前跳过项 4 | 类型/分支覆盖未满、历史 warning | 全链路 TypeScript 门禁、ESLint 0 error/0 warning、86 个工具脚本语法检查通过；补充真实 Electron 更新检查与提前退出回归；最终干净全量实测行/语句 **91.15%**、函数 **92.22%**、分支 **71.15%**，达到行 ≥85% 与分支 ≥70%（见 3.2）。 |
 | 先前跳过项 5 | 缺大数据基准、全进程内存偏高 | 已补 500 包×2 轮=1000 轮、1000 图的大数据基准；初始只渲染 60 张、支持加载更多。历史同机对比：加载全部后全进程 working set **606.2→561.1 MB（−45.1 MB）**，加载耗时 **302.5→181.5 ms**。常规冷启动总 working set **626.3 MB** 仍偏高，本记录不宣称达到低配机低内存门槛。 |
 
 ## 3. 验证记录
@@ -36,10 +36,11 @@
 
 ### 3.2 最终官方全量覆盖率
 
-- 最终源码上的真实命令：`node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85 --min-branches 70`；自动发现全量、共用采集 73 个进程的 V8 覆盖率数据，覆盖率门禁通过。
-- `coverage/coverage-summary.json` 总计：**行 15053/16730 = 89.97%**，语句同为 15053/16730 = **89.97%**，函数 889/976 = **91.08%**，分支 4975/6980 = **71.27%**；行门禁 `89.97% ≥ 85%` PASS，分支门禁 `71.27% ≥ 70%` PASS。
+- 最终源码上的真实命令：`node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85 --min-branches 70`；自动发现全量 **69/69 项通过**，用时 996 秒，共用采集 74 个进程的 V8 覆盖率数据，退出码 0。
+- `coverage/coverage-summary.json` 总计：**行 15250/16730 = 91.15%**，语句同为 15250/16730 = **91.15%**，函数 901/977 = **92.22%**，分支 5048/7094 = **71.15%**；行门禁 `91.15% ≥ 85%` PASS，分支门禁 `71.15% ≥ 70%` PASS。
 - 新模块 `src/update-check.js`：行 **99.04%**、分支 **95.04%**、函数100%；`test-v083.js` 4/4、`test-early-quit.mjs` 2/2 均被全量自动发现并执行；`test-single-instance.mjs`、`test-v082.js` 回归也通过。
-- 同一轮自动发现的套件计数为 68/69：唯一红项是 `test-containment.mjs`，发生在本地打包并发窗口；等待打包完成后单独原样复跑 **23/23**。本地报告的这份波动不被隐藏，最终发布仍以独立复跑与 GitHub CI 的实际结论共同记录。覆盖率采集本身完整且门禁通过。
+- 取证过程如实记录：首次全量采集期间同时进行本地打包，唯一红项 `test-containment.mjs` 在该并发窗口失败（那一轮 68/69、行/语句89.97%、函数91.08%、分支71.27%，门禁仍通过）；打包结束后单独原样复跑 23/23，随后在无并发改写的最终工作树上完整重跑取得上面的 **69/69、91.15% / 71.15%** 结果，退出码 0。未隐藏首轮波动，也不把并发打包的偶发红项归咎于业务代码。
+- **GitHub 实跑**：推送提交 `3d1ec3fbb3593df645b2f0d4573c9ce6ec0a8299` 后，CI 工作流运行 [53195595501](https://github.com/h270009877/PromptVault-First-project/actions/runs/53195595501) 已 completed / **success**；`check` 与 `Electron E2E 全量 + 覆盖率门禁` 两个 job 均 success，远端 Electron 全量、单实例、稳定性、类型、lint、SBOM 与声明检查全部通过。
 
 ### 3.3 基准原始证据
 
@@ -53,6 +54,7 @@
 - **包内核验**：`PromptVault.exe` FileVersion `0.8.3`、ProductVersion `0.8.3.0`，SHA-256 `7af2975371c81c38f72d1e40a58fa3a21291bcc4032b896ccc7b808cca64fb1b`；`resources/app.asar` SHA-256 `c4d533a902808633d0172b87b4a6529cda07a9951741b736a2f24ddadc7a7b06`。electron-builder 26.18.0 / Electron 45.8.2 以 `--win dir --x64` 从最终源码生成；未缓存旧的 win-unpacked，不带运行数据。
 - **解压包实机回归**：从交付 ZIP 重新解压到临时目录后，`tools/verify-ocr-packaged.js <解压后EXE>` **18 passed / 0 failed**（含模型/许可/原生依赖、打包 OCR 实际识别中文）；`tools/verify-help-packaged.js <解压后EXE>` **7 passed / 0 failed**（真实打包 EXE 打开 app.asar 内离线手册、标题版本正确且渲染隔离）。验证数据只落在临时解压目录，核验后清理。
 - **签名真实状态**：`Get-AuthenticodeSignature` 对交付 EXE 返回 **NotSigned**、无签名证书；本机未配置真实受信签名凭据。发布物明确为未签名候选/正式版资产，不声称已消除 SmartScreen；`tools/signing-readiness.mjs` 与 `tools/verify-signature.ps1` 可供有凭据的发布者复核。
+- **Git / GitHub Release**：提交 `3d1ec3fbb3593df645b2f0d4573c9ce6ec0a8299` 已推送 `main` 并打标签 `v0.8.3`；公开 Release id `506877946` 已发布（非草稿、非预发布）：<https://github.com/h270009877/PromptVault-First-project/releases/tag/v0.8.3>。远端资产 `PromptVault-0.8.3-win-x64-portable.zip`（id `985758466`、218,978,426 字节）由 GitHub API 回报 `uploaded` 且 `digest=sha256:34e702bd879ab4ce1d076ccce1a8ab58f34732456c47f86427782abc6c50924e`，与本地/侧车完全一致；配套 `.sha256`（id `985779127`、105 字节）同为 `uploaded`。
 
 ## 5. 真实边界与升级
 
