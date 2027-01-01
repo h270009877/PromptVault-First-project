@@ -3,6 +3,18 @@
 > 本文件收录各版本的发布记录；v0.5.0 之前的条目为原文迁移（其中的旧测试路径、旧截图名仅作历史参考）。
 > 相关文档：[README](README.md) · [架构说明](docs/ARCHITECTURE.md) · [贡献指南](CONTRIBUTING.md) · [第三方代码与版权声明](THIRD-PARTY-CODE.md) · [第三方组件声明](THIRD-PARTY-NOTICES.md)
 
+## v0.8.0 正式发布（2027-01-01）：可重复验证的发布候选
+
+> 本轮针对付费项之外的未满分项：真实发布、CI 真跑、类型门禁、覆盖率、警告清理、大数据内存与压力基准。完整验收数据与已知边界见 [docs/RELEASE-0.8.0-2027-01-01.md](docs/RELEASE-0.8.0-2027-01-01.md)。数据格式未迁移；GitHub Release 产物与本工作区最终 zip 同源。
+
+- **真实发布链路**：源码提交并推送到 `h270009877/PromptVault-First-project`，GitHub Actions 真跑 lint / typecheck / 单元 / E2E / 覆盖率门禁，最终提交的 CI 与 nightly 入口均通过；版本由 0.7.2 正式升为 **0.8.0**（package、lockfile、应用内版本/更新日志、操作手册、SBOM 同步），GitHub Release 提供免安装精简 zip 与 SHA-256。
+- **类型门禁补全**：`tsconfig.json` 纳入之前漏掉的 `splitter/` 子项目，修掉其 14 个 `checkJs` 错误；`npm run typecheck` 覆盖 main/preload/renderer/store/tools/splitter 全链路，0 error。
+- **ESLint 零告警**：清理 `tools/` 中 33 个未使用变量/引入等历史 warning，`npm run lint` 从 40 problems 降到 **0 error / 0 warning**；`lint:tools` 检查由 70 个同步为全部工具（含新增基准/测试）。
+- **覆盖率真正回到 65%+**：新增 8 个纯 Node 回归文件（splitter-core、templates、compiler、keywords、pure-renderer、small-branches 等），分支覆盖从 R2 的 63.43% 提到 **65.82%**（官方全量）；目标 70% 尚未达到，行覆盖 ≥85% 同时保持；CI 与夜间任务加入 `--min-branches 65`。
+- **大数据压力与实际内存优化**：新增 `tools/bench-large-data.js`（独立生成 500 包 ×2 轮 ×1000 图，启动→可交互→加载全部卡片计时和全进程内存），纳入手动清单。对 `#gallery > .card` 启用 `content-visibility:auto` 跳过屏幕外卡片渲染；同机优化前后基准显示加载全部 500 卡后 working set **606.2 → 561.1 MB（−45.1 MB / −7.4%）**，加载耗时 **302.5 → 181.5 ms（−40%）**，启动时间未回退（中位数 2937.6 → 2648.9 ms）。常规 3 样本基准与大数据样本归档到 `docs/benchmarks/`。
+- **CI 安装/文档一致性修复**：`package.json` engines 要求 Node ≥24 与 rapidocr-node 对齐、`postinstall` 拉取 Electron 二进制供 E2E 使用；`gen-third-party-notices` 仅按 lockfile 判定 Windows 实装依赖（排除其他平台可选包），`--check` 在 Linux CI 与 Windows 本地结果一致；生成器与检查统一忽略换行差异、重新生成 SBOM/声明。
+- **已知边界（未冒充完成）**：代码签名证书、electron-updater 自动更新、付费商店/公证、云端托管与大团队权限不在本轮非付费范围；Windows 10 上 EXE 仍可能触发 SmartScreen 首次提示，版本升级仍需下载新 zip 覆盖程序目录（保留 `PromptVault-data`）。
+
 ## v0.7.2 稳定性修复（2027-01-01 第三轮）：输入法 TSF 注入句柄泄漏 · 主进程句柄守护
 
 > 用户反馈「每隔约 10–15 分钟自动关闭软件」。详细取证、对照实验、安全边界与最终验收见 [docs/BUGFIX-2027-01-01-HANDLE-GUARD.md](docs/BUGFIX-2027-01-01-HANDLE-GUARD.md)。版本仍为 0.7.2，不迁移用户数据。

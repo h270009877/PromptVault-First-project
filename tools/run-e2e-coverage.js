@@ -4,8 +4,8 @@
  * 用法：
  *   node tools/run-e2e-coverage.js                 → 默认跑 run-all.js 自动发现的全量套件（Electron E2E + 纯 Node 单测）
  *   node tools/run-e2e-coverage.js test-v072.js    → 只跑指定脚本（可多个）
- *   node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85
- *                                                  → 全量通过且总行覆盖率低于阈值时以非零退出（CI 门禁）
+ *   node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85 --min-branches 65
+ *                                                  → 全量通过且总行/分支覆盖率低于阈值时以非零退出（CI 门禁）
  *
  * 原理：run-all.js 用 Electron 的可执行文件跑 tools/test-*.js；这里通过
  * NODE_OPTIONS=--require tools/coverage-preload.cjs 把 V8 Profiler 采集器注入
@@ -28,6 +28,7 @@ const PRELOAD = path.join(__dirname, 'coverage-preload.cjs');
 const argv = process.argv.slice(2);
 let failOnCoverage = false;
 let minLines = 85;
+let minBranches = 0;
 const requested = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
@@ -39,8 +40,15 @@ for (let i = 0; i < argv.length; i++) {
       process.exit(2);
     }
     minLines = value;
+  } else if (a === '--min-branches') {
+    const value = Number(argv[++i]);
+    if (!Number.isFinite(value) || value < 0 || value > 100) {
+      console.error('--min-branches 需要 0 到 100 之间的数字');
+      process.exit(2);
+    }
+    minBranches = value;
   } else if (a === '--help' || a === '-h') {
-    console.log('用法: node tools/run-e2e-coverage.js [--fail-on-coverage] [--min-lines 85] [测试脚本名 ...]');
+    console.log('用法: node tools/run-e2e-coverage.js [--fail-on-coverage] [--min-lines 85] [--min-branches 65] [测试脚本名 ...]');
     process.exit(0);
   } else if (a.startsWith('-')) {
     console.error('未知参数：' + a);
@@ -112,11 +120,18 @@ let coverageOk = !failOnCoverage;
 if (failOnCoverage) {
   try {
     const summary = JSON.parse(fs.readFileSync(path.join(OUT, 'coverage-summary.json'), 'utf8'));
-    const pct = Number(summary && summary.total && summary.total.lines && summary.total.lines.pct);
-    coverageOk = Number.isFinite(pct) && pct >= minLines;
+    const linePct = Number(summary && summary.total && summary.total.lines && summary.total.lines.pct);
+    const branchPct = Number(summary && summary.total && summary.total.branches && summary.total.branches.pct);
+    const linesOk = Number.isFinite(linePct) && linePct >= minLines;
+    const branchesOk = minBranches <= 0 || (Number.isFinite(branchPct) && branchPct >= minBranches);
+    coverageOk = linesOk && branchesOk;
     const verdict = coverageOk ? 'PASS' : 'FAIL';
-    console.log(`[coverage] ${verdict} 行覆盖率门禁：${Number.isFinite(pct) ? pct.toFixed(2) : '未知'}% ${coverageOk ? '≥' : '<'} 阈值 ${minLines}%`);
-    if (!coverageOk) console.error(`[coverage] 行覆盖率未达到门槛 ${minLines}%`);
+    console.log(`[coverage] ${verdict} 行覆盖率门禁：${Number.isFinite(linePct) ? linePct.toFixed(2) : '未知'}% ${linesOk ? '≥' : '<'} 阈值 ${minLines}%`);
+    if (minBranches > 0) {
+      console.log(`[coverage] ${branchesOk ? 'PASS' : 'FAIL'} 分支覆盖率门禁：${Number.isFinite(branchPct) ? branchPct.toFixed(2) : '未知'}% ${branchesOk ? '≥' : '<'} 阈值 ${minBranches}%`);
+    }
+    if (!linesOk) console.error(`[coverage] 行覆盖率未达到门槛 ${minLines}%`);
+    if (!branchesOk) console.error(`[coverage] 分支覆盖率未达到门槛 ${minBranches}%`);
   } catch (err) {
     coverageOk = false;
     console.error('[coverage] 无法读取 coverage-summary.json，覆盖率门禁失败：' + err.message);

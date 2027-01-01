@@ -63,7 +63,7 @@ jobs:
         run: npm ci
 
       - name: Electron 全量 E2E 与覆盖率门禁（总行覆盖率 ≥ 85%）
-        run: node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85
+        run: node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85 --min-branches 65
 
       - name: 上传覆盖率报告（HTML / lcov / json）
         if: always()

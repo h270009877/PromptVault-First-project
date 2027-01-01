@@ -205,10 +205,11 @@ npm run dist         # 打包 Windows x64 免安装目录版
 
 ## 已知限制
 
-- 仅提供 Windows x64 打包目标；未做安装版（NSIS）、未签名、未做自动更新。
+- 仅提供 Windows x64 免安装目录版；0.8.0 起提供可下载的 GitHub Release。未做安装器（NSIS）、代码签名证书与自动更新（需付费证书/单独发布流程）。
 - 语义搜索是「同义词表 + 命中打分」，不是向量检索；改动方向判定基于关键词规则。
 - OCR 对复杂排版、手写体、艺术字识别率会下降。
 - 导出 ComfyUI 工作流是最小文生图模板（Checkpoint → CLIP 编码 ×2 → EmptyLatentImage → KSampler → VAE 解码 → 保存图像），图片槽尚未自动接成 LoadImage 节点；模型节点需替换为常用 Checkpoint。
+- 大型素材库建议保持单个筛选结果数百包；v0.8.0 对屏幕外卡片启用 `content-visibility:auto`，500 包实测全量展开后 working set 降低约 45 MB。完整基准数据与 release 说明见 [docs/RELEASE-0.8.0-2027-01-01.md](docs/RELEASE-0.8.0-2027-01-01.md)。
 - 未做：提示词交易市场、自动调用生图接口、团队权限、以图搜图、素材删除界面。
 
 ## 开发者

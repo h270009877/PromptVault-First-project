@@ -43,7 +43,7 @@ jobs:
           PV_SUBSET: ${{ github.event.inputs.subset }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:PV_SUBSET)) {
-            node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85
+          node tools/run-e2e-coverage.js --fail-on-coverage --min-lines 85 --min-branches 65
           } else {
             $files = $env:PV_SUBSET.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }
             node tools/run-e2e-coverage.js @files

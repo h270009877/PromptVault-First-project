@@ -1,6 +1,6 @@
 # PromptVault 手动测试清单
 
-适用于 v0.7.2 及之后的发版前检查、启动链路/依赖升级后的抽查。自动化回归不能替代人工确认界面观感与实际安装体验；本清单把两者串起来，重点补充**启动时间 / 内存基准**和最终分发包的烟雾验证。
+适用于 v0.8.0 及之后的发版前检查、启动链路/依赖升级后的抽查。自动化回归不能替代人工确认界面观感与实际安装体验；本清单把两者串起来，重点补充**启动时间 / 内存基准**和最终分发包的烟雾验证。
 
 > 每次执行请先复制一份记录：日期、提交/分支、Windows 版本、机器配置、执行人。带 `[ ]` 的项目逐项勾选；不适用的项目写 N/A 并说明原因。涉及临时数据的自动脚本不会读写你的真实 `PromptVault-data/`，手动启动软件则会正常读写软件目录下的数据，请先备份。
 
@@ -49,6 +49,7 @@
 3. [ ] 检查输出：每次采样都有 `startup`、`visible`、`wall`、`mainRss`、`totalWS`；最终打印「正式采样中位数」。
 4. [ ] 把本次中位数填进下方记录表，并在同机与上次基线对比。若 `startupMs` 比同机上一基线慢 **20% 以上**（或 `visibleMs` 有同向明显退化），先在空闲环境重跑；仍可复现则记录异常、排查启动/渲染改动，必要时在测试记录里注明并阻塞发版。内存 `totalWorkingSetMB` / `mainRssMB` 比同机上一基线持续高 20% 以上同样复查（先排除机器上其他进程与偶发 GC）。这只是人工异常调查线，脚本不自动判失败。
    可用 `npm run bench:compare -- docs/benchmarks/startup-baseline-2027-01-01.json 新采样.json` 自动列差异；需要自动门禁时追加 `--fail-on-regression --max-startup-pct 20 --max-memory-pct 15`（默认仅报告）。
+5. [ ] **大数据压力/内存基准**：在空闲机器运行 `node tools/bench-large-data.js --lines 500 --rounds 2 --runs 3 --warmup 1 --out docs/benchmarks/large-data-500.json`。脚本用隔离临时库生成 500 包 / 1000 轮 / 1000 张真实 PNG，输出 `startupMs`、`visibleMs`、`loadAllMs`、`afterLoadAllWS`、`mainRssMB`，不影响真实库。0.8.0 参考值（本机空闲三次样本）：初始全进程 working set 532.9–539.1MB，全量展开 500 卡 561.1MB；`content-visibility:auto` 优化前为 606.2MB（省约45MB/−7.4%），加载全部卡片中位约181.5ms。若 afterLoadAllWS 相比同机基线高 15%+，先重跑排除负载；持续偏高需检查是否误删卡片 `content-visibility` 样式或新增了重型常驻缓存。网格下滚检查卡片高度/滚入后内容恢复、点击/多选/加载更多/详情与截图，确认屏幕外跳过绘制未影响交互。
 5. [ ] 确认采样后仓库没有多出 `PromptVault-data/` 或临时文件（`git status --short`）；临时目录由 `_testdir` 清理。
 
 ### 2.1 本批参考基线（2027-01-01，Windows x64，本机开发态）
