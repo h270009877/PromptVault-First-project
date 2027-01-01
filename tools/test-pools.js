@@ -3,7 +3,7 @@
    覆盖：详情只读+编辑按钮 / 弹窗顺序 / 版本切换与背景详情联动 / 图片池编辑 /
         R1 隐藏对比·R2+ 显示 / 调用区实际操作（复制正负参数整包、依次粘贴）/ 存为新轮次 / 仅保存本轮修改 /
         未保存切版本提示 / 回滚 / 定稿 / 旧图片池小弹窗废弃 */
-const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
+const { app, clipboard, ClipboardItem } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');

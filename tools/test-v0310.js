@@ -11,7 +11,7 @@
    H. 全程无控制台报错 */
 const { app, clipboard } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir');
+const { tempDir } = require('./_testdir');
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-v0310-ud');
@@ -429,7 +429,6 @@ app.whenReady().then(async () => {
     await js(`document.querySelector('#editMask .modal-x').click()`);
     await sleep(300);
 
-    const cwd = process.cwd();
     check('NO_CONSOLE_ERRORS', consoleErrors.length === 0, consoleErrors.slice(0, 3));
     console.log(`RESULT passed=${passed} failed=${failed}`);
     app.exit(failed ? 1 : 0);

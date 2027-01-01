@@ -5,7 +5,7 @@
    3) 标签生成规则弹窗：自动标签词库 16 类（与关键词提取同一套类名） */
 const { app } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-tagpool-ui-ud');

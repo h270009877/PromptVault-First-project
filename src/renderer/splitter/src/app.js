@@ -28,7 +28,6 @@ import {
 } from "./core/compiler.js";
 import {
   freezeBaseline,
-  isPristine,
   restoreBaseline,
   cloneDoc,
 } from "./core/snapshot.js";
@@ -1133,7 +1132,7 @@ function renderFragments() {
       node: icon("grip"),
     });
     attachFieldHandle(handle, block, frag.id);
-    const accent = accentFor(frag.key, frag.type);
+    const accent = accentFor(frag.key);
     const tag = h("span", { class: `field-tag tag-${accent}`, text: frag.label });
     const input = h("textarea", {
       class: "fragment-input",
@@ -1486,7 +1485,6 @@ function renderRight() {
     ));
     return;
   }
-  const doc = state.doc;
   const stats = compiled.stats;
   const kinds = h("div", { class: "preview-kinds" });
   if (compiled.pristine) kinds.appendChild(h("span", { class: "pristine-chip", text: "与原稿一致" }));
@@ -1673,7 +1671,7 @@ function handleParseClick() {
 }
 
 /** 模板或叠加模块变化：按新模板重新拆解，有手动内容时先确认。 */
-function reparseForTemplate({ forceTemplate, forceAddons, backupReason, successText }) {
+function reparseForTemplate({ forceTemplate, forceAddons, backupReason }) {
   const doc = state.doc;
   if (!doc) return;
   const text = state.originalText.trim() ? state.originalText : doc.originalText;
@@ -2230,7 +2228,7 @@ function openHistoryModal() {
 
 function isEditableElement(el) {
   if (!(el instanceof Element)) return false;
-  if (el.isContentEditable) return true;
+  if (el instanceof HTMLElement && el.isContentEditable) return true;
   const tag = el.tagName;
   if (tag === "TEXTAREA") return true;
   if (tag === "INPUT") {

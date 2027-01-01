@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.2.6：编辑入口 —— Inbox 暂存「编辑」按钮（复用捕获弹窗改内容）+ 素材包卡片「编」按钮（跳到编辑区） */
-const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
+const { app, clipboard, ClipboardItem } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');

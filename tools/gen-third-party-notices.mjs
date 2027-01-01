@@ -15,9 +15,21 @@ const OUT = path.join(ROOT, 'THIRD-PARTY-NOTICES.md');
 const CHECK = process.argv.includes('--check');
 
 // 非 win32-x64 平台的预编译包不进入 Windows 发布包，也不计入声明
-// （sharp 的平台包为 @img/sharp-<平台>，libvips 为 @img/sharp-libvips-<平台>）
+// （sharp 的平台包为 @img/sharp-<平台>，libvips 为 @img/sharp-libvips-<平台>，koffi 为 @koromix/koffi-<平台>）
+// 注意：可选依赖是否被 npm 实际安装随 npm/Node 版本不同而不同，声明必须只由 lockfile 决定；
+// 否则同一提交在本地与 CI 会因可选平台包解包差异而生成不同文本。
 const OTHER_PLATFORM = /^@img\/sharp-(?!win32-x64$)/;
 const OTHER_LIBVIPS = /^@img\/sharp-libvips-(?!win32-x64$)/;
+const OTHER_KOFFI = /^@koromix\/koffi-(?!win32-x64$)/;
+/** @param {any} meta @param {string} name */
+function notShippedOptional(meta, name) {
+  if (OTHER_PLATFORM.test(name) || OTHER_LIBVIPS.test(name) || OTHER_KOFFI.test(name)) return true;
+  if (!meta.optional) return false;
+  // 没有声明 win32/x64 的可选包（如 wasm 用的 @emnapi/runtime、其他平台二进制）不会进入 Windows x64 目录版。
+  const os = Array.isArray(meta.os) ? meta.os : [];
+  const cpu = Array.isArray(meta.cpu) ? meta.cpu : [];
+  return !(os.includes('win32') && cpu.includes('x64'));
+}
 
 const lockPath = path.join(ROOT, 'package-lock.json');
 if (!fs.existsSync(lockPath)) {
@@ -32,7 +44,7 @@ const rows = [];
 for (const [key, meta] of Object.entries(pkgs)) {
   if (!key || meta.dev) continue; // 只列生产依赖
   const name = nameOf(key);
-  if (OTHER_PLATFORM.test(name) || OTHER_LIBVIPS.test(name)) continue;
+  if (notShippedOptional(meta, name)) continue;
   let author = '';
   let homepage = '';
   const pj = path.join(ROOT, 'node_modules', name, 'package.json');
@@ -94,7 +106,8 @@ lines.push('');
 
 const content = lines.join('\n');
 if (CHECK) {
-  const old = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
+  // Windows 上的编辑器/检出工具可能把工作区文本转成 CRLF；生成器固定输出 LF，比较前统一换行。
+  const old = (fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '').replace(/\r\n/g, '\n');
   if (old !== content) {
     console.error('THIRD-PARTY-NOTICES.md 与当前依赖不一致，请执行：node tools/gen-third-party-notices.mjs');
     process.exit(1);

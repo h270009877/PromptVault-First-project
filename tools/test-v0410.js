@@ -11,7 +11,6 @@
    H. 其他弹窗（新建文件夹）点输入框不会弹出候选下拉
    I. 全程无控制台报错 */
 const { app } = require('electron');
-const path = require('path');
 const fs = require('fs');
 const { tempDir } = require('./_testdir');
 const PKG = require('../package.json');

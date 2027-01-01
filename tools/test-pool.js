@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 临时自检：快速捕获 8 格图片池 + Inbox 多图 + 转素材包（1 编辑图 + 多参考图） */
-const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
+const { app, clipboard, ClipboardItem } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');

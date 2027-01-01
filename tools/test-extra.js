@@ -5,7 +5,7 @@
         移除与更换 / 存为新轮次（补充随轮次保存、改动清单仍只比提示词/参数）/ 仅保存本轮修改（原地、diff 不变、各版本独立）/
         回滚带补充 / 详情只读补充与点文件名打开 / 取消弹窗清理无引用副本 / 复制整包不拼补充文字 */
 const electron = require('electron');
-const { app, clipboard } = electron;
+const { app } = electron;
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');

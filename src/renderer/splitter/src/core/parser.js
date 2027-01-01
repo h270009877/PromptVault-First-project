@@ -24,11 +24,9 @@ import {
 import {
   TEMPLATES,
   TEMPLATE_ORDER,
-  CHILD_SLOTS,
   getTemplate,
   getSlot,
   getRulesForTemplate,
-  getSlotOrderForModules,
 } from "./templates.js";
 import { freezeBaseline } from "./snapshot.js";
 
@@ -174,7 +172,6 @@ export function extractWearableAttrs(slotId, text) {
     attrs.push(newAttr("颜色", color.value, "color"));
     holes.push({ start: color.index, end: color.index + color.value.length });
   }
-  const slot = getSlot(slotId);
   const isHair = slotId === "p.hair";
   const isOutfit = slotId === "p.outfit";
   // 姿态 / 五官表情不拆颜色材质，整段作为可编辑描述，避免把“坐在窗边”误标成款式。
@@ -558,12 +555,14 @@ export function classifyPersonClause(text) {
   const scores = personCategoryScores(value);
   // 表情 + 动作同时出现（如“微笑着看向镜头”“回眸一笑”）：动作更具体，归姿态。
   if (scores.pose > 0 && scores.face > 0) scores.face = 0;
+  /** @type {Array<[string, number]>} */
   const ranked = [
     ["p.hair", scores.hair],
     ["p.outfit", scores.outfit],
     ["p.pose", scores.pose],
     ["p.face", scores.face],
-  ].sort((a, b) => b[1] - a[1]);
+  ];
+  ranked.sort((a, b) => b[1] - a[1]);
   return ranked[0][1] > 0 ? ranked[0][0] : null;
 }
 
@@ -579,12 +578,14 @@ export function classifyPersonItem(item, verb = "") {
   if (/发饰|发卡|发带|发箍|发夹|发簪/.test(text)) return "p.outfit";
   const scores = personCategoryScores(text);
   if (scores.pose > 0 && scores.face > 0) scores.face = 0;
+  /** @type {Array<[string, number]>} */
   const ranked = [
     ["p.hair", scores.hair],
     ["p.outfit", scores.outfit],
     ["p.pose", scores.pose],
     ["p.face", scores.face],
-  ].sort((a, b) => b[1] - a[1]);
+  ];
+  ranked.sort((a, b) => b[1] - a[1]);
   if (ranked[0][1] > 0) return ranked[0][0];
   if (VERB_HAIR_RE.test(verb) && /发/.test(text)) return "p.hair";
   // “手拿包 / 提着行李箱”：手里拿的若是包/箱仍归服装，不是姿态。
@@ -724,7 +725,6 @@ function extractInlineModifiers(subjectClause, order, ctx) {
   if (!matches.length) return subjectClause.trim();
   let residual = subjectClause;
   let accepted = 0;
-  let localOrder = 0;
   // 从右往左删，避免下标偏移。
   for (let i = matches.length - 1; i >= 0; i -= 1) {
     const m = matches[i];
@@ -743,7 +743,6 @@ function extractInlineModifiers(subjectClause, order, ctx) {
     residual = cleanInlineSpaces(residual.replace(m[0], ""));
     ctx.groups.push(group);
     accepted += 1;
-    localOrder += 1;
   }
   if (!accepted) return subjectClause.trim();
   const cleaned = residual.replace(/^[，,；;\s]+|[，,；;\s]+$/g, "").replace(/\s{2,}/g, " ");

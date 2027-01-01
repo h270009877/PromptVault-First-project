@@ -136,7 +136,7 @@ app.whenReady().then(async () => {
 
     // ---------- C. 打开大图预览（l_kettle 最新轮第 1 张） ----------
     await js(`document.querySelector('#gallery .card[data-id="l_kettle"]').click()`);
-    const detailReady = await waitFor(`!!document.querySelector('#detail [data-act="d-zoom"]:not([disabled])')`, 6000);
+    await waitFor(`!!document.querySelector('#detail [data-act="d-zoom"]:not([disabled])')`, 6000);
     await sleep(350);
     await js(`document.querySelector('#detail [data-act="d-zoom"]').click()`);
     const lbOpen = await waitFor(`!document.getElementById('imgLightbox').hidden && document.getElementById('imgLightboxImg').complete && document.getElementById('imgLightboxImg').naturalWidth > 0`, 6000);

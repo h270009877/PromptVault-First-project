@@ -3,7 +3,7 @@
 const electron = require('electron');
 const { app } = electron;
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-userdata-settingsui');

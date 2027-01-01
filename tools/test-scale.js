@@ -5,7 +5,7 @@
         新导入图片写入分桶目录；130 条记录时画廊首屏只渲染 60 张、滚动/点按钮加载下一页、筛选后回到第一页、封面 loading=lazy；
         pv.lineVars 只返回 { ok: true }（不回传整库）且数据落盘 */
 const electron = require('electron');
-const { app, clipboard, nativeImage } = electron;
+const { app, clipboard } = electron;
 const { ClipboardItem } = electron;
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录

@@ -214,6 +214,7 @@ export function isAnswerYes(text) {
 
 /* ------------------------------ 颜色与材质 ------------------------------ */
 
+/** @type {Array<[string[], string]>} */
 const COLOR_SWATCH_RULES = [
   [["米白", "乳白", "奶白", "奶油", "杏", "燕麦"], "#EFE3CF"],
   [["雪白", "纯白", "象牙白"], "#F6F7F5"],

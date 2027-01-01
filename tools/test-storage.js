@@ -5,7 +5,6 @@ const { app } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
-const crypto = require('crypto');
 
 const UD = tempDir('test-userdata-storage');
 const SYNC = tempDir('test-storage-sync');
@@ -63,7 +62,6 @@ app.whenReady().then(async () => {
     fs.writeFileSync(pngFile, PNG1);
     const asset = store.importAsset(pngFile, 'storage-test.png');
     try { fs.unlinkSync(pngFile); } catch (_) {}
-    const kettle = store.getLine('l_kettle');
     const kr = store.lineRounds('l_kettle').pop();
     const beforeOther = fs.statSync(packPath('l_blender')).mtimeMs;
     await sleep(30);
@@ -103,7 +101,6 @@ app.whenReady().then(async () => {
     ok(store.getLine('l_kettle').folder === '家电 · 主图（新）', '对外显示的文件夹名跟着新名字');
     // 5b) 合并改名：移到另一个已有文件夹 → 包 folderId 才跟着改
     store.createFolder('临时分类A');
-    const lampBefore = store.getLine('l_lamp');
     store.updateLineMeta('l_lamp', { folder: '临时分类A' });
     const idx2 = readJ(idxPath);
     const fTmp = idx2.folders.find((f) => f.name === '临时分类A');

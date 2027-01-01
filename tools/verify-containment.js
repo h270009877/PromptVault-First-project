@@ -17,7 +17,6 @@ const ROOT = path.join(__dirname, '..');
 const EXE = path.resolve(process.argv[2] || path.join(ROOT, 'dist', 'win-unpacked', 'PromptVault.exe'));
 if (!fs.existsSync(EXE)) { console.error('EXE 不存在：' + EXE); process.exit(2); }
 const PROG = path.dirname(EXE);
-const EXE_BASE = path.basename(EXE);
 const DATA = path.join(PROG, 'PromptVault-data');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

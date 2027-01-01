@@ -11,4 +11,10 @@ interface Window {
   PVSearch: any;
   /** 仅开发/自检使用的调试入口，生产构建不会暴露。 */
   __pvDebug?: any;
+  /** 拆解台同窗口嵌入桥（宿主页面与 pvsplitter 页面各有一份实现/调用方）。 */
+  PV_SPLITTER_API?: {
+    loadText(text: unknown): boolean;
+    getMergedText(): string;
+    hasDoc(): boolean;
+  };
 }

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检脚本：用独立测试数据目录启动真实主进程，驱动界面并截图 / 验证持久化 */
-const { app, BrowserWindow } = require('electron');
+const { app } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-userdata');

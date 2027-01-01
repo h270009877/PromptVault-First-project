@@ -9,7 +9,7 @@
         手打框回车不触发删除、提示条「撤销」可恢复文件夹 / 标签与素材包归属；无控制台报错 */
 const { app } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-userdata-org');
@@ -381,7 +381,7 @@ app.whenReady().then(async () => {
 
     // 编辑弹窗截图（重载后打开第一条）
     await js(`(async () => { const b = document.querySelector('.detail .edit-open-btn'); if (b) b.click(); })()`); await sleep(700);
-    const edShotOpen = await js(`(() => { const m = document.getElementById('editMask'); if (!m.hidden) return true; const b = document.querySelector('[data-act="open-edit"]'); if (b) { b.click(); return true; } return false; })()`);
+    await js(`(() => { const m = document.getElementById('editMask'); if (!m.hidden) return true; const b = document.querySelector('[data-act="open-edit"]'); if (b) { b.click(); return true; } return false; })()`);
     await sleep(700);
     await shoot(mw, '62-编辑弹窗-归属区.png');
 

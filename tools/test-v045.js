@@ -41,7 +41,6 @@ async function shoot(win, name) {
 }
 
 /* 测试用的剪贴板图片：把种子缩略图缩到 220px 再编码成 PNG（体积小、截图看得清） */
-const IMG_KEYS = ['airfryer', 'blender', 'coffee', 'kettle-v1', 'kettle-v2', 'lamp'];
 const PNG_CACHE = {};
 function pngOf(key) {
   if (PNG_CACHE[key]) return PNG_CACHE[key];
@@ -118,7 +117,6 @@ app.whenReady().then(async () => {
     const toastText = () => js(`document.getElementById('toast').textContent`);
     const cnt = (sel) => js(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
     const txtState = async () => JSON.parse(await js(`JSON.stringify(Array.from(document.querySelectorAll('#collectTxtStack .collect-tslot')).map((el) => ({ role: el.querySelector('.collect-trole b').textContent, text: el.querySelector('.collect-ttxt').textContent, empty: el.classList.contains('is-empty') })))`));
-    const copyAndWaitToast = async (fn, part) => { await clearToast(); await fn(); return waitFor(`document.getElementById('toast').textContent.indexOf(${JSON.stringify(part)}) >= 0`, 4000); };
 
     /* ================= B. 版本 / 入口 / 结构 ================= */
     const ver = JSON.parse(await js(`JSON.stringify({

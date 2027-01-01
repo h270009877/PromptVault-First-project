@@ -2,7 +2,7 @@
 /* 自检 v0.2.7：删除整条素材包 —— 删按钮 / 输入「删除」确认 / 回收站恢复 / 彻底删除清理库内图片（原处文件不动）/ 清空回收站
    v0.7.2 P2：等待全部改为事件驱动（主窗创建 / did-finish-load + pv:booted / DOM 变更 / 真实 IPC 完成后的界面）；
    不再靠固定 sleep 猜启动、弹窗或删除落盘时机，避免机器繁忙时偶发 querySelector(null)。 */
-const { app, clipboard, nativeImage, ClipboardItem } = require('electron');
+const { app, clipboard, ClipboardItem } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');

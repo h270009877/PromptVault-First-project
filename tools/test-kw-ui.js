@@ -5,7 +5,7 @@
    提取程度三档、分析项四个开关、Ctrl+Enter 重算、改词提示过期、换版本/重开面板复位、保存标签落盘 */
 const { app } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const TEST_UD = tempDir('test-kw-ui-ud');

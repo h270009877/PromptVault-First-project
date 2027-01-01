@@ -1,6 +1,6 @@
 # 第三方开源组件声明（Third-Party Notices）
 
-> 适用于 PromptVault v0.7.2 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
+> 适用于 PromptVault v0.8.0 及后续版本。本文件由 `node tools/gen-third-party-notices.mjs` 依据 `package-lock.json` 自动生成，请勿手工编辑；升级依赖后重新生成。
 
 PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序运行与构建过程中使用了以下第三方开源组件，其版权归各自作者所有，并分别遵循各自的许可证。
 
@@ -12,7 +12,6 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 
 | 组件 | 版本 | 许可证 | 作者 | 主页 |
 | --- | --- | --- | --- | --- |
-| @emnapi/runtime | 1.11.3 | MIT | - | - |
 | @fastify/ajv-compiler | 4.0.9 | MIT | Manuel Spigolon | <https://github.com/fastify/ajv-compiler#readme> |
 | @fastify/busboy | 3.2.7 | MIT | Brian White | <https://github.com/fastify/busboy#readme> |
 | @fastify/deepmerge | 3.2.4 | MIT | Aras Abbasi | <https://github.com/fastify/deepmerge#readme> |
@@ -24,25 +23,6 @@ PromptVault 本身以 MIT 许可证发布（见 [LICENSE](LICENSE)）。程序�
 | @fastify/proxy-addr | 5.1.3 | MIT | Douglas Christopher Wilson | <https://github.com/fastify/proxy-addr#readme> |
 | @img/colour | 1.1.0 | MIT | - | <https://github.com/lovell/colour> |
 | @img/sharp-win32-x64 | 0.35.5 | Apache-2.0 AND LGPL-3.0-or-later | Lovell Fuller | <https://sharp.pixelplumbing.com> |
-| @koromix/koffi-android-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-android-x64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-darwin-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-darwin-x64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-freebsd-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-freebsd-ia32 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-freebsd-x64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-arm | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-ia32 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-loong64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-ppc64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-riscv64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-linux-x64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-openbsd-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-openbsd-ia32 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-openbsd-x64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-win32-arm64 | 3.6.0 | MIT | - | - |
-| @koromix/koffi-win32-ia32 | 3.6.0 | MIT | - | - |
 | @koromix/koffi-win32-x64 | 3.6.0 | MIT | Niels Martignène | <https://koffi.dev/> |
 | @pinojs/redact | 0.4.0 | MIT | Matteo Collina | <https://github.com/pinojs/redact#readme> |
 | @techstark/opencv-js | 5.0.0-release.1 | Apache-2.0 | Wilson | <https://github.com/TechStark/opencv-js#readme> |

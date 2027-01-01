@@ -4,7 +4,7 @@
    2) 自动标签词库与关键词提取同一套 16 类；每类最多取 1 个，按关键词在「标题 + 正向提示词」中出现的先后取满 autoMax 个 */
 const { app } = require('electron');
 const path = require('path');
-const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
+const { tempDir } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
 
 const UD_A = tempDir('test-tagpool-a');

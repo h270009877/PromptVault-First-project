@@ -3,7 +3,7 @@
    覆盖：结构顺序（预览→版本按钮→只读正/负词→参数/seed→版本操作→改动清单→变量填充→判定→分享导出→调用区最底）/
         最终图·编辑图页签切换 / 多张成品图小图切换 / 只读（无 textarea，仅变量输入） /
         提示词与参数「复制」按钮（变量按填充值替换）/ 版本切换整栏联动 / 调用区保留在最底且可用 */
-const { app, clipboard, nativeImage } = require('electron');
+const { app, clipboard } = require('electron');
 const path = require('path');
 const { tempDir, tempPath } = require('./_testdir'); // 自检临时数据放系统临时目录
 const fs = require('fs');
@@ -134,7 +134,7 @@ app.whenReady().then(async () => {
     await shoot(mw, '30-右侧详情-最终图.png');
 
     // 3) 给 R2 设 2 张成品图 + 编辑图/参考图，刷新界面验证多成品图小图切换 & 编辑图页签
-    const setRes = await js(`window.pv.roundSetPools(${JSON.stringify(base.r2Id)}, { outputIds: ['a_kettle_v2', 'a_kettle_v1'], poolIds: ['a_airfryer', 'a_kettle_v1'] })`);
+    await js(`window.pv.roundSetPools(${JSON.stringify(base.r2Id)}, { outputIds: ['a_kettle_v2', 'a_kettle_v1'], poolIds: ['a_airfryer', 'a_kettle_v1'] })`);
     await sleep(400);
     await js(`location.reload()`);
     await sleep(2000);

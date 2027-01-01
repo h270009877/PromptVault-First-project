@@ -8,7 +8,6 @@
    D. 填标题保存 → 编辑暂存清空标题保存也被拦住 → 转素材包 → 落盘
    E. 全程无控制台报错 */
 const { app } = require('electron');
-const path = require('path');
 const fs = require('fs');
 const { tempDir } = require('./_testdir');
 const { readDiskDB } = require('./_disk');

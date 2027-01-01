@@ -60,7 +60,7 @@ PromptVault 把一个「主线」每次出图迭代存成一个**轮次（素材
 
 ### 从源码运行
 
-需要 Node.js 22 或更高版本（Windows x64）：
+需要 Node.js 24 或更高版本（Windows x64；rapidocr-node 要求 Node 24）：
 
 ```bash
 git clone https://github.com/h270009877/PromptVault-First-project.git prompt-vault
