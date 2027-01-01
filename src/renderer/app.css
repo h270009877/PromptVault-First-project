@@ -821,7 +821,8 @@ mark.hl-del { background: #ececec; color: #626262; text-decoration: line-through
 }
 .img-lightbox[hidden] { display: none; }
 .img-lightbox img {
-  max-width: min(92vw, calc(100vw - 148px)); max-height: 84vh; object-fit: contain; border-radius: 10px;
+  /* v0.8.0：适配大图浮层的顶部安全带，保证小视口下「图片 + 标题 + 上下留白」仍不产生滚动溢出 */
+  max-width: min(92vw, calc(100vw - 148px)); max-height: min(84vh, calc(100vh - 132px)); object-fit: contain; border-radius: 10px;
   background: #ebebeb; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); display: block; cursor: default;
   flex: none; /* v0.6.0：1:1 原始尺寸时不被 flex 压扁 */
 }
