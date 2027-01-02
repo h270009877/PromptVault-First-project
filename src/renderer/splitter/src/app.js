@@ -50,6 +50,7 @@ import {
   PARAM_META,
 } from "./core/model.js";
 import { isValidBackup, isValidDocument } from "./core/validate.js";
+import { initModalGuard, stopModalGuardShake } from "./modal-guard.js";
 
 /* ========================================================================== */
 /*  常量与运行时状态                                                           */
@@ -289,6 +290,7 @@ function openModal({ title, body, actions = [], tone = "default", focusSelector 
 
 function closeModal() {
   if (!els.modalBackdrop || els.modalBackdrop.hidden) return;
+  stopModalGuardShake(els.modalBackdrop); // v0.8.5【弹窗防意外退出】：真正关闭时收掉还在进行的 5 秒抖动
   els.modalBackdrop.hidden = true;
   clearTimeout(modalFocusTimer);
   modalFocusTimer = null;
@@ -2322,10 +2324,12 @@ function bindEvents() {
     renderAddFragmentMenu();
   });
 
-  // 弹窗关闭。
+  // 弹窗关闭：✕ 按钮与 Esc（openModal 里的 modalKeyHandler）是明确关闭动作。
   els.modalCloseBtn.addEventListener("click", closeModal);
-  els.modalBackdrop.addEventListener("mousedown", (event) => {
-    if (event.target === els.modalBackdrop) closeModal();
+  // v0.8.5【弹窗防意外退出】：点击弹窗外的空白遮罩不再关闭，改为弹窗抖动警示 5 秒 + 提示
+  initModalGuard({
+    backdrop: els.modalBackdrop,
+    onHint: (message, tone, duration) => showToast(message, tone, duration),
   });
 
   // 点击空白处收起小菜单。

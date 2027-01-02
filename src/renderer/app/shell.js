@@ -13,7 +13,7 @@ import { openSettingsTab, paintSyncSettings, refreshSyncState, renderSyncState, 
 import { closeDelDialog, openHotkeys, searchInput } from './browsing.js';
 import { delTag, runKwAnalyze, toggleKwTag } from './editor.js';
 import { capAddClip, closeLightbox, endLbCrop, endQueue, lbCrop, lbToolAct, lightboxStep, poolTargetOf, queueNext } from './media.js';
-import { closeModal, openCapture, shakeCapModal } from './capture.js';
+import { closeModal, openCapture } from './capture.js';
 import { __set_syncHintSticky } from './sync.js';
 
   /* ---------- 顶栏与快捷键 ---------- */
@@ -119,8 +119,18 @@ import { __set_syncHintSticky } from './sync.js';
   };
 
   /* ---------- v0.3.11 更新说明（每个版本第一次启动提示一次；inbox 里的「更新说明」也可随时重看） ---------- */
-  export const APP_VERSION = '0.8.3';
+  export const APP_VERSION = '0.8.5';
   export const WHATS_NEW = {
+    '0.8.5': [
+      '新增【弹窗防意外退出】模块：所有弹窗（快速捕获、编辑轮次、偏好设置、快捷键、团队协作、剪贴板盒子池、新建文件夹、轮次对比、历史版本等）点窗口外空白不再关闭，改为窗口连续抖动警示 5 秒并提示',
+      '退出弹窗只认明确动作：右上角 ✕、弹窗里的「取消 / 完成」等按钮、按 Esc；点空白不会丢内容。关闭整个程序仍可用窗口 ✕、Alt+F4 或任务栏关闭',
+      '快速捕获的 Esc 行为同步统一为可关闭（此前只抖动）；弹窗卡片抖动期间再次点空白会重新计时 5 秒',
+    ],
+    '0.8.4': [
+      '自动更新：点「检查更新」发现新版本后出现「下载并更新」——下载官方更新包、校验 SHA-256、解压并自动重启替换程序文件；提示词与素材数据（PromptVault-data）完整保留',
+      '更新前会再弹一次系统确认框，说明新版本、体积与保留数据；下载中实时显示进度并可取消；替换失败会自动回滚并重新打开旧版本',
+      '仍保留「打开发布页」手动下载通道；未签名与 SmartScreen 首次提示的边界不变，启动与日常使用仍然不联网',
+    ],
     '0.8.3': [
       '主动检查更新：在偏好设置 → 参数设置里点击「检查更新」，只读查询 PromptVault 官方 GitHub 正式发布；发现新版时可打开下载页，核心使用仍完全离线',
       '更新检查有超时与响应边界保护，只显示严格校验过的版本、说明与下载地址，不静默下载、不自动安装、不运行远端文件',
@@ -258,10 +268,16 @@ import { __set_syncHintSticky } from './sync.js';
   /* v0.6.2 开发者信息：设置弹窗底部版本号跟随 APP_VERSION；点 GitHub 用默认浏览器打开开发者主页 */
   export const aboutVerEl = $('#aboutVer');
   export const aboutLinkEl = $('#aboutLink');
-  /* v0.8.3 主动更新检查：结果只来自主进程归一化的公开 release 元数据，不自动下载/安装。 */
+  /* v0.8.3 主动更新检查 + v0.8.4 自动更新：结果只来自主进程归一化的公开 release 元数据；
+     只有用户点击「下载并更新」并在系统确认框点「立即更新并重启」后，主进程才会下载官方 zip、
+     校验 SHA-256、解压并重启替换。启动、轮询、自检都不触网。 */
   const updateCheckEl = $('#updateCheck');
   const updateStatusEl = $('#updateStatus');
+  const updateInstallEl = $('#updateInstall');
+  const updateCancelEl = $('#updateCancel');
+  const updateDotEl = $('#updateDot');
   let updateLastResult = null;
+  let updateBusy = false;
   function paintUpdateStatus(text, cls) {
     if (!updateStatusEl) return;
     updateStatusEl.textContent = text;
@@ -271,8 +287,85 @@ import { __set_syncHintSticky } from './sync.js';
       updateCheckEl.classList.toggle('is-available', cls === 'available');
     }
   }
+  /** @param {'idle'|'available'|'busy'|'restart'} mode */
+  function paintUpdateActions(mode) {
+    const showInstall = mode === 'available' || mode === 'busy' || mode === 'restart';
+    if (updateInstallEl) {
+      updateInstallEl.hidden = !showInstall;
+      updateInstallEl.disabled = mode !== 'available';
+    }
+    if (updateDotEl) updateDotEl.hidden = !showInstall;
+    if (updateCancelEl) updateCancelEl.hidden = mode !== 'busy';
+    if (updateCheckEl) updateCheckEl.disabled = mode === 'busy' || mode === 'restart';
+  }
+  if (updateInstallEl) updateInstallEl.addEventListener('click', async () => {
+    if (updateInstallEl.disabled || updateBusy) return;
+    const seen = updateLastResult;
+    if (!seen || !seen.ok || seen.status !== 'available') {
+      toast('请先点击「检查更新」确认有可安装的新版本', { ms: 4000 });
+      return;
+    }
+    updateBusy = true;
+    paintUpdateActions('busy');
+    updateInstallEl.textContent = '准备更新…';
+    paintUpdateStatus(`正在准备更新到 v${seen.latest}…`, '');
+    try {
+      const r = await PV.installUpdate();
+      if (!r || !r.ok) {
+        const code = r && r.code;
+        updateBusy = false;
+        updateInstallEl.textContent = `下载并更新 v${seen.latest}`;
+        paintUpdateActions('available');
+        if (code === 'cancelled') {
+          paintUpdateStatus(`已取消更新 · 当前 v${seen.current}，可随时重新下载`, 'available');
+          toast('已取消更新', { ms: 3000 });
+        } else {
+          const msg = (r && r.error) || '自动更新失败';
+          paintUpdateStatus(msg + ' · 可稍后重试，或点「打开发布页」手动下载。', 'error');
+          toast(msg + '；可稍后重试或到发布页手动下载。', { ms: 6000 });
+        }
+        return;
+      }
+      // 主进程已启动替换脚本并将在 1.5 秒后退出；脚本等退出后替换并重启
+      updateInstallEl.textContent = '即将重启完成更新…';
+      paintUpdateActions('restart');
+      paintUpdateStatus(`更新包已就绪，软件将自动重启并更新到 v${r.version}…`, '');
+    } catch (e) {
+      updateBusy = false;
+      updateInstallEl.textContent = `下载并更新 v${seen.latest}`;
+      paintUpdateActions('available');
+      const msg = '自动更新失败：' + ((e && e.message) || '未知错误');
+      paintUpdateStatus(msg + ' · 可稍后重试，或点「打开发布页」手动下载。', 'error');
+      toast(msg + '；不影响离线使用。', { ms: 6000 });
+    }
+  });
+  if (updateCancelEl) updateCancelEl.addEventListener('click', async () => {
+    if (!updateBusy) return;
+    updateCancelEl.disabled = true;
+    try { await PV.cancelUpdate(); } catch (_) {}
+    updateCancelEl.disabled = false;
+  });
+  if (typeof PV.onUpdateProgress === 'function') {
+    PV.onUpdateProgress((p) => {
+      if (!p || !updateBusy) return;
+      if (p.phase === 'download' && updateInstallEl) {
+        const pct = Math.max(0, Math.min(100, Number(p.percent) || 0));
+        updateInstallEl.textContent = `下载中 ${pct}%`;
+        if (updateStatusEl) updateStatusEl.textContent = p.message || `正在下载更新包… ${pct}%`;
+      } else if (p.phase === 'extract' && updateInstallEl) {
+        updateInstallEl.textContent = '正在解压并检查…';
+        if (updateStatusEl) updateStatusEl.textContent = p.message || '正在解压更新包…';
+      } else if (p.phase === 'restart') {
+        if (updateInstallEl) updateInstallEl.textContent = '即将重启完成更新…';
+        paintUpdateActions('restart');
+        if (updateStatusEl) updateStatusEl.textContent = p.message || '更新准备完成，即将重启…';
+      } else if (p.phase === 'check' && p.message && updateStatusEl) {
+        updateStatusEl.textContent = p.message;
+      }
+    });
+  }
   if (updateCheckEl) updateCheckEl.addEventListener('click', async () => {
-    if (updateCheckEl.disabled) return;
+    if (updateCheckEl.disabled || updateBusy) return;
     if (updateLastResult && updateLastResult.ok && updateLastResult.status === 'available' && updateLastResult.releaseUrl) {
       try {
         const opened = await PV.openExternal(updateLastResult.releaseUrl);
@@ -282,31 +375,37 @@ import { __set_syncHintSticky } from './sync.js';
     }
     updateCheckEl.disabled = true;
     updateCheckEl.textContent = '检查中…';
-    paintUpdateStatus('正在只读查询 GitHub 正式发布，不会下载或安装任何文件…', '');
+    paintUpdateStatus('正在只读查询 GitHub 正式发布（尚未下载任何文件）…', '');
     try {
       const r = await PV.checkUpdate();
       updateLastResult = r && r.ok ? r : null;
       if (r && r.ok && r.status === 'available') {
-        paintUpdateStatus(`发现新版本 v${r.latest} · 当前 v${r.current}。点击按钮到默认浏览器打开官方下载页；本软件不会自动下载或安装。`, 'available');
-        updateCheckEl.textContent = `发现 v${r.latest} · 查看`;
+        paintUpdateStatus(`发现新版本 v${r.latest} · 当前 v${r.current}。点「下载并更新」会下载官方更新包、校验 SHA-256 后自动重启完成更新；也可点「打开发布页」手动下载。`, 'available');
+        updateCheckEl.textContent = '打开发布页';
+        if (updateInstallEl) updateInstallEl.textContent = `下载并更新 v${r.latest}`;
+        paintUpdateActions('available');
       } else if (r && r.ok && r.status === 'current') {
         paintUpdateStatus(`已是最新版本 v${r.latest} · 当前 v${r.current}。`, '');
         updateCheckEl.textContent = `已是最新 v${r.latest}`;
+        paintUpdateActions('idle');
       } else if (r && r.ok && r.status === 'ahead') {
         paintUpdateStatus(`当前 v${r.current} 比公开正式版 v${r.latest} 更新 · 暂无需更新。`, '');
         updateCheckEl.textContent = '已比公开版新';
+        paintUpdateActions('idle');
       } else {
         paintUpdateStatus((r && r.error ? r.error : '检查失败') + ' · 可稍后重试；不影响离线使用。', 'error');
         updateCheckEl.textContent = '检查更新';
+        paintUpdateActions('idle');
         toast((r && r.error ? r.error : '检查失败') + '；不影响离线使用。', { ms: 5000 });
       }
     } catch (e) {
       updateLastResult = null;
       paintUpdateStatus('检查失败：' + ((e && e.message) || '未知错误') + ' · 可稍后重试；不影响离线使用。', 'error');
       updateCheckEl.textContent = '检查更新';
+      paintUpdateActions('idle');
       toast('检查更新失败：' + ((e && e.message) || '未知错误') + '；不影响离线使用。', { ms: 5000 });
     } finally {
-      updateCheckEl.disabled = false;
+      updateCheckEl.disabled = updateBusy === true || (updateCheckEl.textContent === '即将重启完成更新…');
     }
   });
   /* v0.6.3 团队同步 · 共享文件夹：保存（留空＝清除）/ 选择…（系统文件夹选择框，选好自动保存）/ 回车保存 */
@@ -443,7 +542,7 @@ $('#compareGrid').addEventListener('click', async (e) => {
       if (!$('#collectMask').hidden) return closeModal('collectMask'); // v0.4.5：Esc 收起盒子池并暂停监听（内容保留）
       if (!$('#delMask').hidden) return closeDelDialog();
       if (!$('#editMask').hidden) return closeModal('editMask');
-      if (!$('#captureMask').hidden) { shakeCapModal(); return; } // v0.4.1：快速捕获不能用 Esc 关闭，只抖动提醒
+      if (!$('#captureMask').hidden) return closeModal('captureMask'); // v0.8.5：Esc 是明确关闭动作，可退出快速捕获（点空白仍只抖动）
       if (!$('#compareMask').hidden) return closeModal('compareMask');
       if (multiOn) return setMulti(false);
       if (state.queue) return endQueue();

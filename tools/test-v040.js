@@ -245,14 +245,17 @@ app.whenReady().then(async () => {
     await press('n');
     await sleep(300);
     const capOpen = await js(`!document.getElementById('captureMask').hidden`);
-    // v0.4.1：快速捕获窗口 Esc / 点空白都不关闭，只能点右上角 ✕
+    // v0.8.5：Esc 是明确关闭动作，可直接关闭快速捕获（点空白仍只抖动 5 秒，见 test-v085 / test-v041）
     await press('Escape');
     await sleep(250);
-    const capStillOpen = await js(`!document.getElementById('captureMask').hidden`);
+    const capClosedByEsc = await js(`document.getElementById('captureMask').hidden`);
+    // 再打开一次：点右上角 ✕ 正常关闭
+    await press('n');
+    await sleep(300);
     await js(`document.querySelector('#captureMask .modal-x').click()`);
     await sleep(250);
     const capClosed = await js(`document.getElementById('captureMask').hidden`);
-    check('HOTKEY_N_OPENS_CAPTURE', capOpen === true && capStillOpen === true && capClosed === true, { capOpen, capStillOpen, capClosed });
+    check('HOTKEY_N_OPENS_CAPTURE', capOpen === true && capClosedByEsc === true && capClosed === true, { capOpen, capClosedByEsc, capClosed });
 
     const views = [];
     for (const [k, want] of [['3', '草稿暂存'], ['1', '全部收集'], ['2', '最终定稿'], ['4', '回收站'], ['1', '全部收集']]) {

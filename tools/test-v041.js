@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 jimmy-白石 */
 /* 自检 v0.4.1：快速捕获关闭限制 + 图片池自动加行
    覆盖：
-   A. 快速捕获只能点右上角 ✕ 关闭：底栏没有「取消」；点窗口外空白不关闭、只抖动 + 提示；Esc 不关闭、只抖动；内容不丢；点 ✕ 关闭
-   B. 其它弹窗（参数设置）仍可点遮罩关闭，不受影响
+   A. 快速捕获只能点右上角 ✕ / 按 Esc 关闭：底栏没有「取消」；点窗口外空白不关闭、只抖动 + 提示（v0.8.5 起由【弹窗防意外退出】模块统一为 5 秒抖动）；内容不丢；点 ✕ 关闭
+   B. 其它弹窗（偏好设置）点遮罩同样不关闭、只抖动 + 提示，点 ✕ 才关闭（v0.8.5 起由【弹窗防意外退出】模块统一）
    C. 图片池每行 8 格：放满第 8 张自动出现第二行 8 格空位；第 9 张仍两行；放满第 16 张自动出现第三行；第 17 张仍三行
    D. 附图池同样规则（第 1 张编辑图 + 参考图），角色文字正确
    E. 超过 8 张能存入 Inbox、编辑暂存回显、转为素材包后轮次槽位完整（17 张成品图 + 1 编辑图 + 16 参考图）且落盘不丢
@@ -92,52 +92,59 @@ app.whenReady().then(async () => {
     await clearToast();
     await js(`(() => { const m = document.getElementById('captureMask'); m.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); })()`);
     // 抖动的 class 与 toast 文本由同一个同步事件处理加入 → 观察到它们出现即条件满足
-    await wait(`(() => { const m = document.getElementById('captureMask'); const cm = m.querySelector('.capture-modal'); return !m.hidden && cm.classList.contains('shake') && /请点右上角 ✕/.test(document.getElementById('toast').textContent); })()`, 3000);
+    // v0.8.5：点窗口外空白统一由【弹窗防意外退出】模块处理：不关闭 + 卡片抖动 5 秒（pv-guard-shake）+ 提示
+    await wait(`(() => { const m = document.getElementById('captureMask'); const cm = m.querySelector('.capture-modal'); return !m.hidden && cm.classList.contains('pv-guard-shake') && /请点右上角 ✕/.test(document.getElementById('toast').textContent); })()`, 3000);
     const shake = JSON.parse(await js(`JSON.stringify((() => {
       const m = document.getElementById('captureMask');
       const cm = m.querySelector('.capture-modal');
       const cs = getComputedStyle(cm);
       return {
         open: !m.hidden,
-        shake: cm.classList.contains('shake'),
+        shake: cm.classList.contains('pv-guard-shake'),
         anim: cs.animationName,
         toast: document.getElementById('toast').textContent,
         pos: document.getElementById('capPos').value,
       };
     })())`));
     check('CAP_OUTSIDE_CLICK_NO_CLOSE', shake.open === true, shake.open);
-    check('CAP_OUTSIDE_CLICK_SHAKES_WITH_WARNING', shake.shake && shake.anim === 'pvCapShake' && /请点右上角 ✕/.test(shake.toast), { anim: shake.anim, toast: shake.toast });
+    check('CAP_OUTSIDE_CLICK_SHAKES_WITH_WARNING', shake.shake && shake.anim === 'pvGuardShake' && /请点右上角 ✕/.test(shake.toast), { anim: shake.anim, toast: shake.toast });
     check('CAP_CONTENT_KEPT_AFTER_SHAKE', shake.pos === '抖动时内容不能丢 · 测试文本', shake.pos);
     await shoot(mw, 'v0.4.1-01-capture-shake.png');
-    // 抖动类由产品定时器移除；观察 class 消失（MutationObserver），代替固定 sleep(700) 猜动画时长
-    await wait(`!document.querySelector('#captureMask .capture-modal').classList.contains('shake')`, 3000);
-    const shakeGone = await js(`document.querySelector('#captureMask .capture-modal').classList.contains('shake')`);
+    // 抖动类由产品定时器在 5 秒后移除；观察 class 消失（MutationObserver），代替固定 sleep 猜动画时长
+    await wait(`!document.querySelector('#captureMask .capture-modal').classList.contains('pv-guard-shake')`, 7000);
+    const shakeGone = await js(`document.querySelector('#captureMask .capture-modal').classList.contains('pv-guard-shake')`);
     check('CAP_SHAKE_CLASS_CLEARS', shakeGone === false, shakeGone);
 
-    // Esc：同样不关闭，抖动警告
-    await clearToast();
+    // Esc：v0.8.5 起是明确关闭动作，可直接关闭快速捕获
     await js(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
-    await wait(`(() => { const m = document.getElementById('captureMask'); const cm = m.querySelector('.capture-modal'); return !m.hidden && cm.classList.contains('shake') && /请点右上角 ✕/.test(document.getElementById('toast').textContent); })()`, 3000);
-    const escState = JSON.parse(await js(`JSON.stringify((() => {
-      const m = document.getElementById('captureMask');
-      const cm = m.querySelector('.capture-modal');
-      return { open: !m.hidden, shake: cm.classList.contains('shake'), toast: document.getElementById('toast').textContent };
-    })())`));
-    check('CAP_ESC_NO_CLOSE_AND_SHAKES', escState.open && escState.shake && /请点右上角 ✕/.test(escState.toast), escState);
-    await wait(`!document.querySelector('#captureMask .capture-modal').classList.contains('shake')`, 3000);
+    await wait(`document.getElementById('captureMask').hidden === true`, 3000);
+    const capEscClosed = await js(`document.getElementById('captureMask').hidden`);
+    check('CAP_ESC_CLOSES', capEscClosed === true, capEscClosed);
 
-    // 点右上角 ✕：正常关闭
+    // 重新打开后点右上角 ✕：正常关闭
+    await js(`document.getElementById('btnCapture').click()`);
+    await wait(`document.getElementById('captureMask').hidden === false`, 3000);
     await js(`document.querySelector('#captureMask .modal-x').click()`);
     await wait(`document.getElementById('captureMask').hidden === true`, 3000);
     const capClosed = await js(`document.getElementById('captureMask').hidden`);
     check('CAP_X_CLOSES', capClosed === true, capClosed);
 
-    // B. 其它弹窗仍可点遮罩关闭
+    // B. 其它弹窗（偏好设置）点遮罩同样不关闭、只抖动 + 提示（v0.8.5【弹窗防意外退出】）；点 ✕ 才关闭
     await js(`document.getElementById('btnSettings').click()`);
     const settingsOpened = await wait(`!document.getElementById('settingsMask').hidden`, 3000);
     await js(`(() => { const m = document.getElementById('settingsMask'); m.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); })()`);
+    await wait(`(() => { const m = document.getElementById('settingsMask'); const c = m.querySelector('.settings-hub'); return !m.hidden && c.classList.contains('pv-guard-shake'); })()`, 3000);
+    const settingsAfterMask = JSON.parse(await js(`JSON.stringify((() => {
+      const m = document.getElementById('settingsMask');
+      const c = m.querySelector('.settings-hub');
+      return { hidden: m.hidden, shake: c.classList.contains('pv-guard-shake'), toast: document.getElementById('toast').textContent };
+    })())`));
+    check('OTHER_MODAL_MASK_CLICK_NO_CLOSE_AND_SHAKES',
+      settingsOpened && settingsAfterMask.hidden === false && settingsAfterMask.shake === true && /弹窗防意外退出/.test(settingsAfterMask.toast),
+      settingsAfterMask);
+    await js(`document.querySelector('#settingsMask .modal-x').click()`);
     const settingsClosed = await wait(`document.getElementById('settingsMask').hidden === true`, 3000);
-    check('OTHER_MODAL_MASK_CLICK_STILL_CLOSES', settingsOpened && settingsClosed === true, { opened: settingsOpened, closed: settingsClosed });
+    check('OTHER_MODAL_X_CLOSES', settingsOpened && settingsClosed === true, { opened: settingsOpened, closed: settingsClosed });
 
     /* ================= C. 图片池：每行 8 格，填满自动加一行 ================= */
     await js(`document.getElementById('btnCapture').click()`);

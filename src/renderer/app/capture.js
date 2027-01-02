@@ -14,6 +14,7 @@ import { POOL_IDS, capAddClip, capPickFiles, hidePoolPreview, poolIdsOf, renderC
 import { resetTaSize } from './shell.js';
 import { __set_editBusy, __set_splitterTarget } from './core.js';
 import { __set_dlgArmed, __set_dlgCfg, __set_dlgSuggest } from './dialogs.js';
+import { stopModalGuardShake } from './modal-guard.js';
 
 export const COLLECT_ROLES = ['正向提示词', '负向提示词', '文字补充'];
   export const COLLECT_MAPS = ['→ 快速捕获 · 正向', '→ 快速捕获 · 负向', '→ 补充 · 文字补充'];
@@ -447,7 +448,10 @@ export const COLLECT_ROLES = ['正向提示词', '负向提示词', '文字补�
   }
   export function closeModal(id) {
     const m = $('#' + id);
-    if (m) m.hidden = true;
+    if (m) {
+      stopModalGuardShake(m); // v0.8.5【弹窗防意外退出】：真正关闭时收掉还在进行的 5 秒抖动警示
+      m.hidden = true;
+    }
     // v0.8.2：快捷键 / 团队协作是偏好设置里的标签页；无论用哪个标签的关闭按钮或 Esc，都收起整个设置弹窗。
     if (id === 'settingsMask' || id === 'hotkeyMask' || id === 'teamMask') {
       const root = $('#settingsMask');
@@ -592,12 +596,8 @@ export function initCapture() {
     });
   });
   $$('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
-  $$('.modal-mask').forEach((m) => m.addEventListener('mousedown', (e) => {
-    if (e.target !== m) return;
-    // v0.4.1：快速捕获点窗口外空白只抖动警告、不关闭；其它弹窗保持点遮罩关闭
-    if (m.id === 'captureMask') { shakeCapModal(); return; }
-    closeModal(m.id);
-  }));
+  // v0.8.5：所有弹窗「点窗口外空白不关闭、抖动 5 秒」统一由【弹窗防意外退出】模块（modal-guard.js）接管，
+  // 这里不再给 .modal-mask 绑定点击关闭；退出弹窗只走 ✕ / 取消·完成 等 data-close 按钮与 Esc（shell.js）。
   bindPoolScope('cap');
   bindPoolScope('edit');
   $('#capOutPick').addEventListener('click', () => capPickFiles('out', 'cap'));

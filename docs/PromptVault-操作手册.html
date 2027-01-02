@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>PromptVault 提示词库 · 操作手册 v0.8.3</title>
+<title>PromptVault 提示词库 · 操作手册 v0.8.5</title>
 <style>
 :root{--bg:#eef2f7;--card:#fff;--ink:#1f2937;--sub:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-2:#eff6ff;--warn:#b45309;--warn-bg:#fffbeb;--ok:#047857;--ok-bg:#ecfdf5;--code-bg:#f3f4f6}
 *{box-sizing:border-box}
@@ -84,7 +84,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
   <main class="content">
     
 <div class="hero">
-  <span class="v">适用版本 v0.8.3</span>
+  <span class="v">适用版本 v0.8.5</span>
   <h1>PromptVault 提示词库 · 操作手册</h1>
   <p>从捕获一条提示词、整理素材库，到大图预览里的旋转、裁切、缩放与离线 OCR，一份手册讲清日常怎么用。</p>
   <div class="meta">手册生成日期：2027 年 1 月 2 日 · 本页可直接用浏览器 Ctrl+P 打印或存为 PDF</div>
@@ -93,7 +93,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 <h2 id="s1">1. 一分钟上手</h2>
 <p>PromptVault 是一个<strong>本地优先</strong>的电商提示词素材库：不联网、不要账号，所有数据都存在程序目录里的 <code>PromptVault-data</code> 文件夹。</p>
 <ol class="steps">
-  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.8.3-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
+  <li><b>解压后运行</b>：把整个 <code>PromptVault-0.8.5-免安装目录版</code> 文件夹解压到可写位置（例如 D 盘或桌面），双击里面的 <code>PromptVault.exe</code>。不要只单独拖走 EXE，它需要同目录的 <code>resources</code> 等文件。</li>
   <li><b>首次运行提示</b>：若 Windows 弹出「已保护你的电脑」，点「更多信息 → 仍要运行」即可（程序未购买签名证书，属正常提示）。</li>
   <li><b>唤出主界面</b>：启动后桌面右侧出现一个 48px 的悬浮球，<b>单击</b>它弹出主界面；窗口可拖动、靠近屏幕边缘会自动吸附。</li>
   <li><b>只保留一个实例（v0.8.2）</b>：开发目录、不同解压副本与便携版共用同一把单实例锁。已有实例时再次双击不会启动分身，而是直接唤醒原实例的主窗口；更新后请用 v0.8.2 的快捷方式启动，旧版本不参与这把共用的锁。</li>
@@ -139,7 +139,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
   <li><b>补充</b>（可选）：「来源」填链接，点右侧图标可用浏览器打开；「文字补充」记拍摄脚本、客户反馈等，点右侧「<b>＋ 添加补充</b>」会在第一个文本框后面再加一个文本框（可以加多个，第 2 个起每个框上方有「✕ 删除」；多个框保存时中间空一行，详情里按段分开显示）；「补充文件」<b>不限数量</b>（每行 4 格，填满自动加一行，可以有第三行、第四行…）、单个 ≤ 2048 MB，可点选或把文件拖进去。鼠标移到已添加的文件格上，右上角会出现两个小按钮：<b>⤓ 下载</b>（打开另存为窗口，把这份文件另存一份）和 <b>✕ 删除</b>（删除所选文件，从这一轮移除）。「补充文件」标题右侧还有「<b>⤓ 全部下载</b>」：选一个文件夹，一次把这一轮全部补充文件各存一份进去（重名自动加 (2)，库里副本不动）。</li>
   <li>点底部「<b>存入草稿</b>」保存。之后到「草稿暂存」里点「转为素材包」正式入库（也可在草稿暂存里继续「编辑」或「丢弃」）。</li>
 </ol>
-<div class="tip">捕获窗口只有右上角 ✕ 关闭（避免误点底栏把内容丢了）；关闭前确认已保存。</div>
+<div class="tip"><b>弹窗防意外退出（v0.8.5 模块）</b>：所有弹窗（快速捕获、编辑轮次、偏好设置 / 快捷键速查 / 团队协作、剪贴板盒子池、新建文件夹、轮次对比、删除确认、标签规则，以及拆解台里的历史版本等弹窗）都<b>不会因为点窗口外空白而关闭</b>；点到空白时弹窗会连续<b>抖动警示 5 秒</b>并弹出提示。要退出弹窗请用明确动作：右上角 <b>✕</b>、弹窗内的「取消 / 完成 / 知道了」按钮，或按 <kbd>Esc</kbd>；整个程序仍可用窗口右上角 ✕、<kbd>Alt</kbd> <kbd>F4</kbd> 或任务栏关闭。关闭前确认已保存。</div>
 
 <h2 id="s5">5. 查找、筛选与管理</h2>
 <h3>搜索（三档）</h3>
@@ -202,7 +202,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </table>
 <p>预览区右上角还有一排小工具：<b>切换成品图/编辑图页签</b>、<b>预览大图</b>、<b>另存大图</b>（复制到自选位置，库里原图不动）、<b>打开位置</b>（在资源管理器中定位库里这张图）。</p>
 
-<h2 id="s7">7. 大图预览与悬浮工具栏（v0.8.3 重点）</h2>
+<h2 id="s7">7. 大图预览与悬浮工具栏（v0.8.5 重点）</h2>
 <p>在右侧详情点「<b>预览大图</b>」即可打开全屏预览。预览时：</p>
 <ul>
   <li>用 <kbd>←</kbd> <kbd>→</kbd> 或屏幕两侧热区，可循环翻看本轮的多张最终图；</li>
@@ -301,7 +301,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s11">11. 偏好设置（v0.8.2：参数 · 快捷键 · 团队三合一）</h2>
 <p>原来的「参数设置」「快捷键速查」「团队协作」三个独立弹窗，现在合在一个<b>偏好设置</b>窗口：左侧是分类导航（参数设置 / 快捷键速查 / 团队协作），右侧只显示当前分类。顶栏设置按钮打开时默认停在「参数设置」；顶栏快捷键按钮或按 <kbd>?</kbd> 直达「快捷键速查」；底栏「团队」直达「团队协作」。鼠标点左侧分类，或让焦点停在分类上按 <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 循环切换、<kbd>Home</kbd>/<kbd>End</kbd> 到首尾；右上角 ✕、底部「完成」或 <kbd>Esc</kbd> 都会关闭整个偏好设置窗口。</p>
-<p><b>参数设置页</b>：三项行距——<b>素材包行间距、最终定稿行间距、草稿暂存行间距</b>——拖动滑块或输入数字立即生效；三项默认都是 <b>10px</b>（v0.7.2 起；以前是 100 / 100 / 10），「恢复默认」也回到 10px，这些只保存在这台电脑，不同步给同事。同一页下方是「<b>团队同步 · 共享文件夹</b>」（v0.6.3 起）：在输入框里填共享位置（局域网共享或本机/同步盘文件夹都行），点「<b>保存</b>」或按回车生效；点「<b>选择…</b>」会弹出系统文件夹选择框，选好自动保存；把输入框清空再保存＝取消共享位置。保存后下方小字会显示「已连接：路径」或「已保存：路径（当前打不开…）」，旁边状态字对应「未设置 / 已连接 / 连不上」。共享位置记在数据目录的 <code>sync-config.json</code> 里，换电脑不会带过去，需要各自填一次。页底常驻开发者信息：<b>开发者：jimmy-白石</b> · 当前版本号 · <b>GitHub：h270009877</b>；点 GitHub 会用默认浏览器打开开发者主页。</p>
+<p><b>参数设置页</b>：三项行距——<b>素材包行间距、最终定稿行间距、草稿暂存行间距</b>——拖动滑块或输入数字立即生效；三项默认都是 <b>10px</b>（v0.7.2 起；以前是 100 / 100 / 10），「恢复默认」也回到 10px，这些只保存在这台电脑，不同步给同事。同一页下方是「<b>团队同步 · 共享文件夹</b>」（v0.6.3 起）：在输入框里填共享位置（局域网共享或本机/同步盘文件夹都行），点「<b>保存</b>」或按回车生效；点「<b>选择…</b>」会弹出系统文件夹选择框，选好自动保存；把输入框清空再保存＝取消共享位置。保存后下方小字会显示「已连接：路径」或「已保存：路径（当前打不开…）」，旁边状态字对应「未设置 / 已连接 / 连不上」。共享位置记在数据目录的 <code>sync-config.json</code> 里，换电脑不会带过去，需要各自填一次。页底常驻开发者信息：<b>开发者：jimmy-白石</b> · 当前版本号 · <b>GitHub：h270009877</b>；点 GitHub 会用默认浏览器打开开发者主页。<b>检查更新</b>（v0.8.3）只读查询 GitHub 正式版，发现新版后可点「打开发布页」手动下载；<b>下载并更新</b>（v0.8.4）出现后会再弹确认框：确认后下载官方更新包（约 209 MB）、校验 SHA-256 并自动重启替换程序文件，<code>PromptVault-data</code> 数据保留；下载中可点「取消」。</p>
 <p><b>快捷键速查页</b>：四组快捷键分成左右两栏（常用 / 对当前选中素材包，切视图 / 弹窗与其它），键盘操作、范围与禁用条件全部保留，内容多时可在本页内滚动查看。</p>
 <p><b>团队协作页</b>：保留完整团队面板——我的署名、共享位置只读状态、立即收取 / 立即发送我的改动 / 导出团队看板、自动同步开关、版本不一致提示、我的发送回执与团队动态（详见第 10 节）。内容多时本页独立滚动；调整共享文件夹仍到左侧「参数设置」页。</p>
 
@@ -393,7 +393,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 
 <h2 id="s15">15. 版本、许可与致谢</h2>
 <ul>
-  <li><b>当前版本</b>：v0.8.3。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
+  <li><b>当前版本</b>：v0.8.5。主要更新记录见仓库根目录 <code>CHANGELOG.md</code>。</li>
   <li><b>开发者</b>：jimmy-白石 · 联系方式：<code>https://github.com/h270009877/</code>（GitHub）。设置弹窗底部与托盘「关于 PromptVault」里也能看到。</li>
   <li><b>本软件许可</b>：MIT（见 <code>LICENSE</code>），可自由使用、修改与分发。</li>
   <li><b>用到的开源代码</b>：OCR 使用 RapidOCR 的 Node.js 实现 <code>rapidocr-node</code> 与 PP-OCRv4 模型（Apache-2.0）；推理引擎 onnxruntime-node（MIT）；图像预处理 sharp / libvips（Apache-2.0 / LGPL-3.0-or-later）；桌面框架 Electron（MIT）。逐项版权与仓库见 <code>THIRD-PARTY-CODE.md</code>，完整依赖清单见 <code>THIRD-PARTY-NOTICES.md</code>。</li>
@@ -401,7 +401,7 @@ table.t tr:nth-child(even) td{background:#fcfdff}
 </ul>
 <div class="footer">
   本手册由 <code>tools/gen-manual.mjs</code> 自动生成（版本、快捷键表、工具栏按钮均取自程序源码），重新生成请运行 <code>npm run manual</code>。<br>
-  PromptVault 提示词库 · v0.8.3 · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 2027 年 1 月 2 日
+  PromptVault 提示词库 · v0.8.5 · 开发者：jimmy-白石（https://github.com/h270009877/） · 生成于 2027 年 1 月 2 日
 </div>
   </main>
 </div>

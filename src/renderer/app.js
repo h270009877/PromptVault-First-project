@@ -17,6 +17,7 @@ import './app/browsing.js';
 import './app/editor.js';
 import './app/media.js';
 import './app/capture.js';
+import './app/modal-guard.js';
 import './app/shell.js';
 import { coreHooks } from './app/core.js';
 import { renderAll } from './app/gallery.js';
@@ -27,6 +28,7 @@ import { initBrowsing } from './app/browsing.js';
 import { initEditor } from './app/editor.js';
 import { initMedia } from './app/media.js';
 import { initCapture } from './app/capture.js';
+import { initModalGuard } from './app/modal-guard.js';
 import { initShell } from './app/shell.js';
 import { boot } from './app/shell.js';
 
@@ -41,6 +43,7 @@ initBrowsing();
 initEditor();
 initMedia();
 initCapture();
+initModalGuard(); // v0.8.5【弹窗防意外退出】：在所有弹窗遮罩上接管「点空白不关闭、抖动 5 秒」
 initShell();
 
 // 启动流程与原来一致：所有模块求值完成（事件已绑定）后才 boot。

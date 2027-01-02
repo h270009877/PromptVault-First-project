@@ -19,7 +19,7 @@ const MAX_RESPONSE_CHARS = 512 * 1024;
  * @typedef {{ major:number, minor:number, patch:number, pre:string[] }} Semver
  * @typedef {{ ok:true, status:'available'|'current'|'ahead', current:string, latest:string,
  *   title:string, notes:string, publishedAt:string|null, releaseUrl:string,
- *   asset:{name:string,size:number,downloadUrl:string,sha256Url:string|null}|null }} UpdateOk
+ *   asset:{name:string,size:number,downloadUrl:string,sha256Url:string|null,digest:string|null}|null }} UpdateOk
  * @typedef {{ ok:false, code:string, error:string }} UpdateFailure
  */
 
@@ -132,6 +132,9 @@ function normalizeRelease(payload, currentVersion) {
         size: Number.isFinite(Number(zip.size)) && Number(zip.size) >= 0 ? Number(zip.size) : 0,
         downloadUrl,
         sha256Url: sha ? safeDownloadUrl(sha.browser_download_url) : null,
+        // v0.8.4：GitHub Release 资产的 SHA-256 摘要（"sha256:<64 hex>"）；不是合法格式时置 null，
+        // 由 updater 回退读取官方 .sha256 文件；两者都没有则拒绝自动更新。
+        digest: typeof zip.digest === 'string' && /^sha256:[0-9a-f]{64}$/i.test(zip.digest) ? zip.digest.toLowerCase() : null,
       };
     }
   }

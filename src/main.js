@@ -15,6 +15,7 @@ const datadir = require('./datadir');
 const { createDiagnostics, errorFields } = require('./diagnostics');
 const { createHandleGuard } = require('./handle-guard');
 const updateCheck = require('./update-check');
+const updater = require('./updater');
 // v0.3.11：当前是否由自检脚本（electron tools/test-xxx.js）启动；用于给渲染层传 --pv-selftest 标记
 const SELF_TEST = !app.isPackaged && /\.(?:c|m)?js$/i.test(process.argv[1] || '');
 
@@ -161,7 +162,7 @@ function isHelpFileUrl(url) {
 /* ---------- 内嵌「提示词拆解」：pvsplitter://app/... 白名单静态资源 ---------- */
 const SPLITTER_DIR = path.join(RENDERER_DIR, 'splitter');
 const SPLITTER_FILES = new Set([
-  'index.html', 'favicon.svg', 'css/app.css', 'src/app.js', 'src/pv-bridge.js',
+  'index.html', 'favicon.svg', 'css/app.css', 'src/app.js', 'src/pv-bridge.js', 'src/modal-guard.js',
   'src/core/compiler.js', 'src/core/model.js', 'src/core/parser.js', 'src/core/snapshot.js',
   'src/core/templates.js', 'src/core/text.js', 'src/core/validate.js',
 ]);
@@ -1274,6 +1275,123 @@ handle('app:checkUpdate', () => {
   if (SELF_TEST) return { ok: false, code: 'selftest', error: '自检模式不访问网络' };
   return updateCheck.checkForUpdate({ currentVersion: APP_VERSION });
 }, () => ({ ok: false, code: 'ipc', error: '检查更新失败' }));
+
+/* ---------- v0.8.4：免安装目录版自动更新（用户确认后才下载 → SHA-256 校验 → 解压 → 退出替换 → 重启） ---------- */
+let updateInFlight = false;
+let updateRestarting = false;
+let updateAbort = null;
+function sendUpdateProgress(payload) {
+  try {
+    if (mainWin && !mainWin.isDestroyed() && mainWin.webContents && !mainWin.webContents.isDestroyed()) {
+      mainWin.webContents.send('update:progress', payload || null);
+    }
+  } catch (_) {}
+}
+function updateFail(code, error) {
+  if (error) sendUpdateProgress({ phase: 'error', percent: 0, message: error });
+  return { ok: false, code: code || 'update', error: error || '自动更新失败' };
+}
+handle('app:installUpdate', async () => {
+  if (SELF_TEST) return { ok: false, code: 'selftest', error: '自检模式不访问网络' };
+  if (updateInFlight) return { ok: false, code: 'busy', error: '已有更新任务正在进行，请稍候' };
+  if (!app.isPackaged) return { ok: false, code: 'dev', error: '自动更新仅支持免安装目录版；开发或自检模式请手动更新' };
+  updateInFlight = true;
+  updateRestarting = false;
+  const appDir = path.dirname(app.getPath('exe'));
+  try {
+    sendUpdateProgress({ phase: 'check', percent: 0, message: '正在确认最新正式版本…' });
+    const release = await updateCheck.checkForUpdate({ currentVersion: APP_VERSION });
+    const plan = updater.planUpdate(release, { version: APP_VERSION, appDir, isPackaged: app.isPackaged, platform: process.platform });
+    if (!plan.ok) return updateFail(plan.code, plan.error);
+    const writable = updater.checkDirWritable(appDir);
+    if (!writable.ok) return updateFail(writable.code, writable.error);
+    const sizeMb = (plan.size / 1024 / 1024).toFixed(0);
+    const answer = await dialog.showMessageBox(mainWin, {
+      type: 'question',
+      title: '自动更新 PromptVault',
+      buttons: ['立即更新并重启', '取消'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+      message: `发现新版本 v${plan.version}`,
+      detail: `当前 v${APP_VERSION}。将从 GitHub 官方发布页下载更新包（约 ${sizeMb} MB），校验 SHA-256 后自动重启并替换程序文件。\n\n提示词与素材数据保存在 PromptVault-data 目录，不会被删除或改动。更新期间请勿断电或强制结束进程。`,
+    });
+    if (answer.response !== 0) {
+      sendUpdateProgress({ phase: 'cancelled', percent: 0, message: '已取消更新' });
+      return { ok: false, code: 'cancelled', error: '已取消更新' };
+    }
+    const hash = await updater.resolveExpectedSha256(plan, {});
+    if (!hash.ok || !hash.sha256) return updateFail(hash.code, hash.error);
+    const stage = updater.stageDirFor(appDir, plan.version);
+    try {
+      updater.resetStage(stage);
+      const zipFile = path.join(stage, 'update.zip');
+      const ac = new AbortController();
+      updateAbort = ac;
+      let lastPct = -1;
+      let lastAt = 0;
+      sendUpdateProgress({ phase: 'download', percent: 0, message: '正在从 GitHub 官方发布下载更新包…' });
+      const dl = await updater.httpDownload({
+        url: plan.downloadUrl,
+        destFile: zipFile,
+        expectedSha256: hash.sha256,
+        expectedSize: plan.size,
+        signal: ac.signal,
+        onProgress: (received, total) => {
+          const pct = total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+          const now = Date.now();
+          if (pct !== lastPct && (now - lastAt >= 400 || pct === 100)) {
+            lastPct = pct;
+            lastAt = now;
+            sendUpdateProgress({ phase: 'download', percent: pct, received, total, message: `正在下载更新包… ${pct}%` });
+          }
+        },
+      });
+      updateAbort = null;
+      if (!dl.ok) {
+        try { updater.resetStage(stage); } catch (_) {}
+        return updateFail(dl.code, dl.error);
+      }
+      sendUpdateProgress({ phase: 'extract', percent: 100, message: '下载完成且校验通过；正在解压并检查更新包…' });
+      const ex = await updater.safeExtractZip(zipFile, path.join(stage, 'extract'));
+      if (!ex.ok) {
+        try { updater.resetStage(stage); } catch (_) {}
+        return updateFail(ex.code, ex.error);
+      }
+      const logFile = updater.updateLogPath();
+      const scriptPath = updater.writeApplyScript(path.join(stage, 'apply-update.ps1'));
+      const launched = updater.launchApplyScript(scriptPath, {
+        appDir, newDir: ex.newDir, stageDir: stage, waitPid: process.pid, logFile,
+      });
+      if (!launched.ok) {
+        try { updater.resetStage(stage); } catch (_) {}
+        return updateFail(launched.code, launched.error);
+      }
+      try { diagnostics.record('update-apply-launched', { version: plan.version }); } catch (_) {}
+      updateRestarting = true;
+      sendUpdateProgress({ phase: 'restart', percent: 100, message: '更新准备完成，软件即将自动重启并完成替换…' });
+      setTimeout(() => { try { app.quit(); } catch (_) {} }, 1500);
+      return { ok: true, restarting: true, version: plan.version };
+    } catch (err) {
+      try { updater.resetStage(stage); } catch (_) {}
+      try { diagnostics.record('update-install-failed', { error: errorFields(err) }); } catch (_) {}
+      return updateFail('update', '自动更新失败：' + ((err && err.message) || '未知错误'));
+    }
+  } catch (err) {
+    try { diagnostics.record('update-install-failed', { error: errorFields(err) }); } catch (_) {}
+    return updateFail('update', '自动更新失败：' + ((err && err.message) || '未知错误'));
+  } finally {
+    updateAbort = null;
+    if (!updateRestarting) updateInFlight = false;
+  }
+}, () => ({ ok: false, code: 'ipc', error: '自动更新失败' }));
+handle('app:cancelUpdate', () => {
+  if (updateInFlight && updateAbort) {
+    try { updateAbort.abort(); } catch (_) {}
+    return { ok: true, cancelled: true };
+  }
+  return { ok: false, cancelled: false, error: '当前没有可取消的更新下载' };
+});
 
 /* ---------- v0.6.2 关于 PromptVault（托盘「关于」弹窗 + 开发者信息） ---------- */
 function aboutInfo() {

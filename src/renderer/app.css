@@ -2007,6 +2007,24 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, .06), 0 30px 80px rgba(0, 0, 0, .22), 0 0 0 3px rgba(180, 35, 24, .35);
 }
 
+/* ---------- v0.8.5【弹窗防意外退出】模块：点窗口外空白不关闭，弹窗卡片连续抖动警示 5 秒 ----------
+   动画 10 次 × 0.5 秒 = 5 秒，与 modal-guard.js 的 MODAL_GUARD_SHAKE_MS（5000）一致；
+   5 秒后 JS 移除 .pv-guard-shake，动画同步播完。红晕用 drop-shadow 贴合圆角，不覆盖原有 box-shadow。 */
+@keyframes pvGuardShake {
+  0%, 100% { transform: translateX(0); }
+  12% { transform: translateX(-9px); }
+  26% { transform: translateX(8px); }
+  40% { transform: translateX(-6px); }
+  54% { transform: translateX(5px); }
+  68% { transform: translateX(-3px); }
+  82% { transform: translateX(2px); }
+  92% { transform: translateX(-1px); }
+}
+.modal.pv-guard-shake {
+  animation: pvGuardShake .5s cubic-bezier(.36, .07, .19, .97) 0s 10 both;
+  filter: drop-shadow(0 0 12px rgba(180, 35, 24, .5));
+}
+
 /* ---------- v0.4.2 来源链接：快速捕获 / 编辑弹窗 / 详情只读 / Inbox 卡片 ---------- */
 .source-fld { margin-bottom: 9px; }
 .source-fld > span { display: block; }
@@ -2529,6 +2547,12 @@ mark.hl-del { background: #F5F5F3; color: var(--muted); border-radius: 3px; }
 /* v0.8.3 主动更新检查：作为常驻脚注的一个安静动作，不增加卡片高度、不挤占设置内容。 */
 .set-update-check.is-available { color: #175C3A; font-weight: 700; }
 .set-update-check:disabled { opacity: .55; cursor: wait; }
+/* v0.8.4 自动更新：仅在发现新版后出现「下载并更新」，下载中显示进度并出现「取消」。 */
+.set-about .set-about-link[hidden], .set-about .set-about-dot[hidden] { display: none; }
+.set-update-install { color: #175C3A; font-weight: 700; }
+.set-update-install:disabled { opacity: .7; cursor: progress; }
+.set-update-cancel { color: #B4453A; }
+.set-update-cancel:disabled { opacity: .55; cursor: wait; }
 .set-update-status {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;

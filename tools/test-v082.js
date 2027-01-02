@@ -37,9 +37,9 @@ app.whenReady().then(async () => {
     const manual = fs.readFileSync(path.join(ROOT, 'docs', 'PromptVault-操作手册.html'), 'utf8');
 
     check('VERSION_CURRENT_SYNCED',
-      PKG.version === '0.8.3' && srcApp.includes("const APP_VERSION = '0.8.3'") && srcApp.includes("'0.8.3': [")
-      && srcHtml.includes('提示词库 v0.8.3') && srcHtml.includes('<span id="aboutVer">v0.8.3</span>')
-      && manual.includes('PromptVault 提示词库 · 操作手册 v0.8.3') && manual.includes('适用版本 v0.8.3'));
+      PKG.version === '0.8.5' && srcApp.includes("const APP_VERSION = '0.8.5'") && srcApp.includes("'0.8.5': [")
+      && srcHtml.includes('提示词库 v0.8.5') && srcHtml.includes('<span id="aboutVer">v0.8.5</span>')
+      && manual.includes('PromptVault 提示词库 · 操作手册 v0.8.5') && manual.includes('适用版本 v0.8.5'));
 
     const between = (text, start, end) => { const a = text.indexOf(start); const b = text.indexOf(end, a + start.length); return a < 0 || b < 0 ? '' : text.slice(a, b); };
     // 团队面板内部也有注释，必须以偏好设置之后的“主界面逻辑”注释为界，不能取第一个注释。

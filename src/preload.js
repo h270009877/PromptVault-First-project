@@ -118,6 +118,14 @@ contextBridge.exposeInMainWorld('pv', {
   openExternal: (url) => invoke('app:openExternal', String(url == null ? '' : url)),
   // v0.8.3：只在用户点击「检查更新」时调用；主进程固定查询官方 Releases，不接收任意 URL/脚本。
   checkUpdate: () => invoke('app:checkUpdate'),
+  // v0.8.4：用户点击「下载并更新」后由主进程确认、下载官方 zip、校验 SHA-256、解压并重启替换。
+  installUpdate: () => invoke('app:installUpdate'),
+  cancelUpdate: () => invoke('app:cancelUpdate'),
+  onUpdateProgress: (cb) => {
+    const handler = (_e, payload) => cb(payload);
+    ipcRenderer.on('update:progress', handler);
+    return () => ipcRenderer.removeListener('update:progress', handler);
+  },
 
   // ---------- v0.2.26 团队同步（共享位置 v0.6.3 起可配置 + 同步开关 + 状态检测） ----------
   syncState: () => invoke('sync:state'),

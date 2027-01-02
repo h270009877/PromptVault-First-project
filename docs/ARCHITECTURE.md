@@ -15,7 +15,7 @@
 
 设计原则：
 
-1. **本地优先**：无后端、无账号、无遥测；除用户主动点「打开来源链接」或「检查更新」外不发起网络请求。更新检查（`src/update-check.js`，v0.8.3）由用户点击触发，经主进程 `app:checkUpdate` 只读查询固定 GitHub Releases API；有超时、响应限长与版本/链接校验，只返回发布信息及默认浏览器跳转，不下载、不执行、不安装，也不存更新包。
+1. **本地优先**：无后端、无账号、无遥测；除用户主动点「打开来源链接」「检查更新」「下载并更新」外不发起网络请求。更新检查（`src/update-check.js`，v0.8.3）由用户点击触发，经主进程 `app:checkUpdate` 只读查询固定 GitHub Releases API；有超时、响应限长与版本/链接校验，只返回发布信息并支持默认浏览器跳转。自动更新（`src/updater.js`，v0.8.4）仅在用户点「下载并更新」并在系统确认框确认后，经 `app:installUpdate` 下载官方 zip、强制 SHA-256 校验、校验并解压 zip，再由退出后运行的替换脚本替换程序文件并重启（见 8.2 节）。
 2. **渲染层不碰文件系统**：所有读写、对话框、图像处理、OCR 都在主进程完成，界面层只通过 `window.pv` 调用。
 3. **原图不可变**：素材入库后原图只读；大图预览中的旋转、裁切只改内存副本，另存由用户主动触发。
 4. **数据在程序目录内**：运行数据、缓存、日志、崩溃转储全部固定在 `PromptVault-data/`，不留外部文件。
@@ -196,6 +196,21 @@ PromptVault-data/
 - 渲染自愈：`web-contents-created` 中监听 `render-process-gone`，`clean-exit` 或已销毁不处理；同一 webContents 在 30 秒冷却窗口内只自动重载一次，冷却内再次崩溃记录 `renderer-recovery-suppressed` 不无限重载；任意受管窗口（主窗/悬浮球/分享页）崩溃后对其原 webContents 执行 `contents.reload()` 恢复页面；主进程与托盘不退出。`tools/test-resilience.js` 真实 Electron 回归覆盖主窗崩溃日志、自动重载后 `pv:booted` 与界面可用、冷却抑制、之后手动 reload 恢复；诊断文件轮转/字段限长等由 `tools/test-diagnostics.mjs` 覆盖。
 - 诊断入口：主进程内部经 `diagnostics` 模块写入；现场排查直接查看 `PromptVault-data/logs/diagnostics/diagnostics.log`（本地文件，不上传）。
 - Windows 句柄守护（v0.7.2 稳定性补丁）：`src/handle-guard.js` 通过 `koffi@3.6.0` 调用 `NtQueryInformationProcess(ProcessHandleInformation)` / `NtQueryObject(ObjectTypeInformation)` 读取主进程自身句柄表。启动时 `createHandleGuard(...).start()` 记录基线并永久豁免，每 30 秒 `sweep()`：只选类型+访问掩码精确为 `Process/0x1400` 或 `Token/0x8`、在基线之后出现、存活满 45 秒、且两类各自 ≥64 个的候选，每轮最多关闭 2,048 个；成功后 `tracker.forget(handle)` 重新计时防号码复用，消失句柄淘汰。事件 `handle-guard-started/closing/progress/cleaned/error` 写入既有诊断日志，`PROMPTVAULT_DISABLE_HANDLE_GUARD=1` 可关闭；非 Windows 或原生库不可用安静降级。原生模块在 `build.asarUnpack` 显式解包 `node_modules/koffi/**`、`node_modules/@koromix/**`。背景是已确认的本机万能五笔 TSF 注入泄漏（约 32 个/秒），测试 `tools/test-handle-guard.mjs` 真实打开 80 对同指纹句柄并在一次 sweep 全部清除；取证与实测见 [BUGFIX-2027-01-01-HANDLE-GUARD.md](BUGFIX-2027-01-01-HANDLE-GUARD.md)。
+
+## 8.2 自动更新（v0.8.4，免安装目录版）
+
+- **模块**：`src/updater.js` 负责 URL 白名单（固定 `github.com/h270009877/PromptVault-First-project/releases/download/` 前缀、文件名 `PromptVault-<x.y.z>-win-x64-portable.zip` 且版本一致）、`planUpdate` 计划校验（仅打包版、Windows、目录版、大小 1 MiB–400 MiB、必须具备 digest 或官方 `.sha256`）、流式下载（`httpDownload`，进度回调、大小上限、超时、取消、SHA-256 强制校验、失败清理）、`resolveExpectedSha256`（优先 GitHub API `asset.digest`，其次官方 `.sha256`）、zip 安全校验（`tar -tf` / `-tvf` 清单：单一顶层目录、无绝对路径/上跳/链接，必须含 `PromptVault.exe` 与 `resources/app.asar`）与解压（`System32\tar.exe`）、替换脚本生成（UTF-8 BOM + CRLF）与脱离父进程启动。
+- **IPC**：`app:installUpdate`（SELF_TEST 或开发态直接拒绝；`updateInFlight` 防重入；检查 → `planUpdate` → 目录可写检查 → 系统确认框 → 校验值解析 → 下载 → 解压 → 写脚本并启动 → 1.5 秒后 `app.quit()`）；`app:cancelUpdate`（中止下载）；进度经 `update:progress` 推送到主窗口（`{ phase: check|download|extract|restart|cancelled|error, percent, message }`）；preload 暴露 `installUpdate`、`cancelUpdate`、`onUpdateProgress`。
+- **替换脚本**：阶段目录 `.promptvault-update-<version>` 位于软件目录同级（同盘移动快且可回滚）；脚本等待旧 PID 退出（最多 90 秒）→ 把软件目录除 `PromptVault-data` 外的顶层项移入阶段目录 `old/` → 把新版顶层项移入软件目录 → 启动新版 → 删除阶段目录。中途失败则删除已移入的新文件、把 `old/` 移回并重新打开旧版（退出码 1）；前置检查失败（缺新版 exe）不动旧目录（退出码 2）。日志写系统临时目录 `PromptVault-update.log`。
+- **测试**：`tools/test-updater.mjs`（纯 Node，注入 fetch / 假响应；真实 `tar.exe` 打包解压；真实替换脚本 `-NoLaunch` 验证替换保留数据与失败不破坏旧目录）、`tools/test-v084.js`（真实 Electron：按钮默认隐藏、不溢出、自检不触网、IPC 拒绝）。
+
+## 8.3 弹窗防意外退出模块（v0.8.5）
+
+- **模块**：`src/renderer/app/modal-guard.js`（`// @ts-check`，原生 ESM，仅依赖 `core.js` 的 `toast`）。导出契约：`MODAL_GUARD_NAME = '弹窗防意外退出'`、`MODAL_GUARD_SHAKE_MS = 5000`、`MODAL_GUARD_CLASS = 'pv-guard-shake'`、`MODAL_GUARD_HINT`、`modalCardOf(mask)`、`isMaskBlankClick(e, mask)`、`triggerModalGuardShake(mask)`、`stopModalGuardShake(mask)`、`isModalGuardShaking(mask)`、`initModalGuard()`。
+- **行为**：`initModalGuard()` 由入口 `src/renderer/app.js` 在全部模块求值后调用，为每个 `.modal-mask` 绑定 `mousedown`：仅当事件源就是遮罩本身且遮罩可见（点在弹窗外的空白区）时触发——不关闭弹窗，给卡片 `.modal` 加 `pv-guard-shake`（`app.css`：`pvGuardShake .5s cubic-bezier(...) 10 both`，共 5 秒）并加 `drop-shadow` 红晕，同时 `toast(MODAL_GUARD_HINT, { ms: 5000 })`；重复触发会清定时器并强制重排，重新计时 5 秒。`closeModal()`（`capture.js`）真正关闭时调用 `stopModalGuardShake()` 收掉未播完的抖动。
+- **退出方式**：右上角 ✕ / 弹窗内 `[data-close]` 按钮（`capture.js` 的点击绑定）；`Esc` 由 `shell.js` 的 `keydown` 分派，逐个弹窗 `closeModal()`（v0.8.5 起快速捕获的 Esc 也直接关闭，此前只抖动）；关闭整个程序窗口（Alt+F4 / 任务栏关闭）由主进程 `mainWin.on('close')` 统一彻底退出。`capture.js` 不再绑定 `.modal-mask` 点击关闭；标题为空保存时的 `.shake` 抖动（`.capture-modal.shake`）仍归 capture.js，与本模块的 `pv-guard-shake` 互不影响。
+- **拆解台内嵌版**：拆解台运行在独立 iframe（`pvsplitter://app`）中，无法引用主界面模块，同规格实现为 `src/renderer/splitter/src/modal-guard.js`（导出 `initModalGuard({ backdrop, onHint })`、`triggerModalGuardShake`、`stopModalGuardShake`、`isModalGuardShaking`），由 `splitter/src/app.js` 初始化时传入 `els.modalBackdrop` 与 `showToast`，`closeModal()` 调用 `stopModalGuardShake`；样式在 `splitter/css/app.css`。该文件已加入 `src/main.js` 的 `SPLITTER_FILES` 白名单，否则 `pvsplitter://` 协议会 404。
+- **测试**：`tools/test-v085.js`（真实 Electron + 拆解台 iframe：静态接线、8 个 `.modal-mask` 均有卡片、偏好设置 / 快速捕获 / 新建文件夹 / 盒子池 / 拆解台历史版本的点空白不关闭 + 5 秒抖动计时 + 提示 + ✕ / Esc 关闭）；`tools/test-v041.js` 的 A/B 段同步到新行为。
 
 ## 9. 构建与打包
 

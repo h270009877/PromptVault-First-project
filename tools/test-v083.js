@@ -31,9 +31,9 @@ app.whenReady().then(async () => {
     const srcCss = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.css'), 'utf8');
     const srcCheck = fs.readFileSync(path.join(ROOT, 'src', 'update-check.js'), 'utf8');
     check('UPDATE_STATIC_WIRING_AND_OFFLINE_SELFTEST',
-      PKG.version === '0.8.3' && srcMain.includes("handle('app:checkUpdate'")
+      PKG.version === '0.8.5' && srcMain.includes("handle('app:checkUpdate'")
       && /SELF_TEST\) return \{ ok: false, code: 'selftest'/.test(srcMain)
-      && srcHtml.includes('id="updateCheck"') && srcHtml.includes('id="updateStatus"') && srcHtml.includes('当前 v0.8.3')
+      && srcHtml.includes('id="updateCheck"') && srcHtml.includes('id="updateStatus"') && srcHtml.includes('当前 v0.8.5')
       && srcCss.includes('.set-update-check.is-available') && !srcHtml.includes('id="setUpdate"')
       && srcCheck.includes("const RELEASE_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;"));
     await sleep(2200);
