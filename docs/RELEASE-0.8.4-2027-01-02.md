@@ -68,7 +68,7 @@
 - **包内核验**：`PromptVault.exe` FileVersion `0.8.4`、ProductVersion `0.8.4.0`，SHA-256 `02a1f35fb110e95a5201db82dba3b2d8d4f4acef49b9c82b615224d5fb12d8ae`；`resources/app.asar` SHA-256 `1e7e6882a80c2d11940cfcbc1c14446839c4b1fdec198d6a4130ebd317383bb7`。
 - **解压包实机回归**：从交付 ZIP 重新解压到临时目录后，`node tools/verify-ocr-packaged.js <解压后EXE>` **18 passed / 0 failed**（含模型/许可/原生依赖、打包 OCR 实际识别中文 5 行，耗时 9.2 秒）；`PV_CDP_PORT=9437 node tools/verify-help-packaged.js <解压后EXE>` **7 passed / 0 failed**（真实打包 EXE 打开 app.asar 内离线手册、标题版本正确且渲染隔离）。验证数据只落在临时解压目录，核验后已清理（`dist/_verify-084` 已删除）。
 - **签名真实状态**：`Get-AuthenticodeSignature` 对交付 EXE 返回 **NotSigned**、无签名证书（本机未配置受信签名凭据，与 v0.8.3 一致，见第 5 节）。
-- **Git / GitHub Release**：本轮改动仍在工作区，未 `git commit`、未 `git push`、未打 `v0.8.4` 标签、未上传 GitHub Release（对外发布待用户拍板后执行）。
+- **Git / GitHub Release**：v0.8.4 未单独发布；其改动已随 v0.8.5 一并以提交 `165ff1a`、标签 `v0.8.5`、GitHub Release id `507772227` 发布（<https://github.com/h270009877/PromptVault-First-project/releases/tag/v0.8.5>）。
 
 ## 5. 真实边界与未完成项
 
@@ -76,4 +76,4 @@
 - **企业策略**：替换依赖系统自带的 Windows PowerShell；若被组策略禁止脚本执行，替换步骤会失败并回滚，此时请用「打开发布页」手动升级。
 - **未在云端 CI 实测真实 GitHub 208 MB 下载**：真实下载链路依赖网络；本地用注入式假响应、真实 `tar.exe` 与真实替换脚本覆盖了逻辑与文件操作。发布后第一次由真实 Release 触发的更新需由发布者按手动清单复验一次。
 - **版本引用**：`dist/` 中旧的 0.8.0–0.8.3 目录与 zip 保留未删；本轮只新增 0.8.4 产物。
-- **推送与 Release**：本轮改动在工作区，未 `git push`、未打 tag、未上传 GitHub Release（按「对外发布需确认」保留给用户拍板）。
+- **推送与 Release**：v0.8.4 未单独发 Release，已随 v0.8.5 一并发布（提交 `165ff1a`、标签 `v0.8.5`、Release `507772227`）。

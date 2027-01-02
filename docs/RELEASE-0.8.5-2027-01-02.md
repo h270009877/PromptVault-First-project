@@ -72,11 +72,11 @@
 - **SHA-256**：`7dc73c7e59b09a25037063f1d7c88aefd957dc514ad51e6dfc3123e2db1955fa`；侧车 `dist/PromptVault-0.8.5-win-x64-portable.zip.sha256`（105 字节，格式 `<hex>  PromptVault-0.8.5-win-x64-portable.zip` + 换行，与 v0.8.3 / v0.8.4 侧车一致，可被 `updater.parseSha256Text` 读取）。
 - **包内核验**：`PromptVault.exe` FileVersion `0.8.5`、ProductVersion `0.8.5.0`，SHA-256 `73a5f84d9d2528dd50f3bb8ef81d0906a7ac3f24968d523ea7813687f2020b1d`；`resources/app.asar` SHA-256 `dfba1e09fcf98fcaa3d0aa6801a49260e6694422d4260a8b76d54e0e15b86439`（54,171,340 字节）；`Get-AuthenticodeSignature` 为 **NotSigned**（无签名证书，与 v0.8.3 / v0.8.4 一致）。
 - **解压包实机回归**：从交付 ZIP 重新解压到临时目录后，`node tools/verify-ocr-packaged.js <解压后EXE>` **18 passed / 0 failed**（含 `ASAR_SRC_MATCHES_WORKTREE` 通过=asar 内源码含新模块；打包 OCR 实际识别中文 5 行，耗时 3003 ms）；`PV_CDP_PORT=9437 node tools/verify-help-packaged.js <解压后EXE>` **7 passed / 0 failed**（真实打包 EXE 打开 app.asar 内离线手册、标题版本正确、渲染隔离）。校验数据只落在临时解压目录 `dist/_verify-085`，核验后已清理。
-- **Git / GitHub Release**：本轮与 v0.8.4 的改动都仍在工作区，未 `git commit`、未 `git push`、未打 `v0.8.5` 标签、未上传 GitHub Release（对外发布待用户拍板后执行）。
+- **Git / GitHub Release（已发布）**：提交 `165ff1a3161ce31e722a6574947c95c7786a1c61` 已推送 `main` 与 `audit/v072-polish`；annotated 标签 `v0.8.5`（`8dde0610289055d814fc3c84af31bdf0da8658b7`）已推送；公开 Release id `507772227` 已发布（非草稿、非预发布）：<https://github.com/h270009877/PromptVault-First-project/releases/tag/v0.8.5>。远端资产 `PromptVault-0.8.5-win-x64-portable.zip`（id `990456727`、218,995,123 字节）由 GitHub API 回报 `uploaded` 且 `digest=sha256:7dc73c7e59b09a25037063f1d7c88aefd957dc514ad51e6dfc3123e2db1955fa`，与本地/侧车完全一致；配套 `.sha256`（id `990456284`、105 字节）同为 `uploaded`（其自身哈希 `sha256:1210816b32ba390b03a62245d5cb840203326fd3c52166835669059680f2c5ad` 与本地一致）；下载链接实测 HTTP 200、Content-Length = 218,995,123。
 
 ## 5. 真实边界与未完成项
 
-- **版本节奏**：v0.8.4（自动更新）尚未提交 / 发布，本轮新需求按独立版本 v0.8.5 记录；两版改动都在工作区，未 `git commit`、未 `git push`、未打 tag、未上传 GitHub Release。
+- **版本节奏**：v0.8.4（自动更新）与 v0.8.5（弹窗防意外退出）已合并为同一提交 `165ff1a`，随 `v0.8.5` 标签与 GitHub Release 一并发布；v0.8.4 未单独发布 Release（其能力随 0.8.5 一同交付）。
 - **弹窗外滚动**：本模块只拦截遮罩空白按压，不改变窗口尺寸、滚动位置与键盘快捷键。
 - **Alt+F4 / 任务栏关闭**：属系统级窗口关闭，由主进程 `mainWin.on('close')` 统一彻底退出（v0.5.1 起不缩到托盘）；弹窗层不拦截系统关闭。
 - **拆解台**：「弹窗防意外退出」提示语在拆解台内由其自身 toast 呈现，文案与主界面一致。
